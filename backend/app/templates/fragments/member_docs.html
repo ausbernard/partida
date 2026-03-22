@@ -1,0 +1,13 @@
+{% from "components/doc_row.html" import doc_row %}
+<div class="card">
+  <div class="section-label">Personal Documents</div>
+  {% for doc in personal_docs %}
+  {{ doc_row(doc, family_member_id) }}
+  {% endfor %}
+</div>
+<div class="card" style="margin-top:16px">
+  <div class="section-label">Shared · Family Documents</div>
+  {% for doc in shared_docs %}
+  {{ doc_row(doc, family_member_id) }}
+  {% endfor %}
+</div>

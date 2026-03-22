@@ -1,0 +1,24 @@
+{% macro status_badge(document_id, family_member_id, status, tooltip="") %}
+{% set meta = STATUS_META.get(status, ("Unknown", "s-na")) %}
+{% set label = meta[0] %}
+{% set cls = meta[1] %}
+<div class="status-picker" id="badge-{{ document_id }}-{{ family_member_id }}">
+  <span class="status-badge {{ cls }}" onclick="togglePicker(this)"{% if tooltip %} title="{{ tooltip }}"{% endif %}>
+    <span class="status-dot"></span>{{ label }}
+    <span style="font-size:.6rem;opacity:.5;margin-left:2px">▾</span>
+  </span>
+  <div class="status-menu">
+    {% for s_key, s_label, s_cls in ALL_STATUSES %}
+    <div class="status-menu-item"
+         hx-put="/documents/{{ document_id }}/status"
+         hx-vals='{"family_member_id":"{{ family_member_id }}","status":"{{ s_key }}"}'
+         hx-target="#badge-{{ document_id }}-{{ family_member_id }}"
+         hx-swap="outerHTML">
+      <span class="status-badge {{ s_cls }}" style="pointer-events:none;font-size:.62rem;padding:2px 7px">
+        <span class="status-dot"></span>{{ s_label }}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}

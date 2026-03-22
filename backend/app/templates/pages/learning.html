@@ -1,0 +1,704 @@
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream:     #f5f2ed;
+    --paper:     #ffffff;
+    --ink:       #1a1a1a;
+    --ink-light: #888;
+    --border:    #e8e3db;
+    --green:     #2d7a5f;
+    --green-bg:  #dff0e8;
+    --red:       #c0392b;
+    --red-bg:    #fde8e6;
+    --gold:      #b5813c;
+    --radius:    20px;
+    --shadow:    0 2px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 6px 28px rgba(0,0,0,0.09);
+  }
+
+  .verbos-shell {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    min-height: calc(100vh - 120px);
+  }
+
+  .verbos-shell .shell {
+    position: relative;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 22px 48px;
+  }
+
+  /* ── header ── */
+  .verbos-shell header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 36px 0 28px;
+  }
+
+  .verbos-shell .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .verbos-shell .logo em { color: var(--gold); font-style: italic; font-weight: 400; }
+
+  /* ── tabs ── */
+  .verbos-shell .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .verbos-shell .tab {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-light);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .verbos-shell .tab:hover { color: var(--ink); }
+
+  .verbos-shell .tab.active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  /* ── stats row ── */
+  .verbos-shell .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .verbos-shell .stat-pill {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 10px 8px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .verbos-shell .stat-pill .num {
+    display: block;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .verbos-shell .stat-pill .lbl {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-top: 3px;
+  }
+
+  .verbos-shell .stat-pill.s-total .num    { color: var(--gold); }
+  .verbos-shell .stat-pill.s-correct .num  { color: var(--green); }
+  .verbos-shell .stat-pill.s-practice .num { color: var(--red); }
+
+  /* ── verb card ── */
+  .verbos-shell .card {
+    background: var(--paper);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    padding: 28px 28px 28px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    animation: cardIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .verbos-shell .card:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(0,0,0,0.11); }
+  .verbos-shell .card:active { transform: none; }
+
+  .verbos-shell .badge {
+    position: absolute;
+    top: 18px; right: 18px;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: #f1ede7;
+    color: var(--ink-light);
+  }
+
+  .verbos-shell .badge.correct  { background: var(--green-bg); color: var(--green); border-color: #b8ddd0; }
+  .verbos-shell .badge.practice { background: var(--red-bg);   color: var(--red);   border-color: #f0c0b8; }
+
+  .verbos-shell .card-label {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 18px;
+  }
+
+  .verbos-shell .verb-pt {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 600;
+    line-height: 1.1;
+    margin-bottom: 14px;
+  }
+
+  .verbos-shell .hint {
+    font-size: 0.8rem;
+    color: var(--ink-light);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .verbos-shell .hint svg { opacity: 0.45; flex-shrink: 0; }
+
+  .verbos-shell .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 22px 0;
+  }
+
+  .verbos-shell .translation {
+    animation: fadeUp 0.25s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .verbos-shell .verb-en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.55rem;
+    color: var(--ink-light);
+    margin-bottom: 20px;
+  }
+
+  .verbos-shell .answer-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .verbos-shell .btn {
+    padding: 15px;
+    border-radius: 13px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.14s ease;
+  }
+
+  .verbos-shell .btn-got    { background: var(--green-bg); color: var(--green); }
+  .verbos-shell .btn-got:hover    { filter: brightness(0.94); transform: translateY(-1px); }
+  .verbos-shell .btn-miss   { background: var(--red-bg);   color: var(--red); }
+  .verbos-shell .btn-miss:hover   { filter: brightness(0.94); transform: translateY(-1px); }
+
+  /* ── result card ── */
+  .verbos-shell .result-card {
+    background: var(--paper);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    padding: 36px 28px 28px;
+    text-align: center;
+    animation: cardIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .verbos-shell .result-icon {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    font-size: 1.6rem;
+  }
+
+  .verbos-shell .result-icon.correct  { background: var(--green-bg); color: var(--green); }
+  .verbos-shell .result-icon.practice { background: var(--red-bg);   color: var(--red); }
+
+  .verbos-shell .result-status {
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .verbos-shell .result-status.correct  { color: var(--green); }
+  .verbos-shell .result-status.practice { color: var(--red); }
+
+  .verbos-shell .result-pt {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 600;
+  }
+
+  .verbos-shell .result-en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; font-size: 1.05rem;
+    color: var(--ink-light); margin: 6px 0 22px;
+  }
+
+  .verbos-shell .result-meta {
+    font-size: 0.73rem; color: var(--ink-light);
+    margin-bottom: 24px;
+    display: flex; justify-content: center; gap: 18px;
+  }
+
+  .verbos-shell .result-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .verbos-shell .btn-next {
+    width: 100%; padding: 15px;
+    border-radius: 13px;
+    background: var(--ink); color: #fff; border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem; font-weight: 500;
+    cursor: pointer; letter-spacing: 0.02em;
+    transition: background 0.14s ease, transform 0.14s ease;
+  }
+
+  .verbos-shell .btn-next:hover { background: #2e2e2e; transform: translateY(-2px); }
+
+  /* ── progress page ── */
+  .verbos-shell .progress-heading {
+    margin-bottom: 14px;
+  }
+
+  .verbos-shell .progress-heading h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; font-weight: 600;
+  }
+
+  .verbos-shell .progress-heading p {
+    font-size: 0.78rem; color: var(--ink-light); margin-top: 3px;
+  }
+
+  .verbos-shell .verb-list {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    animation: cardIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .verbos-shell .verb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  .verbos-shell .verb-row:last-child { border-bottom: none; }
+  .verbos-shell .verb-row:hover { background: var(--cream); }
+
+  .verbos-shell .vr-pt {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem; font-weight: 600;
+  }
+
+  .verbos-shell .vr-en {
+    font-size: 0.78rem; color: var(--ink-light);
+    font-style: italic; margin-top: 1px;
+  }
+
+  .verbos-shell .vr-right { text-align: right; }
+
+  .verbos-shell .vr-time {
+    display: block; font-size: 0.63rem;
+    color: var(--ink-light); margin-top: 4px; opacity: 0.7;
+  }
+
+  .verbos-shell .hidden { display: none !important; }
+
+  .verbos-shell footer {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--ink-light);
+    letter-spacing: 0.04em;
+    padding-top: 32px;
+  }
+</style>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<div class="verbos-shell">
+  <div class="shell">
+    <!-- Header -->
+    <header>
+      <div class="logo">Ver<em>bos</em></div>
+      <span>🇵🇹</span>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs">
+      <button class="tab active" onclick="verboseSwitchTab('learn', this)">🇵🇹 Learn</button>
+      <button class="tab"        onclick="verboseSwitchTab('progress', this)">📊 Progress</button>
+    </nav>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-pill s-total">
+        <span class="num" id="verbos-stat-total">12</span>
+        <span class="lbl">Total</span>
+      </div>
+      <div class="stat-pill s-correct">
+        <span class="num" id="verbos-stat-correct">0</span>
+        <span class="lbl">Correct</span>
+      </div>
+      <div class="stat-pill s-practice">
+        <span class="num" id="verbos-stat-practice">0</span>
+        <span class="lbl">Practice</span>
+      </div>
+    </div>
+
+    <!-- ── LEARN page ── -->
+    <div id="verbos-page-learn">
+
+      <!-- verb card -->
+      <div id="verbos-verb-wrap">
+        <div class="card" id="verbos-verb-card" onclick="verboseRevealTranslation()">
+          <span class="badge" id="verbos-badge">New</span>
+          <div class="card-label">Verb</div>
+          <div class="verb-pt" id="verbos-verb-pt"></div>
+          <div class="hint">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+            </svg>
+            Tap to reveal translation
+          </div>
+
+          <div id="verbos-translation-area" class="hidden">
+            <hr class="divider">
+            <div class="translation">
+              <div class="verb-en" id="verbos-verb-en"></div>
+              <div class="answer-btns">
+                <button class="btn btn-got" onclick="verboseRecordAnswer(true,event)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  Got it
+                </button>
+                <button class="btn btn-miss" onclick="verboseRecordAnswer(false,event)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                  Practice
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- result card -->
+      <div id="verbos-result-wrap" class="hidden">
+        <div class="result-card">
+          <div class="result-icon" id="verbos-r-icon"></div>
+          <div class="result-status" id="verbos-r-status"></div>
+          <div class="result-pt" id="verbos-r-pt"></div>
+          <div class="result-en" id="verbos-r-en"></div>
+          <div class="result-meta">
+            <span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+              </svg>
+              <span id="verbos-r-time">just now</span>
+            </span>
+            <span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span id="verbos-r-count">1 this session</span>
+            </span>
+          </div>
+          <button class="btn-next" onclick="verboseNextVerb()">Next verb →</button>
+        </div>
+      </div>
+
+    </div><!-- /page-learn -->
+
+    <!-- ── PROGRESS page ── -->
+    <div id="verbos-page-progress" class="hidden">
+      <div class="progress-heading">
+        <h2>Your Progress</h2>
+        <p>Sorted by verbs that need the most work</p>
+      </div>
+      <div class="verb-list" id="verbos-verb-list"></div>
+    </div>
+
+    <footer>Verbos · Portuguese Verb Trainer</footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  // 1. STATE - variables that hold data
+  //
+  let verbs = [];
+  let current = null;
+  let sessionCount = 0;
+
+  // 2. HELPER FUNCTIONS - utilities
+  //
+  function reanimateCard(el) {
+    // Forces a CSS animation to replay when you click next.
+    el.style.animation = 'none';
+    requestAnimationFrame(() => { 
+      el.style.animation = ''; 
+    });
+  }
+
+  function updateStats() {
+    // Updates the stats bar at the top.
+    document.getElementById('verbos-stat-correct').textContent  = 
+      verbs.filter(v => v.status === 'correct').length;
+    document.getElementById('verbos-stat-practice').textContent = 
+      verbs.filter(v => v.status === 'practice').length;
+    document.getElementById('verbos-stat-total').textContent = 
+      verbs.length;
+  }
+
+  // 3. API FUNCTIONS - talk to backend
+  //
+  async function loadVerbs() {
+    try {
+      const response = await fetch('/api/verbs?page=1&per_page=100');
+      if (!response.ok) throw new Error('Failed to load verbs');
+      
+      const data = await response.json();
+      console.log('📥 Raw API data:', data);  // Debug
+      
+      verbs = data.verbs.map(v => ({
+        verb: v.verb,
+        translation: v.translation,  
+        status: v.status || 'new',
+        updated: v.last_updated ? new Date(v.last_updated) : null,
+        id: v.rank || v.id  // rank is primary key
+      }));
+      
+      console.log('✅ Processed verbs:', verbs);  // Debug
+
+    } catch (err) {
+      console.error('❌ Failed to load verbs:', err);
+      document.getElementById('verbos-verb-pt').textContent = 'Error loading verbs';
+    }
+  }
+
+  async function pickRandom() {
+    // Selects a random verb from the loaded list.
+    try {
+      if (verbs.length > 0) {
+        return verbs[Math.floor(Math.random() * verbs.length)];
+      }
+
+      const response = await fetch('/api/verb');
+      if (!response.ok) throw new Error('Failed to fetch random Verb');
+      return await response.json();
+    } catch (err) {
+      console.error('pickRandom failed', err);
+      return null
+    }
+  }
+
+  async function recordAnswer(isCorrect, e) {
+    e.stopPropagation();
+    
+    if (!current) return;
+    
+    try {
+      // Save to API
+      const response = await fetch('/api/verb/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          verb_id: current.id || current.rank,
+          correct: isCorrect
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to save');
+      
+      // Update local state
+      current.status = isCorrect ? 'correct' : 'practice';
+      current.updated_at = new Date().toISOString();
+      
+      // Update in verbs array
+      const index = verbs.findIndex(v => 
+        (v.id || v.rank) === (current.id || current.rank)
+      );
+      if (index !== -1) verbs[index] = {...current};
+      
+      updateStats();
+      showResultCard(isCorrect);
+      
+    } catch (error) {
+      console.error('Failed to record answer:', error);
+      // Show error to user
+      alert('Failed to save progress. Check your connection.');
+    }
+  }
+
+  // 4. UI FUNCTIONS - update what user sees
+  //
+  function showVerb(verb) {
+    // Displays a verb on the screen.
+    if (!verb) return;
+
+    current = verb;
+
+    // Update UI elements
+    document.getElementById('verbos-verb-pt').textContent = verb.verb;
+    document.getElementById('verbos-verb-en').textContent = verb.translation;
+    // Update badge
+    const status = verb.status || 'new';
+    const badge = document.getElementById('verbos-badge');
+    badge.className   = 'badge ' + (verb.status !== 'new' ? verb.status : '');
+    badge.textContent = verb.status.charAt(0).toUpperCase() + verb.status.slice(1);
+    // Hide translation area
+    document.getElementById('verbos-translation-area').classList.add('hidden');
+    document.getElementById('verbos-verb-card').style.cursor = 'pointer';
+    // Show verb card, hide result card
+    document.getElementById('verbos-result-wrap').classList.add('hidden');
+    document.getElementById('verbos-verb-wrap').classList.remove('hidden');
+
+    reanimateCard(document.getElementById('verbos-verb-card'));
+  }
+  
+  function showResultCard(isCorrect) {
+    // Shows the result card after user answers.
+    sessionCount++;
+    
+    // Update icon
+    const icon = document.getElementById('verbos-r-icon');
+    icon.className = 'result-icon ' + current.status;
+    icon.textContent = isCorrect ? '✓' : '✗';
+
+    // Update status text
+    const status = document.getElementById('verbos-r-status');
+    status.className = 'result-status ' + current.status;
+    status.textContent = isCorrect ? 'Correct!' : 'Keep Practicing';
+
+    // Fill in verb details
+    document.getElementById('verbos-r-pt').textContent = current.verb;
+    document.getElementById('verbos-r-en').textContent = current.translation;
+    
+    // Update metadata
+    document.getElementById('verbos-r-time').textContent = 
+      new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    document.getElementById('verbos-r-count').textContent = 
+      `${sessionCount} this session`;
+
+    // Swap visible card
+    document.getElementById('verbos-verb-wrap').classList.add('hidden');
+    document.getElementById('verbos-result-wrap').classList.remove('hidden');
+    
+    reanimateCard(document.querySelector('.verbos-shell .result-card'));
+  }
+
+  function renderList() {
+    // Shows the progress tab with all verbs.
+    const order = {practice:0, new:1, correct:2};
+    const sorted = [...verbs].sort((a, b) => 
+      order[a.status || 'new'] - order[b.status || 'new']
+      );
+    document.getElementById('verbos-verb-list').innerHTML = sorted.map(v => `
+      <div class="verb-row">
+        <div>
+          <div class="vr-pt">${v.verb}</div>
+          <div class="vr-en">${v.translation}</div>
+        </div>
+        <div class="vr-right">
+          <span class="badge ${v.status !== 'new' ? v.status : ''}">${v.status.charAt(0).toUpperCase() + v.status.slice(1)}</span>
+          <span class="vr-time">${v.updated ? v.updated.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '—'}</span>
+        </div>
+      </div>`).join('');
+  }
+
+  // 5. EVENT HANDLERS - respond to user actions
+
+  async function verboseNextVerb() { 
+    const verb = await pickRandom();
+    showVerb(verb) 
+  }
+  
+  function verboseSwitchTab(name, btn) {
+    document.querySelectorAll('.verbos-shell .tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('verbos-page-learn').classList.toggle('hidden', name !== 'learn');
+    document.getElementById('verbos-page-progress').classList.toggle('hidden', name !== 'progress');
+    if (name === 'progress') renderList();
+  }
+
+  function verboseRevealTranslation() {
+    const area = document.getElementById('verbos-translation-area');
+    if (!area.classList.contains('hidden')) return;
+    area.classList.remove('hidden');
+    document.getElementById('verbos-verb-card').style.cursor = 'default';
+  }
+
+  function verboseRecordAnswer(isCorrect, e) {
+    recordAnswer(isCorrect, e)
+  }
+  // 6. INITIALIZATION - start everything
+  (async function init() {
+    try {
+      await loadVerbs();
+      const firstVerb = await pickRandom();
+      showVerb(firstVerb);
+      updateStats();
+    } catch (error) {
+      console.error('Failed to start:', error);
+      document.getElementById('verbos-verb-pt').textContent = '⚠️ Failed to load';
+
+    }
+  })();
+
+  // expose for onclick handlers in this fragment
+  window.verboseSwitchTab     = verboseSwitchTab;
+  window.verboseRevealTranslation = verboseRevealTranslation;
+  window.verboseRecordAnswer  = verboseRecordAnswer;
+  window.verboseNextVerb      = verboseNextVerb;
+})();
+
+</script>
