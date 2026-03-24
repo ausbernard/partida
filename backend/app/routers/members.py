@@ -9,7 +9,9 @@ from app.services.member_service import (
     get_all_household_members,
     get_member_by_id,
     remove_member,
-    update_member_permission,
+)
+from app.services.member_service import (
+    update_member_permission as svc_update_member_permission,
 )
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -76,7 +78,7 @@ async def update_member_permission(
     """
     requesting_member = await get_member_by_id(db, member_id, current_user.household_id)
 
-    updated_member = await update_member_permission(
+    updated_member = await svc_update_member_permission(
         db=db,
         member_id = requesting_member.id,
         household_id = requesting_member.household_id,
