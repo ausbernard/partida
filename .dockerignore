@@ -1,0 +1,42 @@
+# Version control
+.git
+.gitignore
+.github/
+
+# Editor & OS noise
+.vscode/
+.DS_Store
+
+# Python cache — rebuilt inside container anyway
+**/__pycache__
+**/*.pyc
+**/*.pyo
+*.egg-info/
+
+# Test tooling (only needed for development, not in image)
+.pytest_cache/
+backend/.pytest_cache/
+backend/tests/
+pytest.ini
+
+# Local env & secrets — Railway injects these
+.env*
+firebase-service-account.json
+*.json
+
+# Dev dependencies — Dockerfile only installs requirements.txt
+requirements-dev.txt
+
+# Seed scripts — not needed in image, only for local development
+backend/scripts/
+
+# Docs — not needed in image
+README.md
+REVAMP.md
+ARCHITECTURE_REVIEW.md
+
+# Frontend — backend image doesn't need it
+frontend/
+
+# Dockercompose — not needed in image, only for local development
+docker-compose.yml
