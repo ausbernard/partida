@@ -19,8 +19,11 @@ target_metadata = Base.metadata
 
 def get_url():
     url = os.getenv("DATABASE_URL", "postgresql://kaus@localhost/visa_documents")
+    # Railway injects postgres://, SQLAlchemy needs postgresql://
+    url = url.replace("postgres://", "postgresql://")
     # Alembic needs sync driver — strip asyncpg if present
-    return url.replace("postgresql+asyncpg://", "postgresql://")
+    url = url.replace("postgresql+asyncpg://", "postgresql://")
+    return url
 
 
 def run_migrations_offline() -> None:
