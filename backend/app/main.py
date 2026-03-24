@@ -9,6 +9,8 @@ from app.database import init_db
 from app.routers import auth, onboarding, members, documents
 import os
 from app.core.firebase import init_firebase
+from app.dependencies import templates, get_current_user
+from app.models.user import User
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -37,9 +39,9 @@ app.include_router(documents.router)
 async def index(request: Request):
     return templates.TemplateResponse("base.html", {"request": request})
 
-from app.dependencies import templates, get_current_user
-from app.models.user import User
-
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
 
 @app.get("/protected-test")
 async def protected_test(
