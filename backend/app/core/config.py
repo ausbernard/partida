@@ -1,4 +1,4 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
 class Settings(BaseSettings):
@@ -6,15 +6,17 @@ class Settings(BaseSettings):
     database_url: str
     environment: str = "development"
     session_cookie_secure: bool = False
-    session_cookie_max_age: int = 1209600  # 2 weeks
-    
+    session_cookie_max_age: int = 1209600
+
+    model_config = SettingsConfigDict(
+        env_file=(".env.dev", ".env.prod"),
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore"
+    )
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
-    
-    class Config:
-        env_file = ".env.dev", ".env.prod"
-        env_file_encoding = "utf-8"
-        case_sensitive = False
 
 settings = Settings()
