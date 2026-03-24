@@ -1,0 +1,58 @@
+# app/routers/onboarding.py
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.database import get_db
+from app.core.security import get_session_cookie, verify_token_with_firebase
+from app.services.user_service import get_user_by_firebase_uid
+from app.schemas import OnboardingRequest, OnboardingResponse
+from app.services.household_service import create_household
+import logging
+
+router = APIRouter(prefix="/onboarding", tags=["onboarding"])
+logger = logging.getLogger(__name__)
+
+# ── Status metadata (also imported by main.py for Jinja2 globals) ──────────
+
+# ── Pages ──────────────────────────────────────────────────────────────────
+
+# ── Fragments ──────────────────────────────────────────────────────────────
+
+# ============================================
+# POST /onboarding/setup
+# ============================================
+@router.post("/setup", response_model=OnboardingResponse)
+async def onboarding_setup(
+    payload: OnboardingRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    """Complete household onboarding"""
+    # Step 1: verify session cookie — user must be logged in
+    session_cookie = await get_session_cookie(request)
+    decoded = await verify_token_with_firebase(session_cookie)
+    firebase_uid = decoded["uid"]
+    email = decoded.get("email", "")
+    
+    # Step 2: ensure user hasn't already onboarded
+    try:
+        existing = await get_user_by_firebase_uid(db, firebase_uid)
+        if existing.onboarding_complete:
+            raise HTTPException(status_code=409, detail="User already onboarded")
+    except HTTPException as e:
+        if e.status_code == 409:                # 401 from get_user_by_firebase_uid = new user, that's fine → continue
+            raise
+    
+    # Step 3-6: atomic transaction
+    result = await create_household(
+        db=db,
+        firebase_uid=firebase_uid,
+        email=email,
+        data = payload
+    )
+    
+    logger.info(f"Onboarding complete | firebase_uid={firebase_uid} household_id={result['household_id']}")
+    
+    return OnboardingResponse(**result)
+
+    

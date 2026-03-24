@@ -1,0 +1,72 @@
+from enum import Enum as PythonEnum
+from sqlalchemy import Column, Integer, String, Enum as SQLEnum, DateTime as SQLDateTime, ForeignKey, Boolean
+from datetime import datetime, timezone
+from app.models.base import Base
+
+# ============================================
+# DATABASE ENUMS (SQLAlchemy)
+# ============================================
+# These are regular Python Enums used with SQLAlchemy's Enum type
+# They will be stored in the database as strings
+
+class UserRole(PythonEnum):
+    CHILD = "child"
+    ADULT = "adult"
+
+class UserPermission(PythonEnum):
+    ADMIN = "admin"
+    VIEWER = "viewer"
+
+class UserStatus(str, PythonEnum):
+    ACTIVE = "active"
+    PENDING = "pending"
+    REMOVED = "removed"
+
+# ============================================
+# PYDANTIC ENUMS (Validation)
+# ============================================
+# These inherit from str to work seamlessly with Pydantic validation
+# They're used for API request/response validation
+
+# None
+
+# ============================================
+# PYDANTIC MODELS (Request/Response Validation)
+# ============================================
+
+# None
+
+# ============================================
+# SQLAlchemy MODELS
+# ============================================
+
+class User(Base):
+    """User is the login account — it's about authentication. It's how someone gets into the app.
+    """
+    __tablename__ = 'users'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    member_id = Column(Integer, ForeignKey("members.id"), nullable=False, unique=True)      # Unique ensures 1:1
+    firebase_uid = Column(String, unique=True, nullable=False, index=True)
+    household_id = Column(Integer, ForeignKey("households.id"), nullable=False)
+    email = Column(String, unique=True, nullable=False)
+    full_name = Column(String, nullable=True)
+    is_active = Column(Boolean, default=True)
+    onboarding_complete = Column(Boolean, default=False, nullable=False)
+    created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    last_logged_in = Column(SQLDateTime(timezone=True), nullable=True)    # None = never logged in = trigger wizard
+    
+    def to_dict(self):
+        """Convert SQLAlchemy model to dictionary for API responses"""
+        return {
+            "id": self.id,
+            "member_id": self.member_id,
+            "firebase_uid": self.firebase_uid,
+            "household_id": self.household_id,
+            "email": self.email,
+            "full_name": self.full_name,
+            "is_active": self.is_active,
+            "onboarding_complete": self.onboarding_complete,
+            "created_at": self.created_at,
+            "last_logged_in": self.last_logged_in
+        }

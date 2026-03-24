@@ -1,0 +1,261 @@
+# app/services/document_service.py
+"""Document service — async rewrite for Phase 2.
+All operations scoped to household via member_id verification."""
+
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from fastapi import HTTPException, status
+from datetime import datetime, timezone
+from app.models.document import PersonalDocument, FamilyDocument, DocumentStatus
+from app.models.member import Member
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+# ============================================
+# HELPER: VERIFY MEMBER BELONGS TO HOUSEHOLD
+# ============================================
+async def verify_member_in_household(
+    db: AsyncSession,
+    member_id: int,
+    household_id: int
+) -> Member:
+    
+    """Multi-tenant guard — verify member belongs to household before any document operation."""
+    
+    result = await db.execute(
+        select(Member).where(
+            Member.id == member_id,
+            Member.household_id == household_id
+        )
+    )
+    
+    member = result.scalar_one_or_none()
+    
+    if not member:
+        logger.warning(f"Member ID {member_id} not found in household ID {household_id}")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Member not found in household"
+        )
+    
+    logger.debug(f"Verified member ID {member_id} belongs to household ID {household_id}")
+    return member
+
+# ============================================
+# GET DOCUMENTS FOR MEMBER
+# ============================================
+async def get_member_documents(
+    db: AsyncSession,
+    member_id: int,
+    household_id: int
+) -> dict:
+    """Get all personal and family documents for a member.
+    Verifies member belongs to household first."""
+    
+    await verify_member_in_household(db, member_id, household_id)
+    
+    # personal documents
+    personal_result = await db.execute(
+        select(PersonalDocument).where(
+            PersonalDocument.member_id == member_id
+        )
+    )
+    
+    personal_docs = personal_result.scalars().all()
+    
+    family_result = await db.execute(
+        select(FamilyDocument).where(
+            FamilyDocument.member_ids.contains([member_id])
+        )
+    )
+    
+    family_docs = family_result.scalars().all()
+    
+    all_docs = [doc.to_dict() for doc in personal_docs]
+    all_docs += [doc.to_dict() for doc in family_docs]
+    all_docs.sort(key=lambda d: d["id"])
+    
+    logger.debug(f"Found {len(all_docs)} documents for member_id={member_id}")
+    return all_docs
+
+# ============================================
+# GET DOCUMENT STATUS
+# ============================================
+async def get_document_status(
+    db: AsyncSession,
+    document_id: int
+) -> str | None:
+    """Get document status by id. Checks personal then family documents."""
+    personal = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
+    )
+    
+    doc = personal.scalar_one_or_none()
+    if doc:
+        logger.debug(f"Found document_id={document_id} in personal documents with status={doc.status.value}")
+        return doc.status.value
+    
+    family = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.id == document_id)
+    )
+    doc = family.scalar_one_or_none()
+    if doc:
+        logger.debug(f"Found document_id={document_id} in family documents with status={doc.status.value}")
+        return doc.status.value
+
+    logger.warning(f"Document ID {document_id} not found in personal or family documents")
+    return None
+
+# ============================================
+# UPDATE DOCUMENT STATUS
+# ============================================
+async def update_document_status(
+    db: AsyncSession,
+    document_id: int,
+    member_id: int,
+    household_id: int,
+    new_status: str
+) -> dict:
+    """Update a document's status.
+    Guards:
+        - Member must belong to household
+        - Member must have access to the document
+        - Dependencies must be finished before marking finished
+    """
+    
+    await verify_member_in_household(db, member_id, household_id)
+    
+    # find the document - personal first, then family
+    personal = await db.execute(
+        select(PersonalDocument).where(
+            PersonalDocument.id == document_id
+        )
+    )
+    
+    doc = personal.scalar_one_or_none()
+    is_family = False 
+    
+    if not doc:
+        family = await db.execute(
+            select(FamilyDocument).where(
+                FamilyDocument.id == document_id
+            )
+        )
+        
+        doc = family.scalar_one_or_none()
+        is_family = True
+    
+    if not doc:
+        logger.warning(f"Document ID {document_id} not found for update")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Document {document_id} not found"
+        )
+    
+    # verify member access
+    if is_family:
+        if member_id not in doc.member_ids:
+            logger.warning(f"Member ID {member_id} does not have access to family document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Member not authorized for this document"
+            )
+    else:
+        if doc.member_id != member_id:
+            logger.warning(f"Member ID {member_id} does not have access to personal document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Document does not belong to this member"
+            )
+    
+    # check dependencies if marking finished
+    if new_status == "finished" and doc.depends_on_ids:
+        unfinished = []
+        # TODO: optimize by fetching all dependencies in one query instead of looping
+        for dep_id in doc.depends_on_ids:
+            dep_status = await get_document_status(db, dep_id)
+            if dep_status != "finished":
+                unfinished.append(dep_id)
+    
+        logger.debug(f"Document ID {document_id} dependencies: {doc.depends_on_ids}, unfinished: {unfinished}")
+        
+        if unfinished:
+            logger.info(f"Cannot mark document ID {document_id} as finished due to unmet dependencies: {unfinished}")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Dependencies not finished: {unfinished}"
+            )        
+            
+    #update status
+    doc.status == DocumentStatus(new_status)
+    doc.last_updated = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(doc)
+    
+    logger.info(f"Document status updated | document_id={document_id} new_status={new_status}")
+    return doc.to_dict()
+
+
+# def update_member_display_name(member_id: str, new_name: str) -> Dict[str, Any]:
+#     """Adds a members name, saves changes"""
+#     # ✅ CORRECT - create a new session for each operation, close it at the end
+#     db = next(get_db())
+    
+#     # validate the data
+#     try:
+#         if not new_name or not new_name.strip() or not isinstance(new_name, str):
+#             return {
+#                 "error": "validation_error",
+#                 "error_description": "Display name cannot be empty",
+#                 "status_code": 400
+#             }
+        
+#         # clean the name
+#         clean_name = new_name.strip().title()
+        
+#         # check if the members exists   
+#         member = db.query(models.FamilyMembers).filter(
+#             models.FamilyMembers.id == models.FamilyMemberType(member_id)
+#         ).first()   
+        
+#         if member:
+#             # update existing member
+#             member.display_name = clean_name
+#             member.last_updated = datetime.now(timezone.utc)
+#             db.commit()
+            
+#             return {
+#                 "success": "name_updated",
+#                 "success_description": f"Updated user_name: {clean_name}",
+#                 "status_code": 200
+#             }
+#         else:
+#             new_member = models.FamilyMembers(
+#                 display_name=clean_name, 
+#                 id=member_id
+#             )
+#             db.add(new_member)
+#             db.commit()
+        
+#             return {
+#                 "success": "member_name_added",
+#                 "success_description": {
+#                     "id": member_id,
+#                     "display_name": clean_name
+#                 },
+#                 "status_code": 201
+#             }
+        
+#     except Exception as e:
+#         db.rollback()
+#         return {
+#             "error": "database_error",
+#             "error_description": str(e),
+#             "status_code": 500
+#         }
+#     finally:
+#         db.close()      # Always close the session
+        
+    

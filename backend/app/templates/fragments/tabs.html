@@ -1,0 +1,18 @@
+<button class="member-tab active"
+        onclick="switchTab('all', this)"
+        hx-get="/summary"
+        hx-target="#doc-panel"
+        hx-swap="innerHTML"
+        hx-indicator="#tab-loader">
+  All Members
+</button>
+{% for member in members %}
+<button class="member-tab"
+        onclick="switchTab('{{ member.id }}', this)"
+        hx-get="/members/{{ member.id }}/documents"
+        hx-target="#doc-panel"
+        hx-swap="innerHTML"
+        hx-indicator="#tab-loader">
+  {{ member.display_name }}
+</button>
+{% endfor %}

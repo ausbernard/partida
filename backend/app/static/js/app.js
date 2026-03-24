@@ -1,0 +1,148 @@
+// ── Page-level tab switching ───────────────────────────────────────────────
+function switchPageTab(key, el) {
+  document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Member sub-tab switching ───────────────────────────────────────────────
+function switchTab(key, el) {
+  document.querySelectorAll('.member-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Called from summary HTML member cards (rendered server-side)
+function switchMemberTab(memberKey) {
+  const map = { primary: 1, spouse: 2, child_1: 3, child_2: 4 };
+  const idx = map[memberKey];
+  const tabs = document.querySelectorAll('.member-tab');
+  if (tabs[idx]) tabs[idx].click();
+}
+
+// ── Status picker ──────────────────────────────────────────────────────────
+let _openPicker = null;
+
+function editName(event, memberId) {
+  event.stopPropagation();
+  const container = document.getElementById(`name-${memberId}`);
+  if (!container) return;
+
+  const currentLabel = container.querySelector('.member-name-label');
+  const current = currentLabel ? currentLabel.innerText.trim() : '';
+
+  // Create input
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = current;
+  input.className = 'name-input';
+  input.maxLength = 40;
+  input.dataset.original = current;
+
+  // Replace container content with input
+  container.innerHTML = '';
+  container.appendChild(input);
+  input.focus();
+  input.select();
+
+  let saved = false;
+
+  async function saveName() {
+    if (saved) return;
+    saved = true;
+
+    const newName = input.value.trim() || input.dataset.original;
+
+    try {
+      const response = await fetch(`/members/${memberId}/name`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `name=${encodeURIComponent(newName)}`
+      });
+
+      if (response.ok) {
+        const html = await response.text();
+        container.outerHTML = html;
+
+        // Refresh dependent UI
+        htmx.ajax('GET', '/summary', { target: '#doc-panel', swap: 'innerHTML' });
+        htmx.ajax('GET', '/tabs', { target: '#family-tabs', swap: 'innerHTML' });
+      } else {
+        container.innerHTML = `<span class="member-name-label">${input.dataset.original}</span>
+                               <button class="edit-name-btn" onclick="editName(event, '${memberId}')">✎</button>`;
+      }
+    } catch (error) {
+      console.error('Name update failed:', error);
+      container.innerHTML = `<span class="member-name-label">${input.dataset.original}</span>
+                             <button class="edit-name-btn" onclick="editName(event, '${memberId}')">✎</button>`;
+    }
+  }
+
+  input.addEventListener('blur', saveName);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      input.blur();
+    }
+    if (e.key === 'Escape') {
+      saved = true;
+      container.innerHTML = `<span class="member-name-label">${input.dataset.original}</span>
+                             <button class="edit-name-btn" onclick="editName(event, '${memberId}')">✎</button>`;
+    }
+  });
+}
+
+function togglePicker(badgeEl) {
+  const menu = badgeEl.closest('.status-picker').querySelector('.status-menu');
+  const isOpen = menu.classList.contains('open');
+  closeAllPickers();
+  if (!isOpen) {
+    menu.classList.add('open');
+    _openPicker = menu;
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+}
+
+function closePicker() {
+  if (_openPicker) {
+    _openPicker.classList.remove('open');
+    _openPicker = null;
+  }
+  document.getElementById('overlay').classList.add('hidden');
+
+  // Only refresh if on All Members tab
+  if (document.querySelector('.member-tab.active')?.textContent.trim() === 'All Members') {
+    htmx.ajax('GET', '/summary', { target: '#doc-panel', swap: 'innerHTML' });
+  }
+}
+
+function closeAllPickers() {
+  document.querySelectorAll('.status-menu.open').forEach(m => m.classList.remove('open'));
+  document.getElementById('overlay').classList.add('hidden');
+  _openPicker = null;
+}
+
+// ── Header badge ───────────────────────────────────────────────────────────
+function updateHeaderBadge(event) {
+  // Placeholder — add header counter logic here if needed
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  document.body.addEventListener('htmx:afterRequest', function (evt) {
+    const path = evt.detail.pathInfo?.requestPath || '';
+    if (path.startsWith('/documents/') && path.endsWith('/status')) {
+      closePicker();
+    }
+  });
+
+  // ── HTMX error handling ────────────────────────────────────────────────
+  document.body.addEventListener('htmx:responseError', function (evt) {
+    const status = evt.detail.xhr.status;
+    const target = evt.detail.target;
+    if (status === 409) {
+      // dependency error — server already returned the blocked badge, HTMX swaps it
+      return;
+    }
+    if (status >= 400) {
+      target.innerHTML = `<div class="error-banner">⚠ Something went wrong (${status}). Please try again.</div>`;
+    }
+  });
+});

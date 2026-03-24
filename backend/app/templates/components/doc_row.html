@@ -1,0 +1,27 @@
+{% from "components/status_badge.html" import status_badge %}
+
+{% macro doc_row(doc, family_member_id) %}
+{% set doc_id = doc["id"] %}
+{% set title = doc["title"].replace("_", " ") %}
+{% set status = doc.get("status", "not_started") %}
+{% set is_shared = "family_members" in doc %}
+{% set depends = doc.get("depends_on", []) %}
+{% set finished = status == "finished" %}
+{% set title_cls = "doc-title finished-title" if finished else "doc-title" %}
+<div class="doc-row" id="row-{{ doc_id }}-{{ family_member_id }}">
+  <div class="doc-num">{{ doc_id }}</div>
+  <div>
+    <div class="{{ title_cls }}">{{ title }}</div>
+    {% if depends %}
+    <div class="doc-dep">
+      <span style="color:var(--status-blocked-dot)">⊘</span>
+      Depends on: {% for d in depends %}#{{ d }}{% if not loop.last %}, {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    {% if is_shared %}
+    <div class="mt-1"><span class="shared-badge">Shared · All family members</span></div>
+    {% endif %}
+  </div>
+  <div class="status-col">{{ status_badge(doc_id, family_member_id, status) }}</div>
+</div>
+{% endmacro %}
