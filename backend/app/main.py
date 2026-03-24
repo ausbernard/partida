@@ -6,7 +6,7 @@ from app.dependencies import templates
 # from app.routers import documents
 # from app.routers.documents import STATUS_META, ALL_STATUSES
 from app.database import init_db
-from app.routers import auth, onboarding
+from app.routers import auth, onboarding, members, documents
 import os
 from app.core.firebase import init_firebase
 
@@ -30,6 +30,8 @@ app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), na
 
 app.include_router(auth.router)
 app.include_router(onboarding.router)
+app.include_router(members.router)
+app.include_router(documents.router)
 
 @app.get("/")
 async def index(request: Request):
@@ -37,6 +39,7 @@ async def index(request: Request):
 
 from app.dependencies import templates, get_current_user
 from app.models.user import User
+
 
 @app.get("/protected-test")
 async def protected_test(

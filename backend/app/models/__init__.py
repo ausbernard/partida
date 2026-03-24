@@ -3,7 +3,6 @@ from .base import Base
 
 from .document import (
     DocumentStatus,
-    DocumentModel,
     PersonalDocument,
     FamilyDocument,
 )

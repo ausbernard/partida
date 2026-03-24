@@ -2,8 +2,6 @@ from enum import Enum as PythonEnum
 from sqlalchemy import Column, Integer, String, Enum as SQLEnum, DateTime as SQLDateTime, JSON, ForeignKey
 from sqlalchemy.dialects.postgresql import ARRAY
 from datetime import datetime, timezone
-from pydantic import BaseModel, field_validator, ConfigDict
-from typing import Literal
 from app.models.base import Base
 
 # ============================================
@@ -18,34 +16,6 @@ class DocumentStatus(PythonEnum):
     BLOCKED = "blocked"
     FINISHED = "finished"
 
-# ============================================
-# PYDANTIC ENUMS (Validation)
-# ============================================
-# These inherit from str to work seamlessly with Pydantic validation
-# They're used for API request/response validation
-
-# None
-
-# ============================================
-# PYDANTIC MODELS (Request/Response Validation)
-# ============================================
-class DocumentModel(BaseModel):
-    # tells Pydantic to allow the enum type
-    model_config = ConfigDict(arbitrary_types_allowed=True)
-    
-    id: int
-    member_id: int
-    status: Literal["not_started", "in_progress", "finished", "blocked"]
-    
-    @field_validator('status')
-    @classmethod
-    def validate_status(cls, v) -> str:
-        valid_statuses = ["not_started", "in_progress", "finished", "blocked"]
-        
-        if v.lower() not in valid_statuses:
-            raise ValueError(f"Statuses must be one of: {valid_statuses}")
-        
-        return v.lower()
 
 # ============================================
 # SQLAlchemy MODELS
@@ -78,6 +48,7 @@ class FamilyDocument(Base):
     __tablename__ = 'family_documents'
     
     id = Column(Integer, primary_key=True)
+    household_id = Column(Integer, ForeignKey("households.id"), nullable=False)
     title = Column(String, nullable=False)
     status = Column(SQLEnum(DocumentStatus), default=DocumentStatus.NOT_STARTED)
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -89,6 +60,7 @@ class FamilyDocument(Base):
     def to_dict(self):
         return {
             "id": self.id,
+            "household_id": self.household_id,
             "title": self.title,
             "status": self.status.value,
             "created_at": self.created_at if self.created_at else None,
@@ -96,5 +68,4 @@ class FamilyDocument(Base):
             "member_ids": [m for m in self.member_ids],
             "depends_on": self.depends_on_ids or [],
             "metadata_json": self.metadata_json
-
     }
