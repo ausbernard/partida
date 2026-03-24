@@ -58,7 +58,7 @@ class Member(Base):
         return {
             "id": self.id,
             "household_id": self.household_id,
-            "user_id": self.user_id,
+            "name": self.name,
             "role": self.role.value,
             "permission": self.permission.value,
             "status": self.status.value,
