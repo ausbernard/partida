@@ -1,13 +1,18 @@
 # app/dependencies.py
 ## Jinja2
-from fastapi.templating import Jinja2Templates
 import os
+
 ## Get Current User
 from app.core.security import get_session_cookie, verify_token_with_firebase
-from app.services.user_service import get_user_by_firebase_uid, check_onboarding_status, update_last_logged_in
-from fastapi import Request, Depends
 from app.database import get_db
 from app.models import User
+from app.services.user_service import (
+    check_onboarding_status,
+    get_user_by_firebase_uid,
+    update_last_logged_in,
+)
+from fastapi import Depends, Request
+from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # ============================================

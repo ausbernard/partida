@@ -1,13 +1,13 @@
-from fastapi import APIRouter, HTTPException, Response, Depends
-from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel
-from firebase_admin import auth as firebase_auth
+import logging
+
+from app.core.config import settings
 from app.database import get_db
 from app.services.user_service import get_user_by_firebase_uid
-import logging
-from app.core.config import settings
-
+from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import JSONResponse
+from firebase_admin import auth as firebase_auth
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth")

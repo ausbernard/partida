@@ -1,8 +1,22 @@
+# Directories
 etc/
-.env*
-*.json
+.venv/
+venv/
+
+# Python
 __pycache__/
 *.pyc
-.DS_Store
 *.egg-info/
 .pytest_cache/
+
+# Env & secrets
+.env*
+!.env.example
+firebase-service-account.json
+
+# OS
+.DS_Store
+*.log
+
+# Editor
+.vscode/

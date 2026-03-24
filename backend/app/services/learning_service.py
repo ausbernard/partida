@@ -1,7 +1,9 @@
-from app.database import get_db
 import random
-from app import models
 from datetime import datetime, timezone
+
+from app import models
+from app.database import get_db
+
 
 def update_verb_status(verb_id: int, correct: bool):
     """Update a verb's learning status"""

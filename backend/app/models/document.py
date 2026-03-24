@@ -1,8 +1,11 @@
-from enum import Enum as PythonEnum
-from sqlalchemy import Column, Integer, String, Enum as SQLEnum, DateTime as SQLDateTime, JSON, ForeignKey
-from sqlalchemy.dialects.postgresql import ARRAY
 from datetime import datetime, timezone
+from enum import Enum as PythonEnum
+
 from app.models.base import Base
+from sqlalchemy import JSON, Column, ForeignKey, Integer, String
+from sqlalchemy import DateTime as SQLDateTime
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.dialects.postgresql import ARRAY
 
 # ============================================
 # DATABASE ENUMS (SQLAlchemy)

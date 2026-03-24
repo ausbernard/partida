@@ -1,10 +1,10 @@
 # app/services/member_service.py
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from app.models import Member, MemberStatus, MemberPermission
-from fastapi import HTTPException, status
-
 import logging
+
+from app.models import Member, MemberPermission, MemberStatus
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

@@ -2,8 +2,9 @@
 """Infrastructure, not business logic. Like firebase.py, it's a building block the rest of the app depends on.
 """
 
-from fastapi import Request, HTTPException
+from fastapi import HTTPException, Request
 from firebase_admin import auth as firebase_admin_auth
+
 
 # ============================================
 # STEP 1: EXTRACT TOKEN FROM COOKIE

@@ -1,13 +1,20 @@
 # app/routers/members.py
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import Member, User
-from app.dependencies import get_current_user
-from app.services.member_service import get_all_household_members, get_member_by_id, update_member_permission, remove_member
-from app.schemas.member import UpdateMemberPermission
-from app.database import get_db
 import logging
 
+from app.database import get_db
+from app.dependencies import get_current_user
+from app.models import Member, User
+from app.schemas.member import UpdateMemberPermission
+from app.services.member_service import (
+    get_all_household_members,
+    get_member_by_id,
+    remove_member,
+)
+from app.services.member_service import (
+    update_member_permission as svc_update_member_permission,
+)
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/members", tags=["members"])
 logger = logging.getLogger(__name__)
@@ -71,7 +78,7 @@ async def update_member_permission(
     """
     requesting_member = await get_member_by_id(db, member_id, current_user.household_id)
 
-    updated_member = await update_member_permission(
+    updated_member = await svc_update_member_permission(
         db=db,
         member_id = requesting_member.id,
         household_id = requesting_member.household_id,

@@ -1,6 +1,7 @@
-import uuid
 import secrets
 import string
+import uuid
+
 
 def generate_random_uuid():
     return str(uuid.uuid4())
