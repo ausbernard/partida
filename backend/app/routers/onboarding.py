@@ -1,13 +1,14 @@
 # app/routers/onboarding.py
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.database import get_db
+import logging
+
 from app.core.security import get_session_cookie, verify_token_with_firebase
-from app.services.user_service import get_user_by_firebase_uid
+from app.database import get_db
 from app.schemas import OnboardingRequest, OnboardingResponse
 from app.services.household_service import create_household
-import logging
+from app.services.user_service import get_user_by_firebase_uid
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/onboarding", tags=["onboarding"])
 logger = logging.getLogger(__name__)

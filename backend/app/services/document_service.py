@@ -2,13 +2,14 @@
 """Document service — async rewrite for Phase 2.
 All operations scoped to household via member_id verification."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from fastapi import HTTPException, status
-from datetime import datetime, timezone
-from app.models.document import PersonalDocument, FamilyDocument, DocumentStatus
-from app.models.member import Member
 import logging
+from datetime import datetime, timezone
+
+from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
+from app.models.member import Member
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

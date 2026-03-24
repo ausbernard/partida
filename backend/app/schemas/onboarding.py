@@ -1,8 +1,10 @@
 # app/schemas/onboarding.py
-from pydantic import BaseModel, EmailStr
-from typing import Optional
-from enum import Enum as PythonEnum
 from datetime import date
+from enum import Enum as PythonEnum
+from typing import Optional
+
+from pydantic import BaseModel, EmailStr
+
 
 # ============================================
 # ENUMS

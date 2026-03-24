@@ -1,6 +1,8 @@
-from sqlalchemy import Column, Integer, String, DateTime as SQLDateTime, Date
 from datetime import datetime, timezone
+
 from app.models.base import Base
+from sqlalchemy import Column, Date, Integer, String
+from sqlalchemy import DateTime as SQLDateTime
 
 # ============================================
 # DATABASE ENUMS (SQLAlchemy)

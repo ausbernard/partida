@@ -1,12 +1,11 @@
-from enum import Enum
-from sqlalchemy import Column, Integer, String, Boolean, DateTime as SQLDateTime
-from sqlalchemy.orm import relationship
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.dialects.postgresql import ARRAY
 from datetime import datetime, timezone
-from pydantic import BaseModel
 from typing import List
+
 from app.models.base import Base
+from pydantic import BaseModel
+from sqlalchemy import Boolean, Column, Integer, String
+from sqlalchemy import DateTime as SQLDateTime
+from sqlalchemy.dialects.postgresql import ARRAY
 
 # ============================================
 # PYDANTIC ENUMS (Validation)

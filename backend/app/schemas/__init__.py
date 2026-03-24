@@ -1,10 +1,10 @@
 # app/schema/__init__.py
 
 from .onboarding import (
-    VisaType,
-    MovingSituation,
-    PartnerSchema,
     ChildSchema,
+    MovingSituation,
     OnboardingRequest,
-    OnboardingResponse
+    OnboardingResponse,
+    PartnerSchema,
+    VisaType,
 )

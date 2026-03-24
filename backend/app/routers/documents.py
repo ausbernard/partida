@@ -1,13 +1,11 @@
-from fastapi import APIRouter, Form, Request, Depends
-from fastapi.responses import HTMLResponse
-from app.dependencies import templates, get_current_user
-from app.services.document_service import get_member_documents, update_document_status
+
 from app.database import get_db
-from collections import defaultdict
-import logging
+from app.dependencies import get_current_user
+from app.models import User
+from app.services.document_service import get_member_documents, update_document_status
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import User
 
 router = APIRouter(prefix="/documents", tags=["document"])
 

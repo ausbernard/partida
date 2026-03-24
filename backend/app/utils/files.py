@@ -1,6 +1,7 @@
-from pathlib import Path
-from typing import Any, Union
 import json
+from pathlib import Path
+from typing import Any
+
 
 def read_json(filename:str) -> Any:
     """Read JSON file and return parsed data."""

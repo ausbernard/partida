@@ -1,7 +1,9 @@
 import json
+
 import firebase_admin
-from firebase_admin import credentials
 from app.core.config import settings
+from firebase_admin import credentials
+
 
 def init_firebase():
     print(f"DEBUG firebase_credentials_json is None: {settings.firebase_credentials_json is None}")

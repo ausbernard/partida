@@ -1,16 +1,16 @@
 # from app.routers import learnings
-from fastapi import FastAPI, Request, Depends
-from fastapi.staticfiles import StaticFiles
+import os
 from contextlib import asynccontextmanager
-from app.dependencies import templates
+
+from app.core.firebase import init_firebase
+
 # from app.routers import documents
 # from app.routers.documents import STATUS_META, ALL_STATUSES
 from app.database import init_db
-from app.routers import auth, onboarding, members, documents
-import os
-from app.core.firebase import init_firebase
-from app.dependencies import templates, get_current_user
+from app.dependencies import get_current_user, templates
 from app.models.user import User
+from app.routers import auth, documents, members, onboarding
+from fastapi import Depends, FastAPI, Request
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 

@@ -2,12 +2,13 @@
 """Business logic for user management. 
 security.py hands us a verified firebase_uid — we take it from there."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
-from app import models
-from fastapi import HTTPException, status
 import logging
 from datetime import datetime, timezone
+
+from app import models
+from fastapi import HTTPException, status
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

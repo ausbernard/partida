@@ -1,9 +1,8 @@
-from fastapi import APIRouter, Request, Form 
-from fastapi.responses import HTMLResponse, JSONResponse
 from app.dependencies import templates
+from app.schemas.learning import ProgressUpdate
 from app.services import learning_service
-from app.schemas.learning import ProgressUpdate 
-
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 
 router = APIRouter()
 

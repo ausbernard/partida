@@ -1,0 +1,6 @@
+line-length = 88
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]       #E and F are standard pycodestyle/pyflakes rules, I is import sorting. E501 (line too long) is ignored since we'll have long strings in things like SQL and JSON.

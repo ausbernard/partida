@@ -1,13 +1,18 @@
 # app/routers/members.py
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import Member, User
-from app.dependencies import get_current_user
-from app.services.member_service import get_all_household_members, get_member_by_id, update_member_permission, remove_member
-from app.schemas.member import UpdateMemberPermission
-from app.database import get_db
 import logging
 
+from app.database import get_db
+from app.dependencies import get_current_user
+from app.models import Member, User
+from app.schemas.member import UpdateMemberPermission
+from app.services.member_service import (
+    get_all_household_members,
+    get_member_by_id,
+    remove_member,
+    update_member_permission,
+)
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/members", tags=["members"])
 logger = logging.getLogger(__name__)
