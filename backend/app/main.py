@@ -2,8 +2,8 @@
 import os
 from contextlib import asynccontextmanager
 
-from app.core.firebase import init_firebase
 from app.core.config import settings
+from app.core.firebase import init_firebase
 
 # from app.routers import documents
 # from app.routers.documents import STATUS_META, ALL_STATUSES
@@ -12,8 +12,8 @@ from app.dependencies import get_current_user, get_current_user_or_none, templat
 from app.models.user import User
 from app.routers import auth, documents, members, onboarding
 from fastapi import Depends, FastAPI, Request
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 APP_DIR      = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR  = os.path.dirname(APP_DIR)

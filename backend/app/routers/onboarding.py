@@ -4,11 +4,14 @@ import logging
 
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
+from app.dependencies import (
+    get_current_user_no_onboarding_check,
+    templates,
+)
+from app.models.user import User
 from app.schemas import OnboardingRequest, OnboardingResponse
 from app.services.household_service import create_household
 from app.services.user_service import get_user_by_firebase_uid
-from app.dependencies import get_current_user, get_current_user_no_onboarding_check, templates
-from app.models.user import User
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
