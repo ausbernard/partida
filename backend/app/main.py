@@ -7,12 +7,17 @@ from app.core.firebase import init_firebase
 # from app.routers import documents
 # from app.routers.documents import STATUS_META, ALL_STATUSES
 from app.database import init_db
-from app.dependencies import get_current_user, templates
+from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
 from app.routers import auth, documents, members, onboarding
 from fastapi import Depends, FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+APP_DIR      = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR  = os.path.dirname(APP_DIR)
+REPO_ROOT    = os.path.dirname(BACKEND_DIR)
+FRONTEND_DIR = os.path.join(REPO_ROOT, "frontend")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,21 +33,60 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Partida", lifespan=lifespan)
 
-# app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
+# ── Static files ──────────────────────────────────────────────────────────────
+app.mount(
+    "/static",
+    StaticFiles(directory=os.path.join(FRONTEND_DIR, "static")),
+    name="static",
+)
 
+# ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(auth.router)
 app.include_router(onboarding.router)
 app.include_router(members.router)
 app.include_router(documents.router)
 
+# ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")
-async def index(request: Request):
-    return templates.TemplateResponse("base.html", {"request": request})
+async def index(
+    request: Request,
+    current_user: User | None = Depends(get_current_user_or_none)
+):
+    """
+    Always the entry point.
+    - Valid session cookie → redirect to /dashboard
+    - No cookie / invalid / expired → serve login page
+    """
+    if current_user is not None:
+        return RedirectResponse(url="/dashboard", status_code=302)
+ 
+    return templates.TemplateResponse("pages/login.html", {"request": request})
 
+# ── Dashboard — household home ────────────────────────────────────────────────
+@app.get("/dashboard")
+async def dashboard(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Household home. Requires a valid session.
+    get_current_user raises on failure → FastAPI returns 401,
+    which auth.py catches and redirects to /.
+    """
+    return templates.TemplateResponse(
+        "pages/dashboard.html",
+        {
+            "request": request,
+            "user": current_user,
+        },
+    )
+
+# ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/health")
 async def health():
     return {"status": "ok"}
 
+# ── Dev only ──────────────────────────────────────────────────────────────────
 @app.get("/protected-test")
 async def protected_test(
     request: Request,

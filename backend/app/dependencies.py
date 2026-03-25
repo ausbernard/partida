@@ -1,8 +1,5 @@
-# app/dependencies.py
-## Jinja2
 import os
 
-## Get Current User
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
 from app.models import User
@@ -19,11 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Jinja2 Templating
 # ============================================
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+APP_DIR      = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR  = os.path.dirname(APP_DIR)
+REPO_ROOT    = os.path.dirname(BACKEND_DIR)
+templates = Jinja2Templates(directory=os.path.join(REPO_ROOT, "frontend", "templates"))
 
 # ============================================
 # get_current_user
+# Raises on failure — use on API/protected routes.
 # ============================================
 async def get_current_user(
     request: Request,
@@ -47,3 +47,17 @@ async def get_current_user(
     await update_last_logged_in(db, user)
     
     return user
+
+# ============================================
+# get_current_user_or_none
+# Soft wrapper around get_current_user that catches any exception and returns None
+# Use on page routes that need to decide login vs redirect.
+# ============================================
+async def get_current_user_or_none(
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+) -> User | None:
+    try:
+        return await get_current_user(request, db)
+    except Exception:
+        return None
