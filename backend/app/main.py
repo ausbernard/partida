@@ -3,6 +3,7 @@ import os
 from contextlib import asynccontextmanager
 
 from app.core.firebase import init_firebase
+from app.core.config import settings
 
 # from app.routers import documents
 # from app.routers.documents import STATUS_META, ALL_STATUSES
@@ -31,7 +32,7 @@ async def lifespan(app: FastAPI):
     yield
     print("👋 Shutting down...")
 
-app = FastAPI(title="Partida", lifespan=lifespan)
+app = FastAPI(title="Partida", lifespan=lifespan, redirect_slashes=False)
 
 # ── Static files ──────────────────────────────────────────────────────────────
 app.mount(
@@ -60,7 +61,36 @@ async def index(
     if current_user is not None:
         return RedirectResponse(url="/dashboard", status_code=302)
  
-    return templates.TemplateResponse("pages/login.html", {"request": request})
+    return templates.TemplateResponse("pages/login.html", {
+        "request": request,
+        "firebase_api_key":            settings.firebase_api_key,
+        "firebase_auth_domain":        settings.firebase_auth_domain,
+        "firebase_project_id":         settings.firebase_project_id,
+        "firebase_storage_bucket":     settings.firebase_storage_bucket,
+        "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+        "firebase_app_id":             settings.firebase_app_id,
+    })
+
+# ── Signup ─────────────────────────────────────────────────────────
+
+@app.get("/auth/register")
+async def register(
+    request: Request,
+    current_user: User | None = Depends(get_current_user_or_none),
+):
+    # Already logged in — no reason to be here
+    if current_user is not None:
+        return RedirectResponse(url="/dashboard", status_code=302)
+
+    return templates.TemplateResponse("pages/signup.html", {
+        "request": request,
+        "firebase_api_key":             settings.firebase_api_key,
+        "firebase_auth_domain":         settings.firebase_auth_domain,
+        "firebase_project_id":          settings.firebase_project_id,
+        "firebase_storage_bucket":      settings.firebase_storage_bucket,
+        "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+        "firebase_app_id":              settings.firebase_app_id,
+    })
 
 # ── Dashboard — household home ────────────────────────────────────────────────
 @app.get("/dashboard")
@@ -74,7 +104,7 @@ async def dashboard(
     which auth.py catches and redirects to /.
     """
     return templates.TemplateResponse(
-        "pages/dashboard.html",
+        "base.html",
         {
             "request": request,
             "user": current_user,
@@ -94,3 +124,8 @@ async def protected_test(
 ):
     return {"status": "ok", "user_id": current_user.id, "email": current_user.email}
     
+@app.get("/dev/clear-session")
+async def clear_session():
+    response = RedirectResponse(url="/", status_code=302)
+    response.delete_cookie(key="session")
+    return response
