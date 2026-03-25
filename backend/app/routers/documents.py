@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/documents", tags=["document"])
+router = APIRouter(prefix="/documents", tags=["document"], redirect_slashes=False)
 
 # ============================================
 # REQUEST SCHEMA

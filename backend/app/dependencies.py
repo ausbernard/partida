@@ -61,3 +61,14 @@ async def get_current_user_or_none(
         return await get_current_user(request, db)
     except Exception:
         return None
+    
+async def get_current_user_no_onboarding_check(
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+) -> User:
+    """For use on the onboarding route itself — skips the onboarding gate."""
+    session_cookie = await get_session_cookie(request)
+    decoded_token = await verify_token_with_firebase(session_cookie)
+    user = await get_user_by_firebase_uid(db, decoded_token["uid"])
+    await update_last_logged_in(db, user)
+    return user

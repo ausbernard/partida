@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/auth")
+router = APIRouter(prefix="/auth", redirect_slashes=False)
 
 # ============================================
 # REQUEST SCHEMA
