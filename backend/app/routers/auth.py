@@ -39,6 +39,7 @@ async def create_session(
     2. Check if user exists in our database
     3. Exchange ID token for session cookie *(2 week lifetime)*
     4. Set `HttpOnly` + `Secure` + `SameSite=Lax` cookie on response
+    5. 
 
     **Returns:** `new_user: true` if first login — frontend redirects to onboarding.
 
@@ -47,8 +48,13 @@ async def create_session(
     - `500` — Session cookie creation failed on our end
     """
     # Step 1: verify the short-lived ID token
+    clock_skew = 5 if settings.environment == "development" else 0
+
     try:
-        decoded = firebase_auth.verify_id_token(payload.id_token)
+        decoded = firebase_auth.verify_id_token(
+            payload.id_token,
+            clock_skew_seconds=clock_skew
+        )
         logger.debug(f"ID token verified for uid={decoded['uid']}")
     except Exception as e:
         logger.warning(f"ID token verification failed: {type(e).__name__}: {str(e)}")
