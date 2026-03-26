@@ -5,7 +5,9 @@ from datetime import datetime, timedelta, timezone
 from app.models import Household, HouseholdInvite, Member, User
 from app.models.member import MemberRole, MemberPermission, MemberStatus
 from app.schemas import OnboardingRequest
+from app.services.document_service import seed_household_documents
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,6 +60,7 @@ async def create_household(
 
         # ── Step 4: Partner invite ────────────────────────────────
         invite_sent = False
+        partner_member = None
         if data.partner:
             partner_member = Member(
                 household_id = household.id,
@@ -81,6 +84,7 @@ async def create_household(
             logger.info(f"Partner invite created | member_id={partner_member.id} email={data.partner.email}")
             
         # ── Step 5: Children ──────────────────────────────────────
+        child_member_ids = []
         children_added = 0
         if data.children:
             for child in data.children:
@@ -93,9 +97,29 @@ async def create_household(
                 )
                 db.add(child_member)
                 children_added += 1
+            await db.flush()  # get child IDs for document seeding
+            # re-query to collect all child IDs after flush
+            child_rows = await db.execute(
+                select(Member).where(
+                    Member.household_id == household.id,
+                    Member.role == MemberRole.CHILD,
+                )
+            )
+            child_member_ids = [m.id for m in child_rows.scalars().all()]
             logger.info(f"Children added | count={children_added}")
-                
-        # ── Step 6: Commit everything ─────────────────────────────
+
+        # ── Step 6: Seed documents ────────────────────────────────
+        adult_member_ids = [primary_member.id]
+        if data.partner:
+            adult_member_ids.append(partner_member.id)
+        await seed_household_documents(
+            db=db,
+            household_id=household.id,
+            adult_member_ids=adult_member_ids,
+            child_member_ids=child_member_ids,
+        )
+
+        # ── Step 7: Commit everything ─────────────────────────────
         await db.commit()
         logger.info(f"Onboarding complete | household_id={household.id} user_id={user.id}")
         
