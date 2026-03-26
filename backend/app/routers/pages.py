@@ -1,5 +1,5 @@
 from app.database import get_db
-from app.dependencies import get_current_user, templates
+from app.dependencies import get_current_user, templates, base_context
 from app.models.user import User
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members
@@ -15,7 +15,7 @@ async def tracker_page(
 ):
     return templates.TemplateResponse(
         "fragments/tracker.html",
-        {"request": request, "user": current_user},
+        {**base_context(request), "user": current_user},
     )
 
 @router.get("/tabs")
@@ -27,7 +27,7 @@ async def tabs(
     members = await get_all_household_members(db, current_user.household_id)
     return templates.TemplateResponse(
         "fragments/tabs.html",
-        {"request": request, "members": members},
+        {**base_context(request), "members": members},
     )
 
 @router.get("/summary")
@@ -39,7 +39,7 @@ async def summary(
     context = await get_summary_stats(db, current_user.household_id)
     return templates.TemplateResponse(
         "fragments/summary.html",
-        {"request": request, **context},
+        {**base_context(request), **context},
     )
 
 @router.get("/members/{member_id}/documents")
@@ -59,7 +59,7 @@ async def member_documents(
     return templates.TemplateResponse(
         "fragments/member_docs.html",
         {
-            "request": request,
+            **base_context(request),
             "personal_docs": personal,
             "shared_docs": shared,
             "family_member_id": member_id,

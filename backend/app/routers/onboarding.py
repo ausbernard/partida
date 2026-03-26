@@ -7,6 +7,7 @@ from app.database import get_db
 from app.dependencies import (
     get_current_user_no_onboarding_check,
     templates,
+    base_context
 )
 from app.models.user import User
 from app.schemas import OnboardingRequest, OnboardingResponse
@@ -41,7 +42,7 @@ async def onboarding_page(
             return RedirectResponse(url="/", status_code=302)
         # Has a cookie but no DB user yet — brand new user, show onboarding
         return templates.TemplateResponse("pages/onboarding.html", {
-        "request": request,
+            **base_context(request),
         })
     
     # Already onboarded - send to dashboard
@@ -50,7 +51,7 @@ async def onboarding_page(
     
     # Has user, not yet onboarded — show onboarding
     return templates.TemplateResponse("pages/onboarding.html", {
-        "request": request,
+            **base_context(request),
     })
 # ============================================
 # POST /onboarding/setup
