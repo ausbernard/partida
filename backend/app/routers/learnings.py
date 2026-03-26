@@ -1,4 +1,4 @@
-from app.dependencies import templates, base_context
+from app.dependencies import base_context, templates
 from app.schemas.learning import ProgressUpdate
 from app.services import learning_service
 from fastapi import APIRouter, Request

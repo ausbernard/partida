@@ -5,9 +5,9 @@ import logging
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
 from app.dependencies import (
+    base_context,
     get_current_user_no_onboarding_check,
     templates,
-    base_context
 )
 from app.models.user import User
 from app.schemas import OnboardingRequest, OnboardingResponse

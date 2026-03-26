@@ -1,5 +1,5 @@
 from app.database import get_db
-from app.dependencies import get_current_user, templates, base_context
+from app.dependencies import base_context, get_current_user, templates
 from app.models.user import User
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members

@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from app.models import Household, HouseholdInvite, Member, User
-from app.models.member import MemberRole, MemberPermission, MemberStatus
+from app.models.member import MemberPermission, MemberRole, MemberStatus
 from app.schemas import OnboardingRequest
 from app.services.document_service import seed_household_documents
 from fastapi import HTTPException, status

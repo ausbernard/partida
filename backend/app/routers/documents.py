@@ -2,7 +2,7 @@
 import logging
 
 from app.database import get_db
-from app.dependencies import get_current_user, templates, base_context
+from app.dependencies import base_context, get_current_user, templates
 from app.models import Member, MemberPermission, User
 from app.services.document_service import get_member_documents, update_document_status
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
