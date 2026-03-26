@@ -190,7 +190,7 @@ async def update_document_status(
             )        
             
     #update status
-    doc.status == DocumentStatus(new_status)
+    doc.status = DocumentStatus(new_status)
     doc.last_updated = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(doc)
@@ -198,6 +198,87 @@ async def update_document_status(
     logger.info(f"Document status updated | document_id={document_id} new_status={new_status}")
     return doc.to_dict()
 
+# ============================================
+# GET SUMMARY STATS
+# ============================================
+async def get_summary_stats(
+    db: AsyncSession,
+    household_id: int,
+) -> dict:
+    """Aggregate stats for the summary template.
+    Returns all context vars the summary fragment expects."""
+
+    from app.services.member_service import get_all_household_members
+
+    members = await get_all_household_members(db, household_id)
+    member_ids = [m.id for m in members]
+    member_labels = {m.id: m.display_name for m in members}
+
+    # fetch all personal docs for this household in one query
+    personal_result = await db.execute(
+        select(PersonalDocument).where(
+            PersonalDocument.member_id.in_(member_ids)
+        )
+    )
+    personal_docs = [d.to_dict() for d in personal_result.scalars().all()]
+
+    # fetch all family docs for this household
+    family_result = await db.execute(
+        select(FamilyDocument).where(
+            FamilyDocument.household_id == household_id
+        )
+    )
+    family_docs = [d.to_dict() for d in family_result.scalars().all()]
+
+    # ── per-member stats ───────────────────────────────────────────────────
+    member_stats = {}
+    for m in members:
+        m_docs = [d for d in personal_docs if d["family_member_id"] == m.id]
+        # each family doc counts once per member
+        m_docs_all = m_docs + [d for d in family_docs if m.id in d["member_ids"]]
+        member_stats[m.id] = {
+            "total":    len(m_docs_all),
+            "finished": sum(1 for d in m_docs_all if d["status"] == "finished"),
+            "inprog":   sum(1 for d in m_docs_all if d["status"] == "in_progress"),
+            "blocked":  sum(1 for d in m_docs_all if d["status"] == "blocked"),
+        }
+
+    # ── grouped personal docs (by title, for overview table) ──────────────
+    grouped_personal: dict[str, list] = {}
+    for d in personal_docs:
+        grouped_personal.setdefault(d["title"], []).append(d)
+
+    # ── overall counters ───────────────────────────────────────────────────
+    # personal docs each count once; family docs count once total (not per member)
+    all_for_overall = personal_docs + family_docs
+    ov_total    = len(all_for_overall)
+    ov_finished = sum(1 for d in all_for_overall if d["status"] == "finished")
+    ov_inprog   = sum(1 for d in all_for_overall if d["status"] == "in_progress")
+    ov_blocked  = sum(1 for d in all_for_overall if d["status"] == "blocked")
+    ov_notstart = sum(1 for d in all_for_overall if d["status"] == "not_started")
+    ov_pct      = round(ov_finished / ov_total * 100) if ov_total else 0
+
+    # width percentages for the stacked progress bar
+    fin_w = round(ov_finished / ov_total * 100) if ov_total else 0
+    inp_w = round(ov_inprog   / ov_total * 100) if ov_total else 0
+    blk_w = round(ov_blocked  / ov_total * 100) if ov_total else 0
+
+    return {
+        "all_members":      member_ids,
+        "member_labels":    member_labels,
+        "member_stats":     member_stats,
+        "grouped_personal": grouped_personal,
+        "family_docs":      family_docs,
+        "ov_total":         ov_total,
+        "ov_finished":      ov_finished,
+        "ov_inprog":        ov_inprog,
+        "ov_blocked":       ov_blocked,
+        "ov_notstart":      ov_notstart,
+        "ov_pct":           ov_pct,
+        "fin_w":            fin_w,
+        "inp_w":            inp_w,
+        "blk_w":            blk_w,
+    }
 
 # def update_member_display_name(member_id: str, new_name: str) -> Dict[str, Any]:
 #     """Adds a members name, saves changes"""

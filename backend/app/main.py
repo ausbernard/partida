@@ -10,7 +10,7 @@ from app.core.firebase import init_firebase
 from app.database import init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
-from app.routers import auth, documents, members, onboarding
+from app.routers import auth, documents, members, onboarding, pages
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -46,6 +46,7 @@ app.include_router(auth.router)
 app.include_router(onboarding.router)
 app.include_router(members.router)
 app.include_router(documents.router)
+app.include_router(pages.router)
 
 # ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")
@@ -129,3 +130,4 @@ async def clear_session():
     response = RedirectResponse(url="/", status_code=302)
     response.delete_cookie(key="session")
     return response
+

@@ -8,18 +8,26 @@ from app.services.user_service import (
     get_user_by_firebase_uid,
     update_last_logged_in,
 )
-from fastapi import Depends, Request
+from fastapi import Depends, Request, HTTPException
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.constants import STATUS_META, ALL_STATUSES
 
 # ============================================
-# Jinja2 Templating
+# Setting App Dirs
 # ============================================
 
 APP_DIR      = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR  = os.path.dirname(APP_DIR)
 REPO_ROOT    = os.path.dirname(BACKEND_DIR)
+
+# ============================================
+# Jinja2 Templating
+# ============================================
+
 templates = Jinja2Templates(directory=os.path.join(REPO_ROOT, "frontend", "templates"))
+templates.env.globals["STATUS_META"] = STATUS_META
+templates.env.globals["ALL_STATUSES"] = ALL_STATUSES
 
 # ============================================
 # get_current_user
@@ -67,8 +75,15 @@ async def get_current_user_no_onboarding_check(
     db: AsyncSession = Depends(get_db)
 ) -> User:
     """For use on the onboarding route itself — skips the onboarding gate."""
-    session_cookie = await get_session_cookie(request)
-    decoded_token = await verify_token_with_firebase(session_cookie)
-    user = await get_user_by_firebase_uid(db, decoded_token["uid"])
-    await update_last_logged_in(db, user)
-    return user
+    try:
+        session_cookie = await get_session_cookie(request)
+        decoded_token = await verify_token_with_firebase(session_cookie)
+    except HTTPException:
+        return None
+
+    try:
+        user = await get_user_by_firebase_uid(db, decoded_token["uid"])
+        await update_last_logged_in(db, user)
+        return user
+    except HTTPException:
+        return None
