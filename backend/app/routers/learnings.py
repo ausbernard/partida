@@ -9,6 +9,7 @@ router = APIRouter()
 @router.get("/pages/learning", response_class=HTMLResponse, redirect_slashes=False)
 async def learning_page(request: Request):
     return templates.TemplateResponse(
+        request,
         "pages/learning.html", {
             **base_context(request),
         }

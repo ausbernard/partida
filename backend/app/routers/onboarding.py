@@ -41,16 +41,16 @@ async def onboarding_page(
             # No cookie at all — send to login
             return RedirectResponse(url="/", status_code=302)
         # Has a cookie but no DB user yet — brand new user, show onboarding
-        return templates.TemplateResponse("pages/onboarding.html", {
+        return templates.TemplateResponse(request, "pages/onboarding.html", {
             **base_context(request),
         })
-    
+
     # Already onboarded - send to dashboard
     if current_user.onboarding_complete:
         return RedirectResponse(url="/dashboard", status_code=302)
-    
+
     # Has user, not yet onboarded — show onboarding
-    return templates.TemplateResponse("pages/onboarding.html", {
+    return templates.TemplateResponse(request, "pages/onboarding.html", {
             **base_context(request),
     })
 # ============================================

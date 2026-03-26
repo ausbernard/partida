@@ -14,6 +14,7 @@ async def tracker_page(
     current_user: User = Depends(get_current_user),
 ):
     return templates.TemplateResponse(
+        request,
         "fragments/tracker.html",
         {**base_context(request), "user": current_user},
     )
@@ -26,6 +27,7 @@ async def tabs(
 ):
     members = await get_all_household_members(db, current_user.household_id)
     return templates.TemplateResponse(
+        request,
         "fragments/tabs.html",
         {**base_context(request), "members": members},
     )
@@ -38,6 +40,7 @@ async def summary(
 ):
     context = await get_summary_stats(db, current_user.household_id)
     return templates.TemplateResponse(
+        request,
         "fragments/summary.html",
         {**base_context(request), **context},
     )
@@ -54,9 +57,17 @@ async def member_documents(
         member_id=member_id,
         household_id=current_user.household_id,
     )
+    # Convert depends_on from dicts to IDs if needed
+    for doc in docs:
+        if "depends_on" in doc and doc["depends_on"]:
+            # Check if first item is a dict
+            if isinstance(doc["depends_on"][0], dict):
+                doc["depends_on"] = [d["id"] for d in doc["depends_on"]]
+    
     personal = [d for d in docs if "member_ids" not in d]
     shared   = [d for d in docs if "member_ids" in d]
     return templates.TemplateResponse(
+        request,
         "fragments/member_docs.html",
         {
             **base_context(request),

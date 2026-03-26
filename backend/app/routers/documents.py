@@ -121,6 +121,7 @@ async def update_status(
     )
     
     return templates.TemplateResponse(
+        request,
         "fragments/status_badge_fragment.html",
         {
             **base_context(request),
