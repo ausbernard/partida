@@ -26,6 +26,8 @@ REPO_ROOT    = os.path.dirname(BACKEND_DIR)
 # ============================================
 
 templates = Jinja2Templates(directory=os.path.join(REPO_ROOT, "frontend", "templates"))
+templates.env.globals["STATUS_META"] = STATUS_META
+templates.env.globals["ALL_STATUSES"] = ALL_STATUSES
 
 def base_context(request: Request) -> dict:
     return {
