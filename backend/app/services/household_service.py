@@ -3,6 +3,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from app.models import Household, HouseholdInvite, Member, User
+from app.models.member import MemberRole, MemberPermission, MemberStatus
 from app.schemas import OnboardingRequest
 from fastapi import HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
@@ -34,9 +35,9 @@ async def create_household(
         primary_member = Member(
             household_id = household.id,
             name = data.full_name,
-            role = "adult",
-            permission = "admin",
-            status = "active"
+            role = MemberRole.ADULT,
+            permission = MemberPermission.ADMIN,
+            status = MemberStatus.ACTIVE,
         )
         db.add(primary_member)
         await db.flush()        # get primary_member.id without committing
@@ -61,9 +62,9 @@ async def create_household(
             partner_member = Member(
                 household_id = household.id,
                 name = data.partner.full_name,
-                role = "adult",
-                permission = "admin",
-                status = "pending"
+                role = MemberRole.ADULT,
+                permission = MemberPermission.ADMIN,
+                status = MemberStatus.PENDING,
             )
             db.add(partner_member)
             await db.flush()
@@ -86,9 +87,9 @@ async def create_household(
                 child_member = Member(
                     household_id = household.id,
                     name = child.full_name,
-                    role = "child",
-                    permission = "viewer",
-                    status = "active"
+                    role = MemberRole.CHILD,
+                    permission = MemberPermission.VIEWER,
+                    status = MemberStatus.ACTIVE,
                 )
                 db.add(child_member)
                 children_added += 1
