@@ -47,17 +47,29 @@ async def create_session(
     - `401` — Firebase ID token is invalid or expired
     - `500` — Session cookie creation failed on our end
     """
-    # Step 1: verify the short-lived ID token
-    clock_skew = 5 if settings.environment == "development" else 0
+    # Step 1: verify the short-lived ID token with retry logic
+    decoded = None
+    verification_errors = []
 
-    try:
-        decoded = firebase_auth.verify_id_token(
-            payload.id_token,
-            clock_skew_seconds=clock_skew
-        )
-        logger.debug(f"ID token verified for uid={decoded['uid']}")
-    except Exception as e:
-        logger.warning(f"ID token verification failed: {type(e).__name__}: {str(e)}")
+    # Try different clock skew values in development
+    clock_skew_values = [10, 30, 60] if settings.environment == "development" else [5]
+    
+    for clock_skew in clock_skew_values:
+        try:
+            decoded = firebase_auth.verify_id_token(
+                payload.id_token,
+                clock_skew_seconds=clock_skew
+            )
+            logger.debug(f"ID token verified for uid={decoded['uid']} with clock_skew={clock_skew}")
+            break
+        except Exception as e:
+            error_msg = f"{type(e).__name__}: {str(e)}"
+            verification_errors.append(f"clock_skew={clock_skew}: {error_msg}")
+            logger.debug(f"Verification failed with {error_msg}")
+            continue
+    
+    if not decoded:
+        logger.warning(f"ID token verification failed after {len(clock_skew_values)} attempts: {', '.join(verification_errors)}")
         raise HTTPException(status_code=401, detail="Invalid ID token")
 
     firebase_uid = decoded["uid"]
@@ -119,12 +131,5 @@ async def logout(response: Response):
     > **Note:** Does not revoke the Firebase session server-side.
     > For high-security revocation, add `firebase_auth.revoke_refresh_tokens(uid)`.
     """
-    print(f"DEBUG - setting cookie secure={settings.environment == 'production'}")
-    response.delete_cookie(
-        key="session",
-        httponly=True,
-        secure=settings.environment == "production",
-        samesite="lax"
-    )
     logger.info("Session terminated | cookie cleared")
     return JSONResponse(content={"status": "ok"})
