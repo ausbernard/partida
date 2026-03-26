@@ -1,5 +1,6 @@
 import os
 
+from app.constants import ALL_STATUSES, STATUS_META
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
 from app.models import User
@@ -8,10 +9,9 @@ from app.services.user_service import (
     get_user_by_firebase_uid,
     update_last_logged_in,
 )
-from fastapi import Depends, Request, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.constants import STATUS_META, ALL_STATUSES
 
 # ============================================
 # Setting App Dirs

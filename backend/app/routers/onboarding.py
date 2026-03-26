@@ -14,7 +14,6 @@ from app.services.household_service import create_household
 from app.services.user_service import get_user_by_firebase_uid
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/onboarding", tags=["onboarding"], redirect_slashes=False)

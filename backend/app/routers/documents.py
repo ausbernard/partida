@@ -1,14 +1,15 @@
 
+import logging
+
 from app.database import get_db
 from app.dependencies import get_current_user, templates
-from app.models import User
+from app.models import Member, MemberPermission, User
 from app.services.document_service import get_member_documents, update_document_status
-from fastapi import APIRouter, Depends, Request, Form, HTTPException, status as http_status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import status as http_status
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-import logging
-from app.models import Member, MemberPermission
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/documents", tags=["document"], redirect_slashes=False)
 logger = logging.getLogger(__name__)
