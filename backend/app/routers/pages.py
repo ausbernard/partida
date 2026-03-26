@@ -1,0 +1,67 @@
+from app.database import get_db
+from app.dependencies import get_current_user, templates
+from app.models.user import User
+from app.services.document_service import get_member_documents, get_summary_stats
+from app.services.member_service import get_all_household_members
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+router = APIRouter(tags=["pages"], redirect_slashes=False)
+
+@router.get("/pages/tracker")
+async def tracker_page(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+):
+    return templates.TemplateResponse(
+        "fragments/tracker.html",
+        {"request": request, "user": current_user},
+    )
+
+@router.get("/tabs")
+async def tabs(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    members = await get_all_household_members(db, current_user.household_id)
+    return templates.TemplateResponse(
+        "fragments/tabs.html",
+        {"request": request, "members": members},
+    )
+
+@router.get("/summary")
+async def summary(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    context = await get_summary_stats(db, current_user.household_id)
+    return templates.TemplateResponse(
+        "fragments/summary.html",
+        {"request": request, **context},
+    )
+
+@router.get("/members/{member_id}/documents")
+async def member_documents(
+    member_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    docs = await get_member_documents(
+        db,
+        member_id=member_id,
+        household_id=current_user.household_id,
+    )
+    personal = [d for d in docs if "member_ids" not in d]
+    shared   = [d for d in docs if "member_ids" in d]
+    return templates.TemplateResponse(
+        "fragments/member_docs.html",
+        {
+            "request": request,
+            "personal_docs": personal,
+            "shared_docs": shared,
+            "family_member_id": member_id,
+        },
+    )

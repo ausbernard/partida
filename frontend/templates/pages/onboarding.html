@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partida — Setup</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:       #EAE6DE;
+      --cream-card:  #F4F0E8;
+      --cream-input: #E4E0D8;
+      --border:      #D4CFCA;
+      --border-mid:  #C8C4BB;
+      --ink:         #1C1B18;
+      --ink-mid:     #2E2D29;
+      --muted:       #7A7870;
+      --hint:        #A8A59C;
+      --faint:       #B0ADA6;
+      --green:       #5A7A5C;
+      --green-dot:   #7BBF88;
+      --error:       #C0392B;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--cream);
+      font-family: 'Instrument Sans', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 26px 24px 0;
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .brand-sub { font-size: 11px; color: var(--hint); letter-spacing: 0.04em; font-weight: 300; }
+    .live { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--hint); padding-top: 3px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-dot); flex-shrink: 0; }
+
+    .progress-wrap { padding: 24px 24px 0; }
+
+    .steps-row { display: flex; align-items: center; margin-bottom: 8px; }
+
+    .step-item { display: flex; flex-direction: column; align-items: center; position: relative; z-index: 1; }
+
+    .step-circle {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-mid);
+      background: var(--cream);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 500; color: var(--hint);
+      transition: all 0.3s ease;
+      margin-bottom: 6px; flex-shrink: 0;
+    }
+
+    .step-circle.active { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+    .step-circle.done   { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+
+    .step-label {
+      font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--faint); font-weight: 400; white-space: nowrap; transition: color 0.3s;
+    }
+
+    .step-label.active { color: var(--ink); font-weight: 500; }
+    .step-label.done   { color: var(--muted); }
+
+    .step-line { flex: 1; height: 0.5px; background: var(--border-mid); margin-bottom: 22px; transition: background 0.3s; }
+    .step-line.done { background: var(--ink); }
+
+    main { flex: 1; padding: 32px 24px 48px; position: relative; }
+
+    .screen { display: none; }
+    .screen.active { display: block; animation: slideIn 0.3s ease forwards; }
+    .screen.leaving { display: block; animation: slideOut 0.25s ease forwards; position: absolute; top: 32px; left: 24px; right: 24px; }
+
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-20px); } }
+
+    .eyebrow { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hint); margin-bottom: 10px; font-weight: 400; }
+
+    .screen-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px; font-weight: 400; line-height: 1.2;
+      color: var(--ink); letter-spacing: -0.5px; margin-bottom: 6px;
+    }
+
+    .screen-title em { font-style: italic; color: var(--green); }
+
+    .screen-sub { font-size: 13px; color: var(--muted); font-weight: 300; line-height: 1.65; margin-bottom: 24px; }
+
+    .card { background: var(--cream-card); border: 0.5px solid var(--border); border-radius: 20px; padding: 22px; margin-bottom: 14px; }
+
+    .card-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hint); margin-bottom: 12px; font-weight: 400; display: block; }
+
+    .option-grid { display: grid; gap: 8px; }
+    .option-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .option-grid.cols-1 { grid-template-columns: 1fr; }
+
+    .opt {
+      background: var(--cream-input); border: 0.5px solid var(--border-mid); border-radius: 12px;
+      padding: 14px 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+      text-align: center; -webkit-tap-highlight-color: transparent;
+    }
+
+    .opt:hover { border-color: #9A9890; }
+    .opt.selected { border: 1.5px solid var(--ink); background: #E4E0D8; }
+    .opt.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+    .opt-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+    .opt-desc { font-size: 11px; color: var(--hint); font-weight: 300; line-height: 1.4; }
+
+    .opt-row {
+      background: var(--cream-input); border: 0.5px solid var(--border-mid); border-radius: 12px;
+      padding: 13px 16px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+      display: flex; align-items: center; gap: 12px; -webkit-tap-highlight-color: transparent;
+    }
+
+    .opt-row:hover { border-color: #9A9890; }
+    .opt-row.selected { border: 1.5px solid var(--ink); background: #E4E0D8; }
+    .opt-row-icon { font-size: 18px; flex-shrink: 0; }
+    .opt-row-label { font-size: 13px; color: var(--ink); font-weight: 400; }
+
+    .field { margin-bottom: 13px; }
+
+    .field label { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hint); margin-bottom: 6px; font-weight: 400; }
+
+    .field input {
+      width: 100%; padding: 12px 13px;
+      font-family: 'Instrument Sans', sans-serif; font-size: 16px; font-weight: 300;
+      color: var(--ink); background: var(--cream-input);
+      border: 0.5px solid var(--border-mid); border-radius: 10px;
+      outline: none; transition: border-color 0.15s;
+      -webkit-appearance: none; appearance: none;
+    }
+
+    .field input::placeholder { color: #BCB9B2; }
+    .field input:focus { border-color: #9A9890; }
+    .field input.error { border-color: var(--error); }
+
+    .member-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+
+    .member-row {
+      background: var(--cream-input); border: 0.5px solid var(--border-mid);
+      border-radius: 12px; padding: 11px 14px;
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--ink); color: var(--cream);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 500; flex-shrink: 0;
+    }
+
+    .avatar.gray { background: var(--border-mid); color: var(--muted); }
+
+    .member-info { flex: 1; min-width: 0; }
+    .member-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .member-role { font-size: 11px; color: var(--hint); font-weight: 300; }
+
+    .badge { font-size: 9px; font-weight: 500; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 20px; flex-shrink: 0; }
+    .badge-you { background: var(--ink); color: var(--cream); }
+    .badge-pending { background: transparent; border: 0.5px solid var(--border-mid); color: var(--hint); }
+
+    .sub-card { background: var(--cream-input); border: 0.5px solid var(--border-mid); border-radius: 14px; padding: 16px; margin-top: 14px; }
+    .sub-card-title { font-size: 11px; font-weight: 500; color: var(--ink); margin-bottom: 12px; letter-spacing: 0.02em; }
+
+    .add-child-btn {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted); font-weight: 300;
+      cursor: pointer; padding: 10px 0 0 2px;
+      background: none; border: none; -webkit-tap-highlight-color: transparent;
+    }
+
+    .add-child-btn:hover { color: var(--ink); }
+
+    .review-section { margin-bottom: 18px; }
+
+    .review-section-title { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hint); margin-bottom: 8px; font-weight: 400; }
+
+    .review-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid #DDD9D2; font-size: 13px; }
+    .review-row:last-child { border-bottom: none; }
+    .review-key { color: var(--muted); font-weight: 300; }
+    .review-val { color: var(--ink); font-weight: 400; text-align: right; max-width: 60%; }
+
+    .review-note { font-size: 12px; color: var(--hint); font-weight: 300; line-height: 1.65; border-left: 1.5px solid var(--border-mid); padding-left: 14px; margin-top: 6px; }
+
+    .btn-row { display: flex; gap: 10px; }
+
+    .btn-back {
+      flex: 0 0 auto; padding: 13px 20px; background: transparent; color: var(--muted);
+      border: 0.5px solid var(--border-mid); border-radius: 12px;
+      font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 300;
+      cursor: pointer; transition: background 0.15s; -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-back:hover { background: #E2DED6; }
+
+    .btn-next {
+      flex: 1; padding: 13px; background: var(--ink); color: var(--cream);
+      border: none; border-radius: 12px;
+      font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 400;
+      cursor: pointer; transition: background 0.15s; -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-next:hover { background: var(--ink-mid); }
+    .btn-next:active { opacity: 0.9; }
+    .btn-next:disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+
+    .btn-next.loading::after {
+      content: ''; display: inline-block; width: 12px; height: 12px;
+      border: 1.5px solid var(--cream); border-top-color: transparent;
+      border-radius: 50%; animation: spin 0.6s linear infinite;
+      margin-left: 8px; vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg { font-size: 12px; color: var(--error); margin-top: 10px; font-weight: 300; text-align: center; min-height: 18px; }
+
+    footer { padding: 14px 24px 24px; display: flex; justify-content: space-between; }
+    footer a { font-size: 11px; color: var(--faint); text-decoration: none; font-weight: 300; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 480px) {
+      .nav { padding: 20px 20px 0; }
+      main { padding: 24px 16px 40px; }
+      .screen-title { font-size: 26px; }
+      .card { padding: 18px; }
+      footer { padding: 12px 16px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div>
+      <span class="brand-name">Partida</span>
+      <span class="brand-sub">Portugal · Family &amp; Language</span>
+    </div>
+  </nav>
+
+  <div class="progress-wrap">
+    <div class="steps-row">
+      <div class="step-item">
+        <div class="step-circle active" id="sc1">1</div>
+        <span class="step-label active" id="sl1">Visa</span>
+      </div>
+      <div class="step-line" id="line1"></div>
+      <div class="step-item">
+        <div class="step-circle" id="sc2">2</div>
+        <span class="step-label" id="sl2">Household</span>
+      </div>
+      <div class="step-line" id="line2"></div>
+      <div class="step-item">
+        <div class="step-circle" id="sc3">3</div>
+        <span class="step-label" id="sl3">Timeline</span>
+      </div>
+      <div class="step-line" id="line3"></div>
+      <div class="step-item">
+        <div class="step-circle" id="sc4">4</div>
+        <span class="step-label" id="sl4">Review</span>
+      </div>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- Step 1: Visa -->
+    <div class="screen active" id="screen1">
+      <p class="eyebrow">Step 1 of 4</p>
+      <h2 class="screen-title">Which visa are<br>you applying <em>for?</em></h2>
+      <p class="screen-sub">This shapes your document checklist.</p>
+
+      <div class="card">
+        <span class="card-label">Visa type</span>
+        <div class="option-grid cols-2">
+          <div class="opt selected" data-value="d7" onclick="selectOpt(this, 'visa')">
+            <div class="opt-name">D7</div>
+            <div class="opt-desc">Passive income or remote workers</div>
+          </div>
+          <div class="opt disabled">
+            <div class="opt-name">D8</div>
+            <div class="opt-desc">Coming soon</div>
+          </div>
+          <div class="opt disabled">
+            <div class="opt-name">Golden Visa</div>
+            <div class="opt-desc">Coming soon</div>
+          </div>
+          <div class="opt disabled">
+            <div class="opt-name">D2</div>
+            <div class="opt-desc">Coming soon</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <span class="card-label">Your situation</span>
+        <div class="option-grid cols-1">
+          <div class="opt-row selected" data-value="family" onclick="selectOptRow(this, 'situation')">
+            <span class="opt-row-icon">👨‍👩‍👧</span>
+            <span class="opt-row-label">Moving my whole family</span>
+          </div>
+          <div class="opt-row" data-value="me_and_partner" onclick="selectOptRow(this, 'situation')">
+            <span class="opt-row-icon">👫</span>
+            <span class="opt-row-label">Me and my partner</span>
+          </div>
+          <div class="opt-row" data-value="just_me" onclick="selectOptRow(this, 'situation')">
+            <span class="opt-row-icon">🧳</span>
+            <span class="opt-row-label">Just me</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-next" onclick="goTo(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Household -->
+    <div class="screen" id="screen2">
+      <p class="eyebrow">Step 2 of 4</p>
+      <h2 class="screen-title">Who's making<br>the <em>move?</em></h2>
+      <p class="screen-sub">Each person gets their own document checklist.</p>
+
+      <div class="card">
+        <span class="card-label">Your name</span>
+        <div class="field" style="margin-bottom:0;">
+          <input type="text" id="full-name" placeholder="e.g. Sarah Miller" autocomplete="name" />
+        </div>
+      </div>
+
+      <div class="card" id="partner-card">
+        <span class="card-label">Partner</span>
+        <div class="sub-card">
+          <p class="sub-card-title">Partner details</p>
+          <div class="field">
+            <label>Full name</label>
+            <input type="text" id="partner-name" placeholder="e.g. John Miller" autocomplete="off" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Email — we'll send them an invite</label>
+            <input type="email" id="partner-email" placeholder="john@example.com" autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="children-section" style="margin-top:14px;">
+          <span class="card-label">Children</span>
+          <div id="children-list"></div>
+          <button class="add-child-btn" onclick="addChild()">+ Add a child</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <span class="card-label">Your household</span>
+        <div id="member-preview"></div>
+      </div>
+
+      <div class="error-msg" id="error-step2"></div>
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(1)">Back</button>
+        <button class="btn-next" onclick="validateAndGoTo3()">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Timeline -->
+    <div class="screen" id="screen3">
+      <p class="eyebrow">Step 3 of 4</p>
+      <h2 class="screen-title">When are you<br>hoping to <em>arrive?</em></h2>
+      <p class="screen-sub">We'll help you work backwards from your target date.</p>
+
+      <div class="card">
+        <span class="card-label">Target move date</span>
+        <div class="field" style="margin-bottom:4px;">
+          <input type="month" id="move-date" />
+        </div>
+        <p style="font-size:11px;color:var(--hint);font-weight:300;padding-left:2px;">
+          Optional — you can update this anytime.
+        </p>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <span class="card-label">How's your timeline feeling?</span>
+        <div class="option-grid cols-1">
+          <div class="opt-row" data-value="plenty" onclick="selectOptRow(this, 'urgency')">
+            <span class="opt-row-icon">🌿</span>
+            <div>
+              <div class="opt-row-label">Plenty of time</div>
+              <div style="font-size:11px;color:var(--hint);font-weight:300;">12+ months out</div>
+            </div>
+          </div>
+          <div class="opt-row selected" data-value="on_track" onclick="selectOptRow(this, 'urgency')">
+            <span class="opt-row-icon">📋</span>
+            <div>
+              <div class="opt-row-label">On track</div>
+              <div style="font-size:11px;color:var(--hint);font-weight:300;">6–12 months out</div>
+            </div>
+          </div>
+          <div class="opt-row" data-value="moving_fast" onclick="selectOptRow(this, 'urgency')">
+            <span class="opt-row-icon">⚡</span>
+            <div>
+              <div class="opt-row-label">Moving fast</div>
+              <div style="font-size:11px;color:var(--hint);font-weight:300;">Under 6 months</div>
+            </div>
+          </div>
+          <div class="opt-row" data-value="not_sure" onclick="selectOptRow(this, 'urgency')">
+            <span class="opt-row-icon">🗺️</span>
+            <div>
+              <div class="opt-row-label">Not sure yet</div>
+              <div style="font-size:11px;color:var(--hint);font-weight:300;">Still exploring</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-back" onclick="goTo(2)">Back</button>
+        <button class="btn-next" onclick="goTo(4)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Review -->
+    <div class="screen" id="screen4">
+      <p class="eyebrow">Step 4 of 4</p>
+      <h2 class="screen-title" id="review-headline">Looks good.</h2>
+      <p class="screen-sub">Review your setup before we build your checklist.</p>
+
+      <div class="card">
+        <div class="review-section">
+          <p class="review-section-title">Visa</p>
+          <div class="review-row">
+            <span class="review-key">Type</span>
+            <span class="review-val" id="rv-visa">D7 — Passive income</span>
+          </div>
+          <div class="review-row">
+            <span class="review-key">Situation</span>
+            <span class="review-val" id="rv-situation">—</span>
+          </div>
+        </div>
+
+        <div class="review-section">
+          <p class="review-section-title">Household</p>
+          <div class="review-row">
+            <span class="review-key">Your name</span>
+            <span class="review-val" id="rv-name">—</span>
+          </div>
+          <div class="review-row" id="rv-partner-row">
+            <span class="review-key">Partner</span>
+            <span class="review-val" id="rv-partner">—</span>
+          </div>
+          <div class="review-row" id="rv-children-row">
+            <span class="review-key">Children</span>
+            <span class="review-val" id="rv-children">—</span>
+          </div>
+        </div>
+
+        <div class="review-section" style="margin-bottom:0;">
+          <p class="review-section-title">Timeline</p>
+          <div class="review-row">
+            <span class="review-key">Target date</span>
+            <span class="review-val" id="rv-date">Not set</span>
+          </div>
+          <div class="review-row" style="border-bottom:none;">
+            <span class="review-key">Urgency</span>
+            <span class="review-val" id="rv-urgency">—</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="review-note">You can edit any of this later from your household settings.</p>
+
+      <div class="error-msg" id="error-step4" style="margin-top:12px;"></div>
+
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn-back" onclick="goTo(3)">Back</button>
+        <button class="btn-next" id="submit-btn" onclick="submitOnboarding()">Go to my dashboard →</button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <div style="display:flex;gap:18px;">
+      <a href="/privacy">Privacy</a>
+      <a href="/help">Help</a>
+    </div>
+    <a href="/">Save &amp; exit</a>
+  </footer>
+
+  <script>
+    const state = {
+      visa_type:        'd7',
+      moving_situation: 'family',
+      full_name:        '',
+      partner:          null,
+      children:         [],
+      target_move_date: null,
+      urgency:          'on_track'
+    };
+
+    let currentStep = 1;
+    let childCount  = 0;
+
+    function goTo(next) {
+      const leaving  = document.getElementById('screen' + currentStep);
+      const arriving = document.getElementById('screen' + next);
+      leaving.classList.add('leaving');
+      setTimeout(() => {
+        leaving.classList.remove('active', 'leaving');
+        arriving.classList.add('active');
+      }, 240);
+      updateProgress(currentStep, next);
+      currentStep = next;
+      if (next === 2) renderHouseholdStep();
+      if (next === 4) renderReview();
+    }
+
+    function updateProgress(from, to) {
+      for (let i = 1; i <= 4; i++) {
+        const sc = document.getElementById('sc' + i);
+        const sl = document.getElementById('sl' + i);
+        sc.classList.remove('active', 'done');
+        sl.classList.remove('active', 'done');
+        sc.textContent = i;
+      }
+      for (let i = 1; i <= 3; i++) document.getElementById('line' + i).classList.remove('done');
+      for (let i = 1; i < to; i++) {
+        const sc = document.getElementById('sc' + i);
+        sc.classList.add('done');
+        sc.innerHTML = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#EAE6DE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        document.getElementById('sl' + i).classList.add('done');
+        if (i <= 3) document.getElementById('line' + i).classList.add('done');
+      }
+      document.getElementById('sc' + to).classList.add('active');
+      document.getElementById('sl' + to).classList.add('active');
+    }
+
+    function selectOpt(el, group) {
+      el.closest('.option-grid').querySelectorAll('.opt:not(.disabled)').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      if (group === 'visa') state.visa_type = el.dataset.value;
+    }
+
+    function selectOptRow(el, group) {
+      el.closest('.option-grid').querySelectorAll('.opt-row').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      if (group === 'situation') { state.moving_situation = el.dataset.value; renderHouseholdStep(); }
+      if (group === 'urgency')   state.urgency = el.dataset.value;
+    }
+
+    function renderHouseholdStep() {
+      const sit         = state.moving_situation;
+      const partnerCard = document.getElementById('partner-card');
+      const childSect   = document.getElementById('children-section');
+
+      if (sit === 'just_me') {
+        partnerCard.style.display = 'none';
+      } else {
+        partnerCard.style.display = 'block';
+        childSect.style.display   = sit === 'family' ? 'block' : 'none';
+      }
+      renderMemberPreview();
+    }
+
+    function renderMemberPreview() {
+      const preview  = document.getElementById('member-preview');
+      const name     = document.getElementById('full-name').value.trim();
+      const sit      = state.moving_situation;
+      const initials = name ? name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) : '?';
+      const bgStyle  = name ? '' : 'background:var(--border-mid);';
+
+      let html = `
+        <div class="member-row">
+          <div class="avatar" style="${bgStyle}">${initials}</div>
+          <div class="member-info">
+            <div class="member-name">${name || 'Your name'}</div>
+            <div class="member-role">Primary applicant</div>
+          </div>
+          <span class="badge badge-you">YOU</span>
+        </div>`;
+
+      if (sit !== 'just_me') {
+        const pName = document.getElementById('partner-name')?.value.trim() || '';
+        const pInit = pName ? pName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) : '?';
+        html += `
+          <div class="member-row">
+            <div class="avatar gray">${pInit}</div>
+            <div class="member-info">
+              <div class="member-name">${pName || 'Partner'}</div>
+              <div class="member-role">Spouse / Partner</div>
+            </div>
+            <span class="badge badge-pending">Invite pending</span>
+          </div>`;
+      }
+
+      if (sit === 'family') {
+        document.querySelectorAll('.child-name-input').forEach((inp, i) => {
+          const cName = inp.value.trim();
+          const cInit = cName ? cName[0].toUpperCase() : '?';
+          html += `
+            <div class="member-row">
+              <div class="avatar gray">${cInit}</div>
+              <div class="member-info">
+                <div class="member-name">${cName || 'Child ' + (i + 1)}</div>
+                <div class="member-role">Child</div>
+              </div>
+            </div>`;
+        });
+      }
+
+      preview.innerHTML = html;
+    }
+
+    function addChild() {
+      childCount++;
+      const id   = 'child-' + childCount;
+      const list = document.getElementById('children-list');
+      const div  = document.createElement('div');
+      div.className = 'sub-card';
+      div.id = id;
+      div.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <p class="sub-card-title" style="margin-bottom:0;">Child ${childCount}</p>
+          <button onclick="removeChild('${id}')" style="background:none;border:none;font-size:12px;color:var(--hint);cursor:pointer;padding:0;">Remove</button>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Full name</label>
+          <input type="text" class="child-name-input" placeholder="e.g. Emma Miller" oninput="renderMemberPreview()" autocomplete="off" />
+        </div>`;
+      list.appendChild(div);
+      renderMemberPreview();
+    }
+
+    function removeChild(id) {
+      document.getElementById(id)?.remove();
+      renderMemberPreview();
+    }
+
+    function validateAndGoTo3() {
+      const name = document.getElementById('full-name').value.trim();
+      const err  = document.getElementById('error-step2');
+      err.textContent = '';
+
+      if (!name) {
+        err.textContent = 'Please enter your name.';
+        document.getElementById('full-name').classList.add('error');
+        return;
+      }
+      document.getElementById('full-name').classList.remove('error');
+
+      const sit = state.moving_situation;
+
+      if (sit !== 'just_me') {
+        const pName  = document.getElementById('partner-name').value.trim();
+        const pEmail = document.getElementById('partner-email').value.trim();
+
+        if (!pName) {
+          err.textContent = "Please enter your partner's name.";
+          document.getElementById('partner-name').classList.add('error');
+          return;
+        }
+        if (!pEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pEmail)) {
+          err.textContent = "Please enter a valid email for your partner.";
+          document.getElementById('partner-email').classList.add('error');
+          return;
+        }
+        document.getElementById('partner-name').classList.remove('error');
+        document.getElementById('partner-email').classList.remove('error');
+        state.partner = { full_name: pName, email: pEmail };
+      } else {
+        state.partner = null;
+      }
+
+      if (sit === 'family') {
+        const inputs = document.querySelectorAll('.child-name-input');
+        state.children = [];
+        for (const inp of inputs) {
+          const cName = inp.value.trim();
+          if (!cName) {
+            err.textContent = 'Please enter a name for each child, or remove empty entries.';
+            inp.classList.add('error');
+            return;
+          }
+          inp.classList.remove('error');
+          state.children.push({ full_name: cName });
+        }
+      } else {
+        state.children = [];
+      }
+
+      state.full_name = name;
+      goTo(3);
+    }
+
+    function renderReview() {
+      const firstName = state.full_name.split(' ')[0];
+      document.getElementById('review-headline').innerHTML = `Looks good,<br><em>${firstName}.</em>`;
+
+      const sitLabels = {
+        just_me:        'Just me',
+        me_and_partner: 'Me and my partner',
+        family:         'Whole family'
+      };
+
+      const urgencyLabels = {
+        plenty:      'Plenty of time · 12+ months',
+        on_track:    'On track · 6–12 months',
+        moving_fast: 'Moving fast · under 6 months',
+        not_sure:    'Not sure yet'
+      };
+
+      document.getElementById('rv-visa').textContent      = 'D7 — Passive income';
+      document.getElementById('rv-situation').textContent = sitLabels[state.moving_situation] || '—';
+      document.getElementById('rv-name').textContent      = state.full_name;
+      document.getElementById('rv-urgency').textContent   = urgencyLabels[state.urgency] || '—';
+
+      const dateVal = document.getElementById('move-date').value;
+      if (dateVal) {
+        const [y, m] = dateVal.split('-');
+        const label  = new Date(y, m - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        document.getElementById('rv-date').textContent = label;
+        state.target_move_date = dateVal + '-01';
+      } else {
+        document.getElementById('rv-date').textContent = 'Not set';
+        state.target_move_date = null;
+      }
+
+      const partnerRow = document.getElementById('rv-partner-row');
+      if (state.partner) {
+        partnerRow.style.display = 'flex';
+        document.getElementById('rv-partner').textContent = `${state.partner.full_name} (invite pending)`;
+      } else {
+        partnerRow.style.display = 'none';
+      }
+
+      const childrenRow = document.getElementById('rv-children-row');
+      if (state.children.length > 0) {
+        childrenRow.style.display = 'flex';
+        document.getElementById('rv-children').textContent = state.children.map(c => c.full_name).join(', ');
+      } else {
+        childrenRow.style.display = 'none';
+      }
+    }
+
+    async function submitOnboarding() {
+      const btn = document.getElementById('submit-btn');
+      const err = document.getElementById('error-step4');
+      err.textContent = '';
+      btn.disabled = true;
+      btn.classList.add('loading');
+
+      const payload = {
+        full_name:        state.full_name,
+        visa_type:        state.visa_type,
+        moving_situation: state.moving_situation,
+        target_move_date: state.target_move_date,
+        partner:          state.partner,
+        children:         state.children
+      };
+
+      console.log('submitting payload:', JSON.stringify(payload, null, 2)); // remove
+
+
+      try {
+        const res = await fetch('/onboarding/setup', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          err.textContent = data.detail || 'Something went wrong. Please try again.';
+          btn.disabled = false;
+          btn.classList.remove('loading');
+          return;
+        }
+
+        window.location.href = '/dashboard';
+
+      } catch (_) {
+        err.textContent = 'Network error — check your connection.';
+        btn.disabled = false;
+        btn.classList.remove('loading');
+      }
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('full-name')
+        ?.addEventListener('input', renderMemberPreview);
+      document.getElementById('partner-name')
+        ?.addEventListener('input', renderMemberPreview);
+
+      const today = new Date();
+      document.getElementById('move-date').min = today.toISOString().slice(0, 7);
+
+      renderHouseholdStep();
+    });
+  </script>
+
+</body>
+</html>

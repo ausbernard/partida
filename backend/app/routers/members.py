@@ -16,7 +16,7 @@ from app.services.member_service import (
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/members", tags=["members"])
+router = APIRouter(prefix="/members", tags=["members"], redirect_slashes=False)
 logger = logging.getLogger(__name__)
 
 # ============================================

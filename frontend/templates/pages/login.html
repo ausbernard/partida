@@ -1,92 +1,506 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Partida-Login</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partida — Sign in</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="/static/js/htmx.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:       #EAE6DE;
+      --cream-card:  #F4F0E8;
+      --cream-input: #E4E0D8;
+      --border:      #D4CFCA;
+      --border-mid:  #C8C4BB;
+      --ink:         #1C1B18;
+      --ink-mid:     #2E2D29;
+      --muted:       #7A7870;
+      --hint:        #A8A59C;
+      --faint:       #B0ADA6;
+      --green:       #5A7A5C;
+      --green-dot:   #7BBF88;
+      --error:       #C0392B;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--cream);
+      font-family: 'Instrument Sans', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 26px 24px;
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .brand-sub { font-size: 11px; color: var(--hint); letter-spacing: 0.04em; font-weight: 300; }
+    .live { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--hint); padding-top: 3px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-dot); flex-shrink: 0; }
+
+    main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 36px 24px 48px; }
+    .container { width: 100%; max-width: 400px; }
+
+    .header { margin-bottom: 32px; }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 12px;
+      font-weight: 400;
+    }
+
+    .headline {
+      font-family: 'Playfair Display', serif;
+      font-size: 34px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--ink);
+      letter-spacing: -0.6px;
+      margin-bottom: 14px;
+    }
+
+    .headline em { font-style: italic; color: var(--green); }
+
+    .tagline {
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--muted);
+      font-weight: 300;
+      border-left: 1.5px solid var(--border-mid);
+      padding-left: 14px;
+    }
+
+    .form-card {
+      background: var(--cream-card);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 14px;
+    }
+
+    .btn-google {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 20px;
+      background: var(--ink);
+      color: var(--cream);
+      border: none;
+      border-radius: 12px;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-bottom: 20px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-google:hover { background: var(--ink-mid); }
+    .btn-google:active { opacity: 0.9; }
+    .btn-google:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-google svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .or-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+    .or-line { flex: 1; height: 0.5px; background: #D0CBC3; }
+    .or-text { font-size: 11px; color: var(--faint); white-space: nowrap; }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 7px;
+      font-weight: 400;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 13px 14px;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--ink);
+      background: var(--cream-input);
+      border: 0.5px solid var(--border-mid);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .field input::placeholder { color: #BCB9B2; }
+    .field input:focus { border-color: #9A9890; }
+    .field input.error { border-color: var(--error); }
+
+    .forgot-row { display: flex; justify-content: flex-end; margin-top: -6px; margin-bottom: 20px; }
+    .forgot { font-size: 12px; color: var(--faint); text-decoration: none; font-weight: 300; }
+    .forgot:hover { color: var(--ink); }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      color: var(--ink);
+      border: 0.5px solid var(--border-mid);
+      border-radius: 12px;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-submit:hover { background: #E2DED6; border-color: #A0A097; }
+    .btn-submit:active { opacity: 0.8; }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+
+    .btn-submit.loading::after {
+      content: '';
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 1.5px solid var(--ink);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg {
+      font-size: 12px;
+      color: var(--error);
+      margin-top: 10px;
+      font-weight: 300;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .signup-txt {
+      text-align: center;
+      font-size: 12px;
+      color: var(--faint);
+      font-weight: 300;
+      margin-bottom: 28px;
+    }
+
+    .signup-txt a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+    .hints { display: flex; flex-direction: column; gap: 7px; padding: 0 4px; }
+
+    .hint {
+      font-size: 11px;
+      color: var(--hint);
+      font-weight: 300;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .hint::before {
+      content: '';
+      display: inline-block;
+      width: 16px;
+      height: 0.5px;
+      background: #C4C0B8;
+      flex-shrink: 0;
+    }
+
+    footer { padding: 16px 24px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a, .footer-note { font-size: 11px; color: var(--faint); text-decoration: none; font-weight: 300; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 480px) {
+      .nav { padding: 20px; }
+      main { padding: 28px 16px 40px; }
+      .headline { font-size: 30px; }
+      .form-card { padding: 20px; }
+      footer { padding: 14px 20px 24px; }
+    }
+  </style>
 </head>
 <body>
 
-<main
-  class="w-full h-screen flex flex-col items-center justify-center px-4"
->
-  <div class="max-w-sm w-full text-gray-600 space-y-5">
-    <div class="text-center pb-8">
-     
-      <div class="mt-5">
-        <h3 class="text-gray-800 text-2xl font-bold sm:text-3xl">
-          Log in to your account
-        </h3>
-      </div>
+  <nav class="nav">
+    <div>
+      <span class="brand-name">Partida</span>
+      <span class="brand-sub">Portugal Visa Tracker</span>
     </div>
-    <form onSubmit="event.preventDefault()" class="space-y-5">
-      <div>
-        <label class="font-medium"> Email </label>
-        <input
-          type="email"
-          required
-          class="w-full mt-2 px-3 py-2 text-gray-500 bg-transparent outline-none border focus:border-indigo-600 shadow-sm rounded-lg"
-        />
+  </nav>
+
+  <main>
+    <div class="container">
+
+      <div class="header">
+        <p class="eyebrow">Portugal Visa Tracker</p>
+        <h1 class="headline">Plan your move<br>to <em>Portugal.</em></h1>
+        <p class="tagline">Create your household, invite your family, and track every document you need — all in one place.</p>
       </div>
-      <div>
-        <label class="font-medium"> Password </label>
-        <input
-          type="password"
-          required
-          class="w-full mt-2 px-3 py-2 text-gray-500 bg-transparent outline-none border focus:border-indigo-600 shadow-sm rounded-lg"
-        />
-      </div>
-      <div class="flex items-center justify-between text-sm">
-        <div class="flex items-center gap-x-3">
-          <input
-            type="checkbox"
-            id="remember-me-checkbox"
-            class="checkbox-item peer hidden"
-          />
-          <label
-            for="remember-me-checkbox"
-            class="relative flex w-5 h-5 bg-white peer-checked:bg-indigo-600 rounded-md border ring-offset-2 ring-indigo-600 duration-150 peer-active:ring cursor-pointer after:absolute after:inset-x-0 after:top-[3px] after:m-auto after:w-1.5 after:h-2.5 after:border-r-2 after:border-b-2 after:border-white after:rotate-45"
-          ></label>
-          <span>Remember me</span>
+
+      <div class="form-card">
+
+        <button class="btn-google" id="google-btn" type="button" onclick="signInWithGoogle()">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        <div class="or-row">
+          <div class="or-line"></div>
+          <span class="or-text">or sign in with email</span>
+          <div class="or-line"></div>
         </div>
-        <a
-          href="javascript:void(0)"
-          class="text-center text-indigo-600 hover:text-indigo-500"
-          >Forgot password?</a
-        >
+
+        <form id="login-form" onsubmit="handleEmailLogin(event)">
+
+          <div class="field">
+            <label for="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <div class="forgot-row">
+            <a href="/auth/forgot-password" class="forgot">Forgot password?</a>
+          </div>
+
+          <button class="btn-submit" id="submit-btn" type="submit">Sign in</button>
+
+          <div class="error-msg" id="error-msg" role="alert"></div>
+        </form>
+
       </div>
-      <button
-        class="w-full px-4 py-2 text-white font-medium bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-600 rounded-lg duration-150"
-      >
-        Sign in
-      </button>
-    </form>
-    <button
-      class="w-full flex items-center justify-center gap-x-3 py-2.5 border rounded-lg text-sm font-medium hover:bg-gray-50 duration-150 active:bg-gray-100"
-    >
-      <!-- SVG for Google Sign In -->
-      <img
-        src="https://raw.githubusercontent.com/sidiDev/remote-assets/7cd06bf1d8859c578c2efbfda2c68bd6bedc66d8/google-icon.svg"
-        alt="Google"
-        class="w-5 h-5"
-      />
-      <!-- Comment: Google Icon SVG here -->
-      Continue with Google
-    </button>
-    <p class="text-center">
-      Don't have an account?
-      <a
-        href="javascript:void(0)"
-        class="font-medium text-indigo-600 hover:text-indigo-500"
-        >Sign up</a
-      >
-    </p>
-  </div>
-</main>
+
+      <p class="signup-txt">
+        Don't have an account? <a href="/auth/register">Get started</a>
+      </p>
+
+      <div class="hints">
+        <span class="hint">Set up in under 5 minutes</span>
+        <span class="hint">Built for families &amp; solo applicants</span>
+        <span class="hint">Invite your partner or dependents</span>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/help">Help</a>
+    </div>
+    <span class="footer-note">Encrypted · GDPR compliant</span>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey:            "{{ firebase_api_key }}",
+      authDomain:        "{{ firebase_auth_domain }}",
+      projectId:         "{{ firebase_project_id }}",
+      storageBucket:     "{{ firebase_storage_bucket }}",
+      messagingSenderId: "{{ firebase_messaging_sender_id }}",
+      appId:             "{{ firebase_app_id }}"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    // ── Redirect race guard ───────────────────────────────────────────────
+    // Set true while getRedirectResult is in flight so onAuthStateChanged
+    // doesn't jump to /dashboard before exchangeToken() has run.
+    let _handlingRedirect = true;
+    let _handlingExchange = false;
+
+
+    auth.getRedirectResult()
+      .then(async (result) => {
+        console.log('redirect result:', result);
+        if (result && result.user) {
+          await exchangeToken(await result.user.getIdToken());
+        }
+      })
+      .catch((err) => {
+        console.log('redirect error code:', err.code);
+        console.log('redirect error message:', err.message);
+        console.log('redirect error full:', JSON.stringify(err));
+        if (err.code && err.code !== 'auth/no-auth-event') {
+          const msg = friendlyError(err.code);
+          if (msg) showError(msg);
+        }
+      })
+      .finally(() => {
+        _handlingRedirect = false;
+      });
+
+    // ── POST id_token → /auth/session → follow redirect ───────────────────
+    async function exchangeToken(idToken) {
+      _handlingExchange = true; // block onAuthStateChanged
+      setLoading(true);
+      clearError();
+
+      try {
+        const res = await fetch('/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id_token: idToken })
+        });
+
+        if (!res.ok) {
+          const msg = await res.text();
+          showError(msg || 'Something went wrong. Please try again.');
+          setLoading(false);
+          return;
+        }
+
+        const data = await res.json();
+        window.location.href = data.new_user ? '/onboarding' : '/dashboard';
+
+      } catch (_) {
+        showError('Network error — check your connection.');
+        setLoading(false);
+      }
+    }
+
+    // ── Google Sign-In ─────────────────────────────────────────────────────
+    function isMobile() {
+      return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    }
+
+    async function signInWithGoogle() {
+      clearError();
+      document.getElementById('google-btn').disabled = true;
+
+      const provider = new firebase.auth.GoogleAuthProvider();
+
+      try {
+        if (isMobile()) {
+          await auth.signInWithRedirect(provider);
+          // Page navigates away — nothing below runs
+        } else {
+          const result = await auth.signInWithPopup(provider);
+          await exchangeToken(await result.user.getIdToken());
+        }
+      } catch (err) {
+        const msg = friendlyError(err.code);
+        if (msg) showError(msg);
+        document.getElementById('google-btn').disabled = false;
+      }
+    }
+
+    // ── Email + Password ───────────────────────────────────────────────────
+    async function handleEmailLogin(event) {
+      event.preventDefault();
+      clearError();
+
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const result = await auth.signInWithEmailAndPassword(email, password);
+        await exchangeToken(await result.user.getIdToken());
+      } catch (err) {
+        showError(friendlyError(err.code));
+        setLoading(false);
+      }
+    }
+
+    // ── Skip login if already signed in ───────────────────────────────────
+    // Waits for getRedirectResult to settle before acting.
+    auth.onAuthStateChanged(async (user) => {
+      if (_handlingRedirect) return;
+      if (_handlingExchange) return;
+      if (user) window.location.href = '/dashboard';
+    });
+
+    // ── UI helpers ─────────────────────────────────────────────────────────
+    function setLoading(on) {
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = on;
+      btn.classList.toggle('loading', on);
+    }
+
+    function showError(msg) {
+      document.getElementById('error-msg').textContent = msg;
+    }
+
+    function clearError() {
+      document.getElementById('error-msg').textContent = '';
+    }
+
+    function friendlyError(code) {
+      const map = {
+        'auth/user-not-found':          'No account found with that email.',
+        'auth/wrong-password':          'Incorrect password — try again.',
+        'auth/invalid-credential':      'Incorrect email or password.',
+        'auth/invalid-email':           'Please enter a valid email address.',
+        'auth/too-many-requests':       'Too many attempts. Please wait a moment.',
+        'auth/network-request-failed':  'Network error — check your connection.',
+        'auth/popup-closed-by-user':    '',
+        'auth/cancelled-popup-request': '',
+      };
+      return map[code] ?? 'Something went wrong. Please try again.';
+    }
+  </script>
+
 </body>
 </html>
