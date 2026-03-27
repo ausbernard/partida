@@ -510,6 +510,8 @@
     <a href="#" onclick="saveAndExit()">Save &amp; exit</a>
   </footer>
 
+  <script type="application/json" id="onboarding-server-data" data-step="{{ current_step | default(1) }}">{{ onboarding_metadata | default(none) | tojson | safe }}</script>
+
   <script>
     const state = {
       visa_type:        'd7',
@@ -525,6 +527,11 @@
     let childCount  = 0;
 
     async function saveCurrentStep(stepNumber) {
+      // Persist locally so state survives page reloads / save-and-exit
+      try {
+        localStorage.setItem('onboarding_draft', JSON.stringify({ ...state, _step: stepNumber }));
+      } catch (_) {}
+
       const stepData = {
         step: stepNumber,  // Send as integer
       };
@@ -706,7 +713,7 @@
       renderMemberPreview();
     }
 
-    function validateAndGoTo3() {
+    async function validateAndGoTo3() {
       const name = document.getElementById('full-name').value.trim();
       const err  = document.getElementById('error-step2');
       err.textContent = '';
@@ -846,6 +853,7 @@
           return;
         }
 
+        try { localStorage.removeItem('onboarding_draft'); } catch (_) {}
         window.location.href = '/dashboard';
 
       } catch (_) {
@@ -855,8 +863,17 @@
       }
     }
 
-    const savedMeta = {{ onboarding_metadata | tojson | safe }};
-    const savedStep = {{ current_step | tojson | safe }};
+    const _sd = document.getElementById('onboarding-server-data');
+    let savedMeta = _sd ? JSON.parse(_sd.textContent) : null;
+    let savedStep = _sd ? (parseInt(_sd.dataset.step, 10) || 1) : 1;
+
+    // Fall back to localStorage when server has no saved state
+    if (!savedMeta) {
+      try {
+        const draft = JSON.parse(localStorage.getItem('onboarding_draft') || 'null');
+        if (draft) { savedMeta = draft; savedStep = draft._step || 1; }
+      } catch (_) {}
+    }
 
     if (savedMeta) {
       if (savedMeta.visa_type)        state.visa_type        = savedMeta.visa_type;
