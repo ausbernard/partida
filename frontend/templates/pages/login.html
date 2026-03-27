@@ -507,6 +507,14 @@
       };
       return map[code] ?? 'Something went wrong. Please try again.';
     }
+
+    window.addEventListener('pageshow', function(evt) {
+        if (evt.persisted) {
+            setLoading(false);
+            clearError();
+            document.getElementById('google-btn').disabled = false;
+        }
+    });
   </script>
 
 </body>
