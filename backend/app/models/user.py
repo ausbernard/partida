@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from enum import Enum as PythonEnum
 
 from app.models.base import Base
-from sqlalchemy import Boolean, Column, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, JSON
 from sqlalchemy import DateTime as SQLDateTime
 
 # ============================================
@@ -48,12 +48,13 @@ class User(Base):
     __tablename__ = 'users'
     
     id = Column(Integer, primary_key=True, index=True)
-    member_id = Column(Integer, ForeignKey("members.id"), nullable=False, unique=True)      # Unique ensures 1:1
+    member_id = Column(Integer, ForeignKey("members.id"), nullable=True, unique=True)      # Unique ensures 1:1
     firebase_uid = Column(String, unique=True, nullable=False, index=True)
-    household_id = Column(Integer, ForeignKey("households.id"), nullable=False)
+    household_id = Column(Integer, ForeignKey("households.id"), nullable=True)
     email = Column(String, unique=True, nullable=False)
     full_name = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
+    onboarding_metadata = Column(JSON, nullable=True)
     onboarding_complete = Column(Boolean, default=False, nullable=False)
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_logged_in = Column(SQLDateTime(timezone=True), nullable=True)    # None = never logged in = trigger wizard
@@ -68,6 +69,7 @@ class User(Base):
             "email": self.email,
             "full_name": self.full_name,
             "is_active": self.is_active,
+            "onboarding_metadata": self.onboarding_metadata,
             "onboarding_complete": self.onboarding_complete,
             "created_at": self.created_at,
             "last_logged_in": self.last_logged_in
