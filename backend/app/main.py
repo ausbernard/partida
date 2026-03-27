@@ -62,7 +62,7 @@ async def index(
     if current_user is not None:
         return RedirectResponse(url="/dashboard", status_code=302)
  
-    return templates.TemplateResponse("pages/login.html", {
+    return templates.TemplateResponse(request, "pages/login.html", {
         "request": request,
         "firebase_api_key":            settings.firebase_api_key,
         "firebase_auth_domain":        settings.firebase_auth_domain,
@@ -83,7 +83,7 @@ async def register(
     if current_user is not None:
         return RedirectResponse(url="/dashboard", status_code=302)
 
-    return templates.TemplateResponse("pages/signup.html", {
+    return templates.TemplateResponse(request, "pages/signup.html", {
         "request": request,
         "firebase_api_key":             settings.firebase_api_key,
         "firebase_auth_domain":         settings.firebase_auth_domain,
@@ -105,6 +105,7 @@ async def dashboard(
     which auth.py catches and redirects to /.
     """
     return templates.TemplateResponse(
+        request,
         "base.html",
         {
             "request": request,

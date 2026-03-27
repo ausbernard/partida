@@ -4,7 +4,7 @@ from app.models import Base
 from dotenv import load_dotenv
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-load_dotenv()
+load_dotenv(override=False)
 
 
 # Replace with PostgreSQL connection string

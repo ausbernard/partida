@@ -2,7 +2,7 @@
 import logging
 
 from app.database import get_db
-from app.dependencies import get_current_user, templates
+from app.dependencies import base_context, get_current_user, templates
 from app.models import Member, MemberPermission, User
 from app.services.document_service import get_member_documents, update_document_status
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -121,9 +121,10 @@ async def update_status(
     )
     
     return templates.TemplateResponse(
+        request,
         "fragments/status_badge_fragment.html",
         {
-            "request": request,
+            **base_context(request),
             "document_id": document_id,
             "family_member_id": family_member_id,
             "status": status,

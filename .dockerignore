@@ -35,8 +35,6 @@ README.md
 REVAMP.md
 ARCHITECTURE_REVIEW.md
 
-# Frontend — backend image doesn't need it
-frontend/
 
 # Dockercompose — not needed in image, only for local development
 docker-compose.yml

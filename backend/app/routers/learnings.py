@@ -1,4 +1,4 @@
-from app.dependencies import templates
+from app.dependencies import base_context, templates
 from app.schemas.learning import ProgressUpdate
 from app.services import learning_service
 from fastapi import APIRouter, Request
@@ -8,7 +8,12 @@ router = APIRouter()
 
 @router.get("/pages/learning", response_class=HTMLResponse, redirect_slashes=False)
 async def learning_page(request: Request):
-    return templates.TemplateResponse("pages/learning.html", {"request": request})
+    return templates.TemplateResponse(
+        request,
+        "pages/learning.html", {
+            **base_context(request),
+        }
+    )
 
 # ── Fragments (HTML responses for HTMX) ────────────────────────────────────
 
