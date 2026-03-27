@@ -430,7 +430,7 @@
         }
         const data = await res.json();
         // New signup always goes to onboarding
-        window.location.href = '/onboarding' : '/dashboard';
+        window.location.href = data.new_user ? '/onboarding' : '/dashboard';
 
       } catch (_) {
         showError('Network error — check your connection.');

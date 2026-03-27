@@ -11,7 +11,100 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+# ── Document templates by role ──────────────────────────────────────────────
+_ADULT_PERSONAL_DOCS = [
+    "Passport",
+    "Two Passport Photos",
+    "Official Forms",
+    "FBI Background Check",
+    "Portuguese Tax Number (NIF)",
+    "Drivers License Color Copy",
+    "Flight Tickets",
+]
+
+_CHILD_PERSONAL_DOCS = [
+    "Passport",
+    "Two Passport Photos",
+    "Official Forms",
+    "Flight Tickets",
+]
+
+_FAMILY_DOCS = [
+    "Proof of Accommodation",
+    "Proof of Means of Subsistence",
+    "Portuguese Bank Account Extract",
+    "Printed Official Checklist",
+    "Tax Return",
+    "Personal Statement",
+    "Travel Insurance",
+]
+
 logger = logging.getLogger(__name__)
+
+
+# ============================================
+# SEED DOCUMENTS FOR A NEW HOUSEHOLD
+# ============================================
+async def seed_household_documents(
+    db: AsyncSession,
+    household_id: int,
+    adult_member_ids: list[int],
+    child_member_ids: list[int],
+) -> None:
+    """Create the standard document set for a newly onboarded household.
+    Must be called within an open transaction — caller commits."""
+    all_member_ids = adult_member_ids + child_member_ids
+
+    # Personal docs
+    personal_docs = []
+    for member_id in adult_member_ids:
+        for title in _ADULT_PERSONAL_DOCS:
+            personal_docs.append(PersonalDocument(
+                title=title, member_id=member_id,
+                status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
+            ))
+    for member_id in child_member_ids:
+        for title in _CHILD_PERSONAL_DOCS:
+            personal_docs.append(PersonalDocument(
+                title=title, member_id=member_id,
+                status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
+            ))
+    db.add_all(personal_docs)
+    await db.flush()  # need IDs for apostille deps
+
+    # FBI Apostilled — adults only, depends on their FBI Background Check
+    apostille_docs = []
+    for member_id in adult_member_ids:
+        fbi_result = await db.execute(
+            select(PersonalDocument).where(
+                PersonalDocument.member_id == member_id,
+                PersonalDocument.title == "FBI Background Check",
+            )
+        )
+        fbi_doc = fbi_result.scalar_one()
+        apostille_docs.append(PersonalDocument(
+            title="FBI Background Check Apostilled",
+            member_id=member_id,
+            status=DocumentStatus.NOT_STARTED,
+            depends_on_ids=[fbi_doc.id],
+        ))
+    db.add_all(apostille_docs)
+
+    # Family docs shared across all members
+    db.add_all([
+        FamilyDocument(
+            title=title,
+            household_id=household_id,
+            member_ids=all_member_ids,
+            status=DocumentStatus.NOT_STARTED,
+            depends_on_ids=[],
+        )
+        for title in _FAMILY_DOCS
+    ])
+    logger.info(
+        f"Documents seeded | household_id={household_id} "
+        f"adults={adult_member_ids} children={child_member_ids}"
+    )
 
 
 # ============================================

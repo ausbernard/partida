@@ -437,10 +437,12 @@
           await auth.signInWithRedirect(provider);
           // Page navigates away — nothing below runs
         } else {
+          _handlingExchange = true; // block onAuthStateChanged before popup fires it
           const result = await auth.signInWithPopup(provider);
           await exchangeToken(await result.user.getIdToken());
         }
       } catch (err) {
+        _handlingExchange = false;
         const msg = friendlyError(err.code);
         if (msg) showError(msg);
         document.getElementById('google-btn').disabled = false;
