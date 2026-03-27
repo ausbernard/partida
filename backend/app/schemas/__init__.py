@@ -13,6 +13,9 @@ from .onboarding import (
     OnboardingResponse as OnboardingResponse,
 )
 from .onboarding import (
+    OnboardingStepRequest as OnboardingStepRequest,
+)
+from .onboarding import (
     PartnerSchema as PartnerSchema,
 )
 from .onboarding import (

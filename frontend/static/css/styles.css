@@ -248,3 +248,11 @@ html, body {
   }
   #family-tabs { -webkit-overflow-scrolling: touch; }
 }
+
+
+#main-content {
+    transition: opacity 0.15s ease;
+}
+#main-content.htmx-request {
+    opacity: 0;
+}

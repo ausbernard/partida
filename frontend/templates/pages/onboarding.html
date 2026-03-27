@@ -77,7 +77,7 @@
     }
 
     .step-circle.active { background: var(--ink); border-color: var(--ink); color: var(--cream); }
-    .step-circle.done   { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+    .step-circle.done   { background: var(--green); border-color: var(--green); color: var(--cream); }
 
     .step-label {
       font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
@@ -507,8 +507,10 @@
       <a href="/privacy">Privacy</a>
       <a href="/help">Help</a>
     </div>
-    <a href="/">Save &amp; exit</a>
+    <a href="#" onclick="saveAndExit()">Save &amp; exit</a>
   </footer>
+
+  <script type="application/json" id="onboarding-server-data" data-step="{{ current_step | default(1) }}">{{ onboarding_metadata | default(none) | tojson | safe }}</script>
 
   <script>
     const state = {
@@ -524,7 +526,50 @@
     let currentStep = 1;
     let childCount  = 0;
 
-    function goTo(next) {
+    async function saveCurrentStep(stepNumber) {
+      // Persist locally so state survives page reloads / save-and-exit
+      try {
+        localStorage.setItem('onboarding_draft', JSON.stringify({ ...state, _step: stepNumber }));
+      } catch (_) {}
+
+      const stepData = {
+        step: stepNumber,  // Send as integer
+      };
+      
+      // Add step-specific data
+      if (stepNumber === 1) {
+        stepData.visa_type = state.visa_type;
+        stepData.moving_situation = state.moving_situation;
+      } else if (stepNumber === 2) {
+        stepData.full_name = state.full_name;
+        if (state.partner) stepData.partner = state.partner;
+        if (state.children.length) stepData.children = state.children;
+      } else if (stepNumber === 3) {
+        stepData.target_move_date = state.target_move_date;
+        stepData.urgency = state.urgency;
+      }
+      
+      try {
+        const response = await fetch('/onboarding/step', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(stepData)
+        });
+        
+        if (!response.ok) {
+          console.error('Failed to save step', await response.json());
+        } else {
+          console.log('Step saved successfully');
+        }
+      } catch (error) {
+        console.error('Error saving step:', error);
+      }
+    }
+
+    function goTo(next, skipSave = false) {
+      if (!skipSave && currentStep >= 1 && currentStep <= 3) {
+        saveCurrentStep(currentStep);
+      }
       const leaving  = document.getElementById('screen' + currentStep);
       const arriving = document.getElementById('screen' + next);
       leaving.classList.add('leaving');
@@ -536,6 +581,13 @@
       currentStep = next;
       if (next === 2) renderHouseholdStep();
       if (next === 4) renderReview();
+    }
+
+    async function saveAndExit() {
+        if (currentStep >= 1 && currentStep <= 3) {
+            await saveCurrentStep(currentStep);
+        }
+        window.location.href = '/';
     }
 
     function updateProgress(from, to) {
@@ -562,6 +614,7 @@
       el.closest('.option-grid').querySelectorAll('.opt:not(.disabled)').forEach(o => o.classList.remove('selected'));
       el.classList.add('selected');
       if (group === 'visa') state.visa_type = el.dataset.value;
+      saveCurrentStep(currentStep);
     }
 
     function selectOptRow(el, group) {
@@ -569,6 +622,7 @@
       el.classList.add('selected');
       if (group === 'situation') { state.moving_situation = el.dataset.value; renderHouseholdStep(); }
       if (group === 'urgency')   state.urgency = el.dataset.value;
+      saveCurrentStep(currentStep);
     }
 
     function renderHouseholdStep() {
@@ -659,7 +713,7 @@
       renderMemberPreview();
     }
 
-    function validateAndGoTo3() {
+    async function validateAndGoTo3() {
       const name = document.getElementById('full-name').value.trim();
       const err  = document.getElementById('error-step2');
       err.textContent = '';
@@ -712,6 +766,7 @@
       }
 
       state.full_name = name;
+      await saveCurrentStep(2);
       goTo(3);
     }
 
@@ -788,7 +843,7 @@
         const res = await fetch('/onboarding/setup', {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify(payload)
+          body:    JSON.stringify(payload),
         });
 
         if (!res.ok) {
@@ -799,6 +854,7 @@
           return;
         }
 
+        try { localStorage.removeItem('onboarding_draft'); } catch (_) {}
         window.location.href = '/dashboard';
 
       } catch (_) {
@@ -808,16 +864,80 @@
       }
     }
 
-    // Init
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('full-name')
-        ?.addEventListener('input', renderMemberPreview);
-      document.getElementById('partner-name')
-        ?.addEventListener('input', renderMemberPreview);
+    const _sd = document.getElementById('onboarding-server-data');
+    let savedMeta = _sd ? JSON.parse(_sd.textContent) : null;
+    let savedStep = _sd ? (parseInt(_sd.dataset.step, 10) || 1) : 1;
 
+    // Fall back to localStorage when server has no saved state
+    if (!savedMeta) {
+      try {
+        const draft = JSON.parse(localStorage.getItem('onboarding_draft') || 'null');
+        if (draft) { savedMeta = draft; savedStep = draft._step || 1; }
+      } catch (_) {}
+    }
+
+    if (savedMeta) {
+      if (savedMeta.visa_type)        state.visa_type        = savedMeta.visa_type;
+      if (savedMeta.moving_situation) state.moving_situation = savedMeta.moving_situation;
+      if (savedMeta.full_name)        state.full_name        = savedMeta.full_name;
+      if (savedMeta.partner)          state.partner          = savedMeta.partner;
+      if (savedMeta.children)         state.children         = savedMeta.children;
+      if (savedMeta.target_move_date) state.target_move_date = savedMeta.target_move_date;
+      if (savedMeta.urgency)          state.urgency          = savedMeta.urgency;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // ── Hydrate UI from saved state ────────────────────────────────────
+      const visaOpt = document.querySelector(`.opt[data-value="${state.visa_type}"]`);
+      if (visaOpt) {
+        visaOpt.closest('.option-grid').querySelectorAll('.opt:not(.disabled)').forEach(o => o.classList.remove('selected'));
+        visaOpt.classList.add('selected');
+      }
+      const situationOpt = document.querySelector(`.opt-row[data-value="${state.moving_situation}"]`);
+      if (situationOpt) {
+        situationOpt.closest('.option-grid').querySelectorAll('.opt-row').forEach(o => o.classList.remove('selected'));
+        situationOpt.classList.add('selected');
+      }
+      const urgencyOpt = document.querySelector(`.opt-row[data-value="${state.urgency}"]`);
+      if (urgencyOpt) {
+        urgencyOpt.closest('.option-grid').querySelectorAll('.opt-row').forEach(o => o.classList.remove('selected'));
+        urgencyOpt.classList.add('selected');
+      }
+      if (state.full_name)              document.getElementById('full-name').value        = state.full_name;
+      if (state.partner?.full_name)     document.getElementById('partner-name').value     = state.partner.full_name;
+      if (state.partner?.email)         document.getElementById('partner-email').value    = state.partner.email;
+      if (state.target_move_date)       document.getElementById('move-date').value        = state.target_move_date.slice(0, 7);
+
+      // ── Resume navigation (no save) ────────────────────────────────────
+      if (savedStep && savedStep > 1 && savedStep <= 4) {
+        goTo(savedStep, true);
+      }
+
+      // ── Input / blur listeners ─────────────────────────────────────────
+      document.getElementById('full-name')?.addEventListener('input', renderMemberPreview);
+      document.getElementById('full-name')?.addEventListener('blur', (e) => {
+        state.full_name = e.target.value.trim();
+        saveCurrentStep(currentStep);
+      });
+      document.getElementById('partner-name')?.addEventListener('input', renderMemberPreview);
+      document.getElementById('partner-name')?.addEventListener('blur', (e) => {
+        if (!state.partner) state.partner = {};
+        state.partner.full_name = e.target.value.trim();
+        saveCurrentStep(currentStep);
+      });
+      document.getElementById('partner-email')?.addEventListener('blur', (e) => {
+        if (!state.partner) state.partner = {};
+        state.partner.email = e.target.value.trim();
+        saveCurrentStep(currentStep);
+      });
+      document.getElementById('move-date')?.addEventListener('change', (e) => {
+        state.target_move_date = e.target.value ? e.target.value + '-01' : null;
+        saveCurrentStep(currentStep);
+      });
+
+      // ── Init ───────────────────────────────────────────────────────────
       const today = new Date();
       document.getElementById('move-date').min = today.toISOString().slice(0, 7);
-
       renderHouseholdStep();
     });
   </script>

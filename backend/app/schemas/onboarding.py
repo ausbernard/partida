@@ -31,23 +31,31 @@ class ChildSchema(BaseModel):
 # ============================================
 # REQUEST SCHEMA
 # ============================================
+class OnboardingStepRequest(BaseModel):
+    step: int
+    # step 1
+    visa_type: Optional[VisaType] = None
+    moving_situation: Optional[MovingSituation] = None
+    # step 2
+    full_name: Optional[str] = None
+    partner: Optional[PartnerSchema] = None
+    children: Optional[list[ChildSchema]] = []
+    # step 3
+    target_move_date: Optional[date] = None
+    urgency: Optional[str] = None
+
 class OnboardingRequest(BaseModel):
-    # primary user
     full_name: str
-    
-    # visa
     visa_type: VisaType
     target_move_date: Optional[date] = None
-    
-    # household composition
     moving_situation: MovingSituation
     partner: Optional[PartnerSchema] = None
-    children: Optional[list[ChildSchema]] = []         # defaults to empty list so we never have to null-check it in the service.
+    children: Optional[list[ChildSchema]] = []
     
 # ============================================
 # RESPONSE SCHEMA
 # ============================================
-class OnboardingResponse(BaseModel):
+class OnboardingResponse(BaseModel):  
     household_id: int
     member_id: int
     invite_sent: bool

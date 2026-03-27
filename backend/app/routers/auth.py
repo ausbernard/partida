@@ -2,7 +2,7 @@ import logging
 
 from app.core.config import settings
 from app.database import get_db
-from app.services.user_service import get_user_by_firebase_uid
+from app.services.user_service import upsert_user_from_token
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse
 from firebase_admin import auth as firebase_auth
@@ -76,14 +76,7 @@ async def create_session(
     email = decoded.get("email", "")
 
     # Step 2: check if user exists in our DB
-    try:
-        user = await get_user_by_firebase_uid(db, firebase_uid)
-        is_new_user = False
-        logger.info(f"Existing user found | user_id={user.id} firebase_uid={firebase_uid}")
-    except HTTPException:
-        is_new_user = True
-        user = None
-        logger.info(f"New user detected | firebase_uid={firebase_uid} email={email}")
+    user, is_new_user = await upsert_user_from_token(db, firebase_uid, email)
 
     # Step 3: exchange ID token for long-lived session cookie
     try:

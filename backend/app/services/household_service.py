@@ -7,7 +7,7 @@ from app.models.member import MemberPermission, MemberRole, MemberStatus
 from app.schemas import OnboardingRequest
 from app.services.document_service import seed_household_documents
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,18 +45,28 @@ async def create_household(
         await db.flush()        # get primary_member.id without committing
         logger.info(f"Primary member created | member_id={primary_member.id}")
         
-        # ── Step 3: Create User ───────────────────────────────────
-        user = User(
-            member_id = primary_member.id,
-            firebase_uid = firebase_uid,
-            household_id = household.id,
-            email = email,
-            full_name = data.full_name,
-            onboarding_complete = True
+        # ── Step 3: Patch existing user ───────────────────────────────────
+        result = await db.execute(
+            select(User).where(User.firebase_uid == firebase_uid)
         )
-        db.add(user)
+        user = result.scalar_one_or_none()
+
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        await db.execute(
+            update(User)
+            .where(User.firebase_uid == firebase_uid)
+            .values(
+                member_id = primary_member.id,
+                household_id=household.id,
+                full_name = data.full_name,
+                onboarding_complete = True,
+                onboarding_metadata = None
+            )
+        )
         await db.flush()              # get user.id without committing
-        logger.info(f"User created | user_id={user.id} firebase_uid={firebase_uid}")
+        logger.info(f"User patched | user_id={user.id} firebase_uid={firebase_uid}")
 
         # ── Step 4: Partner invite ────────────────────────────────
         invite_sent = False

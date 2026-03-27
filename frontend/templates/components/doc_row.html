@@ -1,6 +1,6 @@
 {% from "components/status_badge.html" import status_badge %}
 
-{% macro doc_row(doc, family_member_id) %}
+{% macro doc_row(doc, family_member_id, row_num=none) %}
 {% set doc_id = doc["id"] %}
 {% set title = doc["title"].replace("_", " ") %}
 {% set status = doc.get("status", "not_started") %}
@@ -9,7 +9,7 @@
 {% set finished = status == "finished" %}
 {% set title_cls = "doc-title finished-title" if finished else "doc-title" %}
 <div class="doc-row" id="row-{{ doc_id }}-{{ family_member_id }}">
-  <div class="doc-num">{{ doc_id }}</div>
+  <div class="doc-num">{{ row_num if row_num is not none else doc_id }}</div>
   <div>
     <div class="{{ title_cls }}">{{ title }}</div>
     {% if depends %}
