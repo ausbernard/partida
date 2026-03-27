@@ -124,5 +124,7 @@ async def logout(response: Response):
     > **Note:** Does not revoke the Firebase session server-side.
     > For high-security revocation, add `firebase_auth.revoke_refresh_tokens(uid)`.
     """
+    json_response = JSONResponse(content={"status": "ok"})
+    json_response.delete_cookie(key="session", httponly=True, samesite="lax")
     logger.info("Session terminated | cookie cleared")
-    return JSONResponse(content={"status": "ok"})
+    return json_response

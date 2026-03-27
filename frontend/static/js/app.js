@@ -1,3 +1,9 @@
+// ── Logout ─────────────────────────────────────────────────────────────────
+async function handleLogout() {
+  await fetch('/auth/logout', { method: 'POST' });
+  window.location.href = '/';
+}
+
 // ── Page-level tab switching ───────────────────────────────────────────────
 function switchPageTab(key, el) {
   document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
