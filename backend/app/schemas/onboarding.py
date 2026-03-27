@@ -33,7 +33,6 @@ class ChildSchema(BaseModel):
 # ============================================
 class OnboardingStepRequest(BaseModel):
     step: int
-    
     # step 1
     visa_type: Optional[VisaType] = None
     moving_situation: Optional[MovingSituation] = None

@@ -9,10 +9,11 @@ from app.dependencies import (
     get_current_user_no_onboarding_check,
     templates,
 )
+from sqlalchemy import update
 from app.models.user import User
-from app.schemas import OnboardingRequest, OnboardingResponse
+from app.schemas import OnboardingRequest, OnboardingStepRequest, OnboardingResponse
 from app.services.household_service import create_household
-from app.services.user_service import get_user_by_firebase_uid
+from app.services.user_service import get_user_by_firebase_uid, upsert_user_from_token
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,6 +54,41 @@ async def onboarding_page(
     return templates.TemplateResponse(request, "pages/onboarding.html", {
             **base_context(request),
     })
+    
+# ============================================
+# PATCH /onboarding/step
+# ============================================
+
+@router.patch("/step")
+async def save_onboarding_step(
+    payload: OnboardingStepRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    session_cookie = await get_session_cookie(request)
+    decoded = await verify_token_with_firebase(session_cookie)
+    user, _ = await upsert_user_from_token(db, decoded["uid"], decoded.get("email", ""))
+    
+    # merge new data into existing metadata
+    existing = user.onboarding_metadata or {}
+    incoming = payload.model_dump(exclude_none=True, exclude={"step"})
+    
+    # serialize date to string so JSON can store it
+    if "target_move_date" in incoming and incoming["target_move_date"]:
+        incoming["target_move_date"] = str(incoming["target_move_date"])
+        
+    updated = {**existing, **incoming, "current_step": payload.step}
+    
+    await db.execute(
+        update(User)
+        .where(User.id == user.id)
+        .values(onboarding_metadata=updated)
+    )
+    await db.commit()
+    
+    logger.info(f"Onboarding step saved | user_id={user.id} step={payload.step}")
+    return {"current_step": payload.step, "onboarding_metadata": updated}
+    
 # ============================================
 # POST /onboarding/setup
 # ============================================
