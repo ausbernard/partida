@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from enum import Enum as PythonEnum
 
 from app.models.base import Base
-from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, JSON
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String
 from sqlalchemy import DateTime as SQLDateTime
 
 # ============================================

@@ -9,9 +9,14 @@ from app.dependencies import (
     get_current_user_no_onboarding_check,
     templates,
 )
-from sqlalchemy import update
 from app.models.user import User
-from app.schemas import OnboardingRequest, OnboardingStepRequest, OnboardingResponse, PartnerSchema, ChildSchema
+from app.schemas import (
+    ChildSchema,
+    OnboardingRequest,
+    OnboardingResponse,
+    OnboardingStepRequest,
+    PartnerSchema,
+)
 from app.services.household_service import create_household
 from app.services.user_service import get_user_by_firebase_uid, upsert_user_from_token
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -71,7 +76,7 @@ async def save_onboarding_step(
     db: AsyncSession = Depends(get_db)
 ):
     # Log the request details
-    logger.info(f"🔵 PATCH /step endpoint called")
+    logger.info("🔵 PATCH /step endpoint called")
     logger.info(f"🔵 Request headers: {dict(request.headers)}")
     
     # Get raw body for debugging
