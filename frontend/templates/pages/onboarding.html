@@ -77,7 +77,7 @@
     }
 
     .step-circle.active { background: var(--ink); border-color: var(--ink); color: var(--cream); }
-    .step-circle.done   { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+    .step-circle.done   { background: var(--green); border-color: var(--green); color: var(--cream); }
 
     .step-label {
       font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
@@ -905,7 +905,7 @@
       if (state.full_name)              document.getElementById('full-name').value        = state.full_name;
       if (state.partner?.full_name)     document.getElementById('partner-name').value     = state.partner.full_name;
       if (state.partner?.email)         document.getElementById('partner-email').value    = state.partner.email;
-      if (state.target_move_date)       document.getElementById('move-date').value        = state.target_move_date;
+      if (state.target_move_date)       document.getElementById('move-date').value        = state.target_move_date.slice(0, 7);
 
       // ── Resume navigation (no save) ────────────────────────────────────
       if (savedStep && savedStep > 1 && savedStep <= 4) {
@@ -927,6 +927,10 @@
       document.getElementById('partner-email')?.addEventListener('blur', (e) => {
         if (!state.partner) state.partner = {};
         state.partner.email = e.target.value.trim();
+        saveCurrentStep(currentStep);
+      });
+      document.getElementById('move-date')?.addEventListener('change', (e) => {
+        state.target_move_date = e.target.value ? e.target.value + '-01' : null;
         saveCurrentStep(currentStep);
       });
 
