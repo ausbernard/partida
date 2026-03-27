@@ -74,10 +74,9 @@ async def create_session(
 
     firebase_uid = decoded["uid"]
     email = decoded.get("email", "")
-    username = decoded[""]
 
     # Step 2: check if user exists in our DB
-    user, is_new_user = upsert_user_from_token(db, firebase_uid, email, username)
+    user, is_new_user = await upsert_user_from_token(db, firebase_uid, email)
 
     # Step 3: exchange ID token for long-lived session cookie
     try:

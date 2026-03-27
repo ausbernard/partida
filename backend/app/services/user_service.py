@@ -21,8 +21,6 @@ async def upsert_user_from_token(
     db: AsyncSession, 
     firebase_uid:str, 
     email: str, 
-    username: str,
-    member_id: int, 
 ) -> tuple[models.User, bool]:
     """Create user row on first Firebase login, return existing on subsequent logins.
     Returns (user, is_new) tuple. 
@@ -43,8 +41,6 @@ async def upsert_user_from_token(
     user = models.User(
         firebase_uid = firebase_uid,
         email = email,
-        member_id = member_id,
-        full_name = username,
     )
     
     db.add(user)

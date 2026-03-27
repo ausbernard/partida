@@ -413,7 +413,9 @@
         }
 
         const data = await res.json();
-        window.location.href = data.new_user ? '/onboarding' : '/dashboard';
+        window.location.href = (data.new_user || !data.onboarding_complete) 
+            ? '/onboarding' 
+            : '/dashboard';
 
       } catch (_) {
         showError('Network error — check your connection.');
@@ -471,7 +473,10 @@
     auth.onAuthStateChanged(async (user) => {
       if (_handlingRedirect) return;
       if (_handlingExchange) return;
-      if (user) window.location.href = '/dashboard';
+      if (user) {
+        const idToken = await user.getIdToken();
+        await exchangeToken(idToken);
+      }
     });
 
     // ── UI helpers ─────────────────────────────────────────────────────────

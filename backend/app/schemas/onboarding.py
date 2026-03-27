@@ -55,11 +55,8 @@ class OnboardingRequest(BaseModel):
 # ============================================
 # RESPONSE SCHEMA
 # ============================================
-class OnboardingResponse(BaseModel):
-    current_step: int
-    onboarding_metadata: dict
-    
-    # household_id: int
-    # member_id: int
-    # invite_sent: bool
-    # children_added: int
+class OnboardingResponse(BaseModel):  
+    household_id: int
+    member_id: int
+    invite_sent: bool
+    children_added: int
