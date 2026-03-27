@@ -424,10 +424,6 @@
     }
 
     // ── Google Sign-In ─────────────────────────────────────────────────────
-    function isMobile() {
-      return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    }
-
     async function signInWithGoogle() {
       clearError();
       document.getElementById('google-btn').disabled = true;
@@ -435,14 +431,9 @@
       const provider = new firebase.auth.GoogleAuthProvider();
 
       try {
-        if (isMobile()) {
-          await auth.signInWithRedirect(provider);
-          // Page navigates away — nothing below runs
-        } else {
-          _handlingExchange = true; // block onAuthStateChanged before popup fires it
-          const result = await auth.signInWithPopup(provider);
-          await exchangeToken(await result.user.getIdToken());
-        }
+        _handlingExchange = true; // block onAuthStateChanged before popup fires it
+        const result = await auth.signInWithPopup(provider);
+        await exchangeToken(await result.user.getIdToken());
       } catch (err) {
         _handlingExchange = false;
         const msg = friendlyError(err.code);
