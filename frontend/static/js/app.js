@@ -125,6 +125,16 @@ function updateHeaderBadge(event) {
   // Placeholder — add header counter logic here if needed
 }
 
+document.body.addEventListener('htmx:afterSwap', function(evt) {
+    if (evt.detail.target.id === 'main-content') {
+        evt.detail.target.style.opacity = '0';
+        requestAnimationFrame(() => {
+            evt.detail.target.style.transition = 'opacity 0.2s ease';
+            evt.detail.target.style.opacity = '1';
+        });
+    }
+});
+
 document.addEventListener('DOMContentLoaded', function () {
   document.body.addEventListener('htmx:afterRequest', function (evt) {
     const path = evt.detail.pathInfo?.requestPath || '';
