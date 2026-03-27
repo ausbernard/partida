@@ -31,7 +31,7 @@ class ChildSchema(BaseModel):
 # ============================================
 # REQUEST SCHEMA
 # ============================================
-class OnboardingRequest(BaseModel):
+class OnboardingStepRequest(BaseModel):
     step: int
     
     # step 1
@@ -44,6 +44,14 @@ class OnboardingRequest(BaseModel):
     # step 3
     target_move_date: Optional[date] = None
     urgency: Optional[str] = None
+
+class OnboardingRequest(BaseModel):
+    full_name: str
+    visa_type: VisaType
+    target_move_date: Optional[date] = None
+    moving_situation: MovingSituation
+    partner: Optional[PartnerSchema] = None
+    children: Optional[list[ChildSchema]] = []
     
 # ============================================
 # RESPONSE SCHEMA
