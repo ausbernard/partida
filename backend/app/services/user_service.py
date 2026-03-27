@@ -14,29 +14,46 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================
-# STEP 3: LOOK UP USER IN OUR DATABASE
+# STEP 3: LOOK UP USER IN OUR DATABASE, MAKE USER
 # ============================================
-async def get_user_by_firebase_uid(db: AsyncSession, firebase_uid: str) -> models.User:
-    """Look up a user by their Firebase UID. Raises 401 if user exists in Firebase but not in our database."""
+
+async def upsert_user_from_token(
+    db: AsyncSession, 
+    firebase_uid:str, 
+    email: str, 
+    username: str,
+    member_id: int, 
+) -> tuple[models.User, bool]:
+    """Create user row on first Firebase login, return existing on subsequent logins.
+    Returns (user, is_new) tuple. 
+    Never raises — if user exists, returns it. If not, creates minimal record."""
     
-    # Execute async query
+    # Check if user already exists (prevent duplicates)
     result = await db.execute(
         select(models.User).where(models.User.firebase_uid == firebase_uid)
     )
     
     user = result.scalar_one_or_none()
     
-    # - If no User found → raise 401 (Firebase knows them, we don't yet)
-    if not user: 
-        logger.info(f"Firebase UID {firebase_uid} authenticated but not found in database")
-        raise HTTPException(
-            status_code=401, 
-            detail="User authenticated but not registered. Please complete onboarding."
-        )
+    if user:
+        logger.debug(f"Existing user found | user_id={user.id} firebase_uid={firebase_uid}")
+        return user, False
     
-    # - If User found → continue
-    logger.debug(f"Found user {user.id} for Firebase UID {firebase_uid}")
-    return user
+    # Create new user
+    user = models.User(
+        firebase_uid = firebase_uid,
+        email = email,
+        member_id = member_id,
+        full_name = username,
+    )
+    
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    
+    logger.info(f"Created new user {user.id} from Firebase UID {firebase_uid}")
+    
+    return user, True
 
 # ============================================
 # STEP 4: CHECK ONBOARDING STATUS
@@ -112,42 +129,24 @@ async def authenticate_user(db: AsyncSession, firebase_uid:str) -> models.User:
 # HELPER FUNCTIONS FOR ONBOARDING
 # ============================================
 
-async def create_user_from_firebase(
-    db: AsyncSession, 
-    firebase_uid:str, 
-    email: str, 
-    member_id: int, 
-    household_id: int,
-    onboarding_complete: bool = False,
-    full_name: str = ""
-) -> models.User:
-    """Create a new user record after Firebase authentication. Used during onboarding flow."""
+async def get_user_by_firebase_uid(db: AsyncSession, firebase_uid: str) -> models.User:
+    """Look up a user by their Firebase UID. Raises 401 if user exists in Firebase but not in our database."""
     
-    # Check if user already exists (prevent duplicates)
-    existing = await db.execute(
+    # Execute async query
+    result = await db.execute(
         select(models.User).where(models.User.firebase_uid == firebase_uid)
     )
-    if existing.scalar_one_or_none():
-        logger.warning(f"User {firebase_uid} already exists in database.")
+    
+    user = result.scalar_one_or_none()
+    
+    # - If no User found → raise 401 (Firebase knows them, we don't yet)
+    if not user: 
+        logger.info(f"Firebase UID {firebase_uid} authenticated but not found in database")
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail = "User already exists."
+            status_code=401, 
+            detail="User authenticated but not registered. Please complete onboarding."
         )
     
-    # Create new user
-    user = models.User(
-        firebase_uid = firebase_uid,
-        email = email,
-        member_id = member_id,
-        household_id = household_id,
-        full_name = full_name,
-        onboarding_complete = onboarding_complete,     # Will complete during wizard
-    )
-    
-    db.add(user)
-    await db.commit()
-    await db.refresh(user)
-    
-    logger.info(f"Created new user {user.id} from Firebase UID {firebase_uid}")
-    
+    # - If User found → continue
+    logger.debug(f"Found user {user.id} for Firebase UID {firebase_uid}")
     return user
