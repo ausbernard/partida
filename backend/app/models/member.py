@@ -72,7 +72,7 @@ class Member(Base):
     @property
     def effective_permission(self) -> str:
         if self.role == MemberRole.CHILD:
-            return MemberPermission.VIEWER
+            return MemberPermission.VIEWER.value
         return self.permission.value
     
     @property

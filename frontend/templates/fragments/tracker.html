@@ -1,6 +1,16 @@
-{# Fragment — no <html> wrapper. Loaded into #main-content via hx-get="/pages/tracker" #}
+{#
+  pages/tracker.html
+  ──────────────────
+  Fragment — no <html> wrapper.
+  Loaded into #main-content via hx-get="/pages/tracker"
 
-{# Member sub-nav #}
+  Context expected:
+    household                 — Household model
+    today                     — date (pass from route: date.today())
+    validation_issues         — list of {member, doc, reason} dicts
+#}
+
+{# ── Member sub-nav ── #}
 <div style="background:white; border-bottom:1px solid var(--border);">
   <div class="max-w-4xl mx-auto flex overflow-x-auto"
        style="scrollbar-width:none"
@@ -11,13 +21,13 @@
   </div>
 </div>
 
-{# Tab loading indicator #}
+{# ── Tab loading indicator ── #}
 <div id="tab-loader" class="htmx-indicator max-w-4xl mx-auto px-4 pt-4">
   <div class="loading-pulse">Loading…</div>
 </div>
 
-{# Main doc panel — loads /summary on first render #}
-<div class="max-w-4xl mx-auto px-4 py-6 space-y-6" id="doc-panel"
+{# ── Main doc panel ── #}
+<div class="max-w-4xl mx-auto px-4 py-6 space-y-4" id="doc-panel"
      hx-get="/summary"
      hx-trigger="load"
      hx-swap="innerHTML">

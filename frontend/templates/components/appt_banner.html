@@ -1,0 +1,171 @@
+{#
+  components/appt_banner.html
+  ───────────────────────────
+  Variables expected from context:
+    household.consulate_appointment_date  — date | None
+    household.consulate_location          — str  | None
+    validation_issues                     — list of dicts [{member, doc, reason}] | []
+
+  Include in summary fragment:
+    {% include "components/appt_banner.html" %}
+#}
+
+{% if household.consulate_appointment_date %}
+  {# ── STATE B: date is set ── #}
+  {% set appt = household.consulate_appointment_date %}
+  {% set today = today %}
+  {% set days_away = (appt - today).days %}
+
+  {% if days_away < 30 %}
+    {% set urgency_class = "appt-urgent" %}
+  {% elif days_away < 60 %}
+    {% set urgency_class = "appt-soon" %}
+  {% else %}
+    {% set urgency_class = "" %}
+  {% endif %}
+
+  <div class="appt-card {{ urgency_class }} fade-in"
+       onclick="openApptModal()"
+       role="button"
+       aria-label="Edit consulate appointment">
+    <div class="flex items-center gap-4">
+      <div class="appt-card-icon">📅</div>
+      <div>
+        <div class="appt-eyebrow">Consulate Appointment</div>
+        <div class="appt-date-text">
+          {{ appt.strftime("%B %-d, %Y") }}
+        </div>
+        {% if household.consulate_location %}
+          <div class="appt-loc-text">{{ household.consulate_location }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div>
+      <div class="appt-countdown">{{ days_away }}</div>
+      <div class="appt-cd-sub">days away</div>
+      <div class="appt-edit-hint">tap to edit</div>
+    </div>
+  </div>
+
+  {# Validation warnings — only render if issues exist #}
+  {% if validation_issues %}
+  <div class="appt-validation-bar fade-in">
+    <span style="font-size:1.1rem; flex-shrink:0; margin-top:1px">⚠️</span>
+    <div>
+      <div class="appt-val-title">
+        {{ validation_issues|length }} document{{ "s" if validation_issues|length != 1 }} need attention before your appointment
+      </div>
+      {% for issue in validation_issues %}
+        <div class="appt-val-item">
+          <strong>{{ issue.member }}'s {{ issue.doc }}</strong> — {{ issue.reason }}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+{% else %}
+  {# ── STATE A: not set yet ── #}
+  <div class="appt-prompt fade-in"
+       onclick="openApptModal()"
+       role="button"
+       aria-label="Set consulate appointment date">
+    <div class="appt-prompt-icon">📅</div>
+    <div style="flex:1; min-width:0">
+      <div class="appt-prompt-title">Add your consulate appointment</div>
+      <div class="appt-prompt-sub">
+        Partida will use this to flag documents that need refreshing before you go.
+      </div>
+    </div>
+    <button class="appt-prompt-cta" onclick="openApptModal(); event.stopPropagation()">
+      Set date
+    </button>
+  </div>
+{% endif %}
+
+
+{# ── MODAL (always rendered, toggled by JS) ── #}
+<div class="appt-modal-overlay" id="appt-modal-overlay" onclick="closeApptModal(event)">
+  <div class="appt-modal" onclick="event.stopPropagation()">
+    <div class="appt-modal-handle"></div>
+    <div class="appt-modal-title">Consulate appointment</div>
+    <div class="appt-modal-sub">
+      Partida uses this date to flag documents that expire before you get there,
+      and to calculate your tightest deadlines.
+    </div>
+
+    <label class="appt-modal-label" for="appt-date-input">Appointment date</label>
+    <input
+      type="date"
+      id="appt-date-input"
+      class="appt-modal-input"
+      value="{{ household.consulate_appointment_date.isoformat() if household.consulate_appointment_date else '' }}"
+      oninput="apptUpdatePreview()"
+    >
+
+    <label class="appt-modal-label" for="appt-loc-input">Consulate location</label>
+    <input
+      type="text"
+      id="appt-loc-input"
+      class="appt-modal-input"
+      placeholder="e.g. Washington D.C. · VFS Global"
+      value="{{ household.consulate_location or '' }}"
+    >
+
+    {# Live preview #}
+    <div class="appt-modal-preview" id="appt-preview">
+      <div>
+        <div class="appt-preview-label">Your appointment</div>
+        <div class="appt-preview-date" id="appt-preview-date">—</div>
+        <div class="appt-preview-loc"  id="appt-preview-loc"></div>
+      </div>
+      <div>
+        <div class="appt-preview-days"    id="appt-preview-days">—</div>
+        <div class="appt-preview-days-sub">days away</div>
+      </div>
+    </div>
+
+    <button
+      class="appt-modal-save"
+      hx-post="/household/appointment"
+      hx-vals="js:{appointment_date: document.getElementById('appt-date-input').value, location: document.getElementById('appt-loc-input').value}"
+      hx-target="#doc-panel"
+      hx-swap="innerHTML"
+      onclick="closeApptModal()"
+    >
+      Save appointment date
+    </button>
+    <button class="appt-modal-skip" onclick="closeApptModal()">Skip for now</button>
+  </div>
+</div>
+
+<script>
+  function openApptModal() {
+    document.getElementById('appt-modal-overlay').classList.add('open');
+    apptUpdatePreview(); // populate if date already set
+  }
+
+  function closeApptModal(e) {
+    if (!e || e.target === document.getElementById('appt-modal-overlay')) {
+      document.getElementById('appt-modal-overlay').classList.remove('open');
+    }
+  }
+
+  function apptUpdatePreview() {
+    const dateVal = document.getElementById('appt-date-input').value;
+    const loc     = document.getElementById('appt-loc-input').value;
+    const preview = document.getElementById('appt-preview');
+
+    if (!dateVal) { preview.classList.remove('show'); return; }
+
+    const date  = new Date(dateVal + 'T12:00:00');
+    const today = new Date();
+    const days  = Math.round((date - today) / 86400000);
+    const fmt   = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+    document.getElementById('appt-preview-date').textContent = fmt;
+    document.getElementById('appt-preview-loc').textContent  = loc || '';
+    document.getElementById('appt-preview-days').textContent = days > 0 ? days : '—';
+    preview.classList.add('show');
+  }
+</script>

@@ -16,6 +16,14 @@ function switchTab(key, el) {
   el.classList.add('active');
 }
 
+function activateMemberTab(memberId) {
+  const tab = document.querySelector(`.member-tab[hx-get="/members/${memberId}/documents"]`);
+  if (tab) {
+    document.querySelectorAll('.member-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  }
+}
+
 // Called from summary HTML member cards (rendered server-side)
 function switchMemberTab(memberKey) {
   const map = { primary: 1, spouse: 2, child_1: 3, child_2: 4 };
