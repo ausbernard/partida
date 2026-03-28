@@ -9,6 +9,6 @@
 <div class="card" style="margin-top:16px">
   <div class="section-label">Shared · Family Documents</div>
   {% for doc in shared_docs %}
-  {{ doc_row(doc, family_member_id) }}
+  {{ doc_row(doc, family_member_id, personal_docs|length + loop.index) }}
   {% endfor %}
 </div>

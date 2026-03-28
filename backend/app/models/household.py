@@ -39,6 +39,8 @@ class Household(Base):
     target_move_date = Column(Date, nullable=True)
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_updated = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
+    consulate_appointment_date = Column(Date, nullable=True)
+    consulate_location = Column(String, nullable=True)
     
     def to_dict(self):
         """Convert SQLAlchemy model to dictionary for API responses"""
@@ -48,5 +50,7 @@ class Household(Base):
             "target_move_date": self.target_move_date,
             "visa_type": self.visa_type,
             "created_at": self.created_at,
-            "last_updated": self.last_updated
+            "last_updated": self.last_updated,
+            "consulate_appointment_date": self.consulate_appointment_date,
+            "consulate_location": self.consulate_location
         }

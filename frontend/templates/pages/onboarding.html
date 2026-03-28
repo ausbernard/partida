@@ -261,6 +261,9 @@
       <span class="brand-name">Partida</span>
       <span class="brand-sub">Portugal · Family &amp; Language</span>
     </div>
+    <div style="display:flex;align-items:center;gap:10px;padding-top:3px;">
+      <a href="#" onclick="saveAndExit()" style="font-size:11px;color:var(--ink-mid);text-decoration:none;border:0.5px solid var(--ink-mid);border-radius:20px;padding:4px 12px;letter-spacing:.04em;">Save &amp; exit</a>
+    </div>
   </nav>
 
   <div class="progress-wrap">
@@ -507,7 +510,6 @@
       <a href="/privacy">Privacy</a>
       <a href="/help">Help</a>
     </div>
-    <a href="#" onclick="saveAndExit()">Save &amp; exit</a>
   </footer>
 
   <script type="application/json" id="onboarding-server-data" data-step="{{ current_step | default(1) }}">{{ onboarding_metadata | default(none) | tojson | safe }}</script>

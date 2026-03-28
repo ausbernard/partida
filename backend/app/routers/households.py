@@ -1,10 +1,50 @@
-from fastapi import APIRouter
+import json
+import logging
+from datetime import date
 
-router = APIRouter()
+from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.household import Household
+from app.models.user import User
+from fastapi import APIRouter, Depends, Form
+from fastapi.responses import Response
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-# ── Status metadata (also imported by main.py for Jinja2 globals) ──────────
+router = APIRouter(prefix="/household", tags=["household"], redirect_slashes=False)
+logger = logging.getLogger(__name__)
 
-# ── Pages ──────────────────────────────────────────────────────────────────
 
-# ── Fragments ──────────────────────────────────────────────────────────────
+@router.post("/appointment")
+async def save_appointment(
+    appointment_date: str = Form(...),
+    location: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(Household).where(Household.id == current_user.household_id)
+    )
+    household = result.scalar_one()
 
+    try:
+        household.consulate_appointment_date = date.fromisoformat(appointment_date)
+    except ValueError:
+        household.consulate_appointment_date = None
+
+    household.consulate_location = location.strip() or None
+    await db.commit()
+
+    logger.info(
+        f"Appointment saved | household_id={current_user.household_id} "
+        f"date={household.consulate_appointment_date} location={household.consulate_location}"
+    )
+
+    # Tell HTMX to reload /summary into #doc-panel
+    response = Response(status_code=204)
+    response.headers["HX-Location"] = json.dumps({
+        "path": "/summary",
+        "target": "#doc-panel",
+        "swap": "innerHTML",
+    })
+    return response
