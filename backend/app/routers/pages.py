@@ -36,19 +36,6 @@ async def tabs(
         {**base_context(request), "members": members},
     )
 
-# @router.get("/summary")
-# async def summary(
-#     request: Request,
-#     db: AsyncSession = Depends(get_db),
-#     current_user: User = Depends(get_current_user),
-# ):
-#     context = await get_summary_stats(db, current_user.household_id)
-#     return templates.TemplateResponse(
-#         request,
-#         "fragments/summary.html",
-#         {**base_context(request), **context},
-#     )
-
 @router.get("/summary")
 async def summary(
     request: Request,
