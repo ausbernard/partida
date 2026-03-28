@@ -108,106 +108,87 @@
 </div>
 
 {# ── DOCUMENT LIST ── #}
-{% set ns = namespace(current_category=None) %}
-<div class="card overflow-hidden">
+{% set ns = namespace(current_category=None, card_open=false) %}
 
-  {% for doc in documents %}
+{% for doc in documents %}
 
-    {# Category section header #}
-    {% if doc.category != ns.current_category %}
-      {% set ns.current_category = doc.category %}
-      <div class="section-label">
-        {% if doc.shared %}
-          Shared · Family Documents
-        {% else %}
-          {{ doc.category }}
-        {% endif %}
-      </div>
-    {% endif %}
+  {# Category section header — close previous card, open new one #}
+  {% if doc.category != ns.current_category %}
+    {% if ns.card_open %}</div>{% endif %}
+    {% set ns.current_category = doc.category %}
+    {% set ns.card_open = true %}
 
-    {# Determine overall doc status for the dot #}
-    {% set statuses = doc.statuses.values() | list %}
-    {% if statuses | length > 0 and statuses | selectattr("value", "equalto", "finished") | list | length == statuses | length %}
-      {% set row_dot_class = "s-finished" %}
-    {% elif statuses | selectattr("value", "equalto", "blocked") | list %}
-      {% set row_dot_class = "s-blocked" %}
-    {% elif statuses | selectattr("value", "in", ["started", "in_progress"]) | list %}
-      {% set row_dot_class = "s-started" %}
-    {% else %}
-      {% set row_dot_class = "s-notstarted" %}
-    {% endif %}
-
-    {# Check if this doc has a validation warning #}
-    {% set doc_issues = validation_issues | selectattr("doc", "equalto", doc.title) | list %}
-
-    <div class="doc-row">
-      {# Number #}
-      <div class="doc-num">{{ doc.num }}</div>
-
-      {# Title + note #}
-      <div>
-        <div class="doc-title {% if row_dot_class == 's-finished' %}finished-title{% endif %}">
-          {{ doc.title }}
-          {% if doc.shared %}
-            <span class="shared-badge ml-1">Shared</span>
-          {% endif %}
-        </div>
-
-        {% if doc.note %}
-          <div class="doc-note">{{ doc.note }}</div>
-        {% endif %}
-
-        {% if doc_issues and household.consulate_appointment_date %}
-          {% for issue in doc_issues %}
-            <div class="doc-note-warn">⚠ {{ issue.member }} — {{ issue.reason }}</div>
-          {% endfor %}
-        {% endif %}
-
-        {% if doc.depends_on %}
-          <div class="doc-dep">
-            <span>↳</span> Depends on #{{ doc.depends_on }}
-          </div>
-        {% endif %}
-      </div>
-
-      {# Status pickers — one per relevant member #}
-      <div class="flex flex-col gap-1 items-end">
-        {% for member_id, status in doc.statuses.items() %}
-          {% set member_name = members | selectattr("id", "equalto", member_id) | map(attribute="name") | first %}
-
-          <div class="status-picker" id="picker-{{ doc.id }}-{{ member_id }}">
-
-            {# The badge / trigger #}
-            <div class="status-badge s-{{ status.value }}"
-                 onclick="togglePicker(this)">
-              <span class="status-dot"></span>
-              {% if not doc.shared and members | length > 1 %}
-                <span style="color:var(--ink-faint); font-weight:400; margin-right:2px">{{ member_name }}</span>
-              {% endif %}
-              {{ status.label }}
-            </div>
-
-            {# Dropdown menu #}
-            <div class="status-menu" id="menu-{{ doc.id }}-{{ member_id }}">
-              {% for opt in status_options %}
-                <div class="status-menu-item"
-                     hx-patch="/documents/{{ doc.id }}/status"
-                     hx-vals='{"status": "{{ opt.value }}", "family_member_id": "{{ member_id }}"}'
-                     hx-target="#picker-{{ doc.id }}-{{ member_id }}"
-                     hx-swap="outerHTML"
-                     onclick="closeAllPickers()">
-                  <span class="status-badge s-{{ opt.value }}" style="pointer-events:none">
-                    <span class="status-dot"></span>{{ opt.label }}
-                  </span>
-                </div>
-              {% endfor %}
-            </div>
-
-          </div>
-        {% endfor %}
-      </div>
-
+    <div class="doc-section-label">
+      {% if doc.shared %}Shared · Family Documents{% else %}{{ doc.category }}{% endif %}
     </div>
-  {% endfor %}
+    <div class="card overflow-hidden">
+  {% endif %}
 
-</div>
+  {# Determine overall row status dot #}
+  {% set statuses = doc.statuses.values() | list %}
+  {% if statuses | length > 0 and statuses | selectattr("value", "equalto", "finished") | list | length == statuses | length %}
+    {% set row_dot_class = "s-finished" %}
+  {% elif statuses | selectattr("value", "equalto", "blocked") | list %}
+    {% set row_dot_class = "s-blocked" %}
+  {% elif statuses | selectattr("value", "in", ["started", "in_progress"]) | list %}
+    {% set row_dot_class = "s-started" %}
+  {% else %}
+    {% set row_dot_class = "s-notstarted" %}
+  {% endif %}
+
+  {% set doc_issues = validation_issues | selectattr("doc", "equalto", doc.title) | list %}
+
+  <div class="doc-row-v2">
+
+    {# Left: number + status dot #}
+    <div class="doc-num-v2">{{ doc.num }}</div>
+    <div class="doc-left-dot {{ row_dot_class }}"></div>
+
+    {# Middle: title + note #}
+    <div class="doc-content-v2">
+      <div class="doc-title-v2 {% if row_dot_class == 's-finished' %}finished-title{% endif %}">{{ doc.title }}</div>
+      {% if doc.note %}<div class="doc-note">{{ doc.note }}</div>{% endif %}
+      {% if doc_issues and household.consulate_appointment_date %}
+        {% for issue in doc_issues %}
+          <div class="doc-note-warn">⚠ {{ issue.member }} — {{ issue.reason }}</div>
+        {% endfor %}
+      {% endif %}
+      {% if doc.depends_on %}
+        <div class="doc-dep"><span>↳</span> Depends on #{{ doc.depends_on }}</div>
+      {% endif %}
+    </div>
+
+    {# Right: member tags (clickable pickers) #}
+    <div class="doc-tags-v2">
+      {% for member_id, status in doc.statuses.items() %}
+        {% set member_name = members | selectattr("id", "equalto", member_id) | map(attribute="name") | first %}
+        <div class="status-picker" id="picker-{{ doc.id }}-{{ member_id }}">
+          <div class="doc-member-tag s-{{ status.value }}" onclick="togglePicker(this)">
+            <span class="doc-tag-dot"></span>
+            {% if not doc.shared %}{{ member_name }}{% else %}{{ status.label }}{% endif %}
+          </div>
+          <div class="status-menu">
+            {% for opt in status_options %}
+              <div class="status-menu-item"
+                   hx-patch="/documents/{{ doc.id }}/status"
+                   hx-vals='{"status": "{{ opt.value }}", "family_member_id": "{{ member_id }}"}'
+                   hx-target="#picker-{{ doc.id }}-{{ member_id }}"
+                   hx-swap="outerHTML"
+                   onclick="closeAllPickers()">
+                <span class="status-badge s-{{ opt.value }}" style="pointer-events:none">
+                  <span class="status-dot"></span>{{ opt.label }}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {# Chevron #}
+    <div class="doc-chevron">›</div>
+
+  </div>
+{% endfor %}
+
+{% if ns.card_open %}</div>{% endif %}
