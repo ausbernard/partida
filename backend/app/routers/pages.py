@@ -1,3 +1,5 @@
+from datetime import date
+
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
 from app.models.household import Household
@@ -5,9 +7,8 @@ from app.models.user import User
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from datetime import date
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["pages"], redirect_slashes=False)
 
