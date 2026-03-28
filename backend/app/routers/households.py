@@ -48,4 +48,3 @@ async def save_appointment(
         "swap": "innerHTML",
     })
     return response
-
