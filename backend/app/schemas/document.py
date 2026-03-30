@@ -1,4 +1,5 @@
 from typing import Literal
+from datetime import date
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
@@ -23,3 +24,34 @@ class DocumentModel(BaseModel):
             raise ValueError(f"Statuses must be one of: {valid_statuses}")
         
         return v.lower()
+    
+
+# ============================================
+# PYDANTIC MODELS (Timings.py)
+# ============================================
+class BinaryMetadata(BaseModel):
+    completed_date: date | None = None
+    notes: str | None = None
+
+class SharedMetadata(BaseModel):
+    completed_date: date | None = None
+    notes: str | None = None
+
+class DateSensitiveMetadata(BaseModel):
+    obtained_date: date | None = None
+    institution: str | None = None
+    notes: str | None = None
+
+class FixedValidityMetadata(BaseModel):
+    expiry_date: date | None = None
+    doc_number: str | None = None
+    notes: str | None = None
+
+class ProcessStep(BaseModel):
+    """nested Pydantic model for ProcessMetadata"""
+    label: str 
+    completed_date: date | None = None
+
+class ProcessMetadata(BaseModel):
+    steps: list[ProcessStep] | None = None
+    notes: str | None = None
