@@ -1,8 +1,8 @@
-from datetime import date, timedelta
 from dataclasses import dataclass
+from datetime import date, timedelta
 
+from app.constants import LEAD_TIMES, VALIDITY_WINDOWS
 
-from app.constants import VALIDITY_WINDOWS, LEAD_TIMES
 
 @dataclass
 class TimingResult:

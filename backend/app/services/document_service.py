@@ -8,8 +8,11 @@ from datetime import datetime, timezone
 from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
 from app.models.member import Member
 from app.schemas.document import (
-    BinaryMetadata, DateSensitiveMetadata,
-    FixedValidityMetadata, ProcessMetadata, SharedMetadata
+    BinaryMetadata,
+    DateSensitiveMetadata,
+    FixedValidityMetadata,
+    ProcessMetadata,
+    SharedMetadata,
 )
 from fastapi import HTTPException, status
 from sqlalchemy import select
