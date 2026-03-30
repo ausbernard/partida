@@ -19,6 +19,13 @@ class DocumentStatus(PythonEnum):
     BLOCKED = "blocked"
     FINISHED = "finished"
 
+class DocumentType(PythonEnum):
+    BINARY = "BINARY"
+    DATE_SENSITIVE = "DATE_SENSITIVE"
+    FIXED_VALIDITY = "FIXED_VALIDITY"
+    PROCESS = "PROCESS"
+    SHARED = "SHARED"
+
 
 # ============================================
 # SQLAlchemy MODELS
@@ -33,7 +40,10 @@ class PersonalDocument(Base):
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_updated = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
     depends_on_ids = Column(ARRAY(Integer), default=list) # Store dependency IDs
-    metadata_json = Column(JSON, default=dict)
+    metadata_json = Column(JSON, default=dict, nullable=True)
+    doc_key = Column(String, nullable=True)
+    document_type= Column(SQLEnum(DocumentType), nullable=True)
+
     
     def to_dict(self):
         """Convert SQLAlchemy model to dictionary for API responses"""
@@ -44,7 +54,10 @@ class PersonalDocument(Base):
             "status": self.status.value,
             "depends_on": self.depends_on_ids or [],
             "created_at": self.created_at if self.created_at else None,
-            "last_updated": self.last_updated if self.last_updated else None
+            "last_updated": self.last_updated if self.last_updated else None,
+            "metadata_json": self.metadata_json,
+            "doc_key": self.doc_key,
+            "document_type": self.document_type.value if self.document_type else None
         }
 
 class FamilyDocument(Base):
@@ -59,6 +72,8 @@ class FamilyDocument(Base):
     member_ids = Column(ARRAY(Integer), nullable=False)    # Store family members as array of enums
     depends_on_ids = Column(ARRAY(Integer), default=list)                 # Store dependency IDs
     metadata_json = Column(JSON, default=dict)
+    doc_key = Column(String, nullable=True)
+    document_type= Column(SQLEnum(DocumentType), nullable=True)
     
     def to_dict(self):
         return {
@@ -70,5 +85,7 @@ class FamilyDocument(Base):
             "last_updated": self.last_updated if self.last_updated else None,
             "member_ids": [m for m in self.member_ids],
             "depends_on": self.depends_on_ids or [],
-            "metadata_json": self.metadata_json
+            "metadata_json": self.metadata_json,
+            "doc_key": self.doc_key,
+            "document_type": self.document_type.value if self.document_type else None
     }
