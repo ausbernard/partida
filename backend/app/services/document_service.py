@@ -7,6 +7,10 @@ from datetime import datetime, timezone
 
 from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
 from app.models.member import Member
+from app.schemas.document import (
+    BinaryMetadata, DateSensitiveMetadata,
+    FixedValidityMetadata, ProcessMetadata, SharedMetadata
+)
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +42,14 @@ _FAMILY_DOCS = [
     "Personal Statement",
     "Travel Insurance",
 ]
+
+_TYPE_TO_SCHEMA = {
+"BINARY":         BinaryMetadata,
+"DATE_SENSITIVE":  DateSensitiveMetadata,
+"FIXED_VALIDITY":  FixedValidityMetadata,
+"PROCESS":         ProcessMetadata,
+"SHARED":          SharedMetadata,
+}
 
 logger = logging.getLogger(__name__)
 
@@ -372,4 +384,75 @@ async def get_summary_stats(
         "inp_w":            inp_w,
         "blk_w":            blk_w,
     }
+    
+# ============================================
+# UPDATE DOCUMENT METADATA
+# ============================================
+async def update_document_metadata(
+    db: AsyncSession,
+    document_id: int,
+    household_id: int,
+    member_id: int,
+    metadata: dict
+) -> dict:
+    
+    # verify household access
+    await verify_member_in_household(db, member_id, household_id)
+    
+    # find the document - personal first, then family
+    personal = await db.execute(
+        select(PersonalDocument).where(
+            PersonalDocument.id == document_id
+        )
+    )
+    
+    doc = personal.scalar_one_or_none()
+    is_family = False 
+    
+    if not doc:
+        family = await db.execute(
+            select(FamilyDocument).where(
+                FamilyDocument.id == document_id
+            )
+        )
+        doc = family.scalar_one_or_none()
+        is_family = True
+    
+    if not doc:
+        logger.warning(f"Document ID {document_id} not found for update")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Document {document_id} not found"
+        )
+    
+    # verify household access
+    if is_family:
+        if member_id not in doc.member_ids:
+            logger.warning(f"Member ID {member_id} does not have access to family document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Member not authorized for this document"
+            )
+    else:
+        if doc.member_id != member_id:
+            logger.warning(f"Member ID {member_id} does not have access to personal document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Document does not belong to this member"
+            )
+    
+    schema_class = _TYPE_TO_SCHEMA.get(doc.document_type)
+
+    if schema_class is None:
+        raise HTTPException(status_code=400, detail=f"Unknown document type: {doc.document_type}")
+
+    validated = schema_class(**metadata)
+
+    doc.metadata_json = validated.model_dump(mode="json")
+    doc.last_updated = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(doc)
+
+    logger.info(f"Document metadata updated | document_id={document_id} metadata={metadata}")
+    return doc.to_dict()
     
