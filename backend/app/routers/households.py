@@ -6,7 +6,8 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.household import Household
 from app.models.user import User
-from fastapi import APIRouter, Depends, Form
+from app.services.event_service import on_appointment_confirmed
+from fastapi import APIRouter, Depends, Form, BackgroundTasks
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 @router.post("/appointment")
 async def save_appointment(
+    background_tasks: BackgroundTasks,
     appointment_date: str = Form(...),
     location: str = Form(""),
     db: AsyncSession = Depends(get_db),
@@ -34,6 +36,13 @@ async def save_appointment(
 
     household.consulate_location = location.strip() or None
     await db.commit()
+
+    background_tasks.add_task(
+        on_appointment_confirmed,
+        household_id=current_user.household_id,
+        appointment_date=household.consulate_appointment_date,
+        db=db
+    )
 
     logger.info(
         f"Appointment saved | household_id={current_user.household_id} "
