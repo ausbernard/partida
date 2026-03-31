@@ -27,7 +27,7 @@ class DocumentModel(BaseModel):
     
 
 # ============================================
-# PYDANTIC MODELS (Timings.py)
+# PYDANTIC MODELS (Timing.py)
 # ============================================
 class BinaryMetadata(BaseModel):
     completed_date: date | None = None
