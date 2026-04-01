@@ -3,20 +3,24 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-logger = logging.getLogger(__name__)
-
 from app.core.config import settings
 from app.core.firebase import init_firebase
-
-# from app.routers import documents
-# from app.routers.documents import STATUS_META, ALL_STATUSES
 from app.database import init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
-from app.routers import auth, documents, households, members, onboarding, pages, settings
+from app.routers import (
+    auth,
+    documents,
+    households,
+    members,
+    onboarding,
+    pages,
+)
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+
+logger = logging.getLogger(__name__)
 
 APP_DIR      = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR  = os.path.dirname(APP_DIR)

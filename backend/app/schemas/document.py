@@ -1,5 +1,5 @@
-from typing import Literal
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, field_validator
 

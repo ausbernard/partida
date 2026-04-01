@@ -1,11 +1,11 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from datetime import date
-from app.models import PersonalDocument, DocumentStatus, FamilyDocument
-from app.services.queue import score_document, Priority
-from app.services.document_service import get_member_documents
-from app.services.member_service import get_all_household_members
-from sqlalchemy import select
 import logging
+from datetime import date
+
+from app.models import DocumentStatus, FamilyDocument, PersonalDocument
+from app.services.member_service import get_all_household_members
+from app.services.queue import Priority, score_document
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

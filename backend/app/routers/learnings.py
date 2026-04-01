@@ -1,3 +1,5 @@
+import logging
+
 from app.dependencies import base_context, templates
 from app.schemas.learning import ProgressUpdate
 from app.services import learning_service
@@ -5,6 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 @router.get("/pages/learning", response_class=HTMLResponse, redirect_slashes=False)
 async def learning_page(request: Request):

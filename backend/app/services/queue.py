@@ -1,15 +1,14 @@
 # app/services/queue.py
-from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
-from app.services.document_service import verify_member_in_household, _TITLE_TO_DOC_KEY
-
-from fastapi import HTTPException, status
-from sqlalchemy import select
-from datetime import date
-from dataclasses import dataclass
-from enum import Enum as PythonEnum
-from app.services.timing import check_document_timing
-from sqlalchemy.ext.asyncio import AsyncSession
 import logging
+from dataclasses import dataclass
+from datetime import date
+from enum import Enum as PythonEnum
+
+from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
+from app.services.document_service import _TITLE_TO_DOC_KEY, verify_member_in_household
+from app.services.timing import check_document_timing
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class Priority(PythonEnum):

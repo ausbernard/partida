@@ -7,7 +7,7 @@ from app.dependencies import get_current_user
 from app.models.household import Household
 from app.models.user import User
 from app.services.event_service import on_appointment_confirmed
-from fastapi import APIRouter, Depends, Form, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, Form
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession

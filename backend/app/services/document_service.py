@@ -5,7 +5,12 @@ All operations scoped to household via member_id verification."""
 import logging
 from datetime import datetime, timezone
 
-from app.models.document import DocumentStatus, DocumentType, FamilyDocument, PersonalDocument
+from app.models.document import (
+    DocumentStatus,
+    DocumentType,
+    FamilyDocument,
+    PersonalDocument,
+)
 from app.models.member import Member
 from app.schemas.document import (
     BinaryMetadata,

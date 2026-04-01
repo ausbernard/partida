@@ -14,7 +14,6 @@ from app.services.member_service import (
     update_member_permission as svc_update_member_permission,
 )
 from fastapi import APIRouter, Depends, Form, HTTPException
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/members", tags=["members"], redirect_slashes=False)

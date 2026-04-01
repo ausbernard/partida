@@ -3,15 +3,15 @@ import logging
 
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
-from app.models import Member, MemberPermission, User, Household
-from app.services.timing import check_document_timing
+from app.models import Household, Member, MemberPermission, User
 from app.services.document_service import (
+    get_document_by_id,
     get_member_documents,
     update_document_metadata,
     update_document_status,
-    get_document_by_id
 )
 from app.services.member_service import get_all_household_members
+from app.services.timing import check_document_timing
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi import status as http_status
 from pydantic import BaseModel
