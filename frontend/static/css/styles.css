@@ -845,6 +845,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
   -webkit-appearance: none; appearance: none;
 }
 .detail-input:focus { outline: none; border-color: var(--ink-light); }
+.detail-input[type="date"] { color-scheme: light; min-height: 43px; }
 .detail-textarea {
   width: 100%;
   padding: 10px 12px;
@@ -897,7 +898,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
   color: var(--ink-faint);
   flex-shrink: 0;
 }
-.detail-step-date { width: 140px; flex-shrink: 0; font-size: .8rem; }
+.detail-step-date { width: 140px; min-width: 140px; flex-shrink: 0; font-size: .8rem; }
 
 /* Timing strip */
 .detail-timing-strip {
@@ -922,6 +923,12 @@ html, body { overflow-x: hidden; max-width: 100vw; }
   flex-direction: column;
   gap: 6px;
   z-index: 30;
+}
+.detail-save-bar > * {
+  max-width: 520px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
 }
 .detail-save-btn {
   width: 100%;
