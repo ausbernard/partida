@@ -321,23 +321,29 @@ async def update_document_status(
                 detail="Document does not belong to this member"
             )
     
-    # check dependencies if marking finished
-    if new_status == "finished" and doc.depends_on_ids:
-        unfinished = []
-        # TODO: optimize by fetching all dependencies in one query instead of looping
+    # check dependencies if advancing status (anything except reverting to not_started)
+    if new_status != "not_started" and doc.depends_on_ids:
+        unfinished_titles = []
         for dep_id in doc.depends_on_ids:
             dep_status = await get_document_status(db, dep_id)
             if dep_status != "finished":
-                unfinished.append(dep_id)
-    
-        logger.debug(f"Document ID {document_id} dependencies: {doc.depends_on_ids}, unfinished: {unfinished}")
-        
-        if unfinished:
-            logger.info(f"Cannot mark document ID {document_id} as finished due to unmet dependencies: {unfinished}")
+                # look up the title for a friendly message
+                for table in (PersonalDocument, FamilyDocument):
+                    dep_result = await db.execute(select(table).where(table.id == dep_id))
+                    dep_doc = dep_result.scalar_one_or_none()
+                    if dep_doc:
+                        unfinished_titles.append(dep_doc.title)
+                        break
+                else:
+                    unfinished_titles.append(f"#{dep_id}")
+
+        if unfinished_titles:
+            title_list = " and ".join(unfinished_titles)
+            logger.info(f"Blocked: document {document_id} requires [{title_list}] to be finished first")
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Dependencies not finished: {unfinished}"
-            )        
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Complete first: {title_list}"
+            )
             
     #update status
     doc.status = DocumentStatus(new_status)

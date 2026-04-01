@@ -148,6 +148,14 @@ function closePicker(reload = false) {
   }
 }
 
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
 function closeAllPickers() {
   document.querySelectorAll('.status-menu.open').forEach(m => m.classList.remove('open'));
   document.getElementById('overlay').classList.add('hidden');
@@ -179,14 +187,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ── HTMX error handling ────────────────────────────────────────────────
   document.body.addEventListener('htmx:responseError', function (evt) {
-    const status = evt.detail.xhr.status;
-    const target = evt.detail.target;
-    if (status === 409) {
-      // dependency error — server already returned the blocked badge, HTMX swaps it
+    const xhr = evt.detail.xhr;
+    if (xhr.status === 409) {
+      let msg = 'Complete all dependencies first';
+      try {
+        const body = JSON.parse(xhr.responseText);
+        if (body.detail) msg = body.detail;
+      } catch(e) {}
+      closeAllPickers();
+      showToast(msg);
       return;
     }
-    if (status >= 400) {
-      target.innerHTML = `<div class="error-banner">⚠ Something went wrong (${status}). Please try again.</div>`;
+    if (xhr.status >= 400) {
+      evt.detail.target.innerHTML = `<div class="error-banner">⚠ Something went wrong (${xhr.status}). Please try again.</div>`;
     }
   });
 });
