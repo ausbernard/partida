@@ -83,7 +83,10 @@
       <div style="width:{{ (overall.in_progress / overall.total * 100) if overall.total else 0 }}%;
                   height:6px; border-radius:3px; background:var(--status-started-dot);
                   transition: width .4s ease;"></div>
-      <div style="flex:1; height:6px; border-radius:3px; background:var(--border);"></div>
+      <div style="width:{{ (overall.blocked / overall.total * 100) if overall.total else 0 }}%;
+                  height:6px; border-radius:3px; background:var(--status-blocked-dot);
+                  transition: width .4s ease;"></div>
+      <div style="flex:1; height:6px; border-radius:3px; background:var(--status-not-started-dot);"></div>
     </div>
 
     <div class="legend-row">
@@ -100,7 +103,7 @@
         {{ overall.blocked }} Blocked
       </div>
       <div class="legend-item">
-        <div class="legend-dot" style="background:var(--border)"></div>
+        <div class="legend-dot" style="background:var(--status-not-started-dot)"></div>
         {{ overall.not_started }} Not Started
       </div>
     </div>
