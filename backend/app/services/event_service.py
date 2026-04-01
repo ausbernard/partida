@@ -38,10 +38,11 @@ async def on_appointment_confirmed(
     family_docs = family_result.scalars().all()
 
     for doc in personal_docs + family_docs:
-        priority = score_document(doc["doc_key"], doc["status"], appointment_date)
+        doc_key = doc.doc_key or ""
+        priority = score_document(doc_key, doc.status.value, appointment_date)
         if priority in (Priority.URGENT, Priority.HIGH):
-                logger.warning(
+            logger.warning(
                 f"doc after appointment set | "
-                f"doc_key={doc.doc_key} priority={priority.value}"
+                f"doc_key={doc_key} priority={priority.value}"
             )
 

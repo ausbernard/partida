@@ -45,6 +45,7 @@ _DOC_KEY_TO_HINT: dict[str, str] = {
     "drivers_license":                  "Color photocopy required",
     "personal_statement":               "Letter explaining reason for D7",
     "travel_insurance":                 "Must cover full stay duration",
+    "passport":                         "Must be valid for 6+ months after intended stay"
 }
 
 _CATEGORY_ORDER = [
@@ -168,6 +169,19 @@ async def summary(
         })
         doc_num += 1
 
+    # Sort documents within each category by most-active status
+    _STATUS_SORT = {"in_progress": 0, "blocked": 1, "not_started": 2, "finished": 3}
+
+    def _doc_sort_key(doc):
+        statuses = [s.raw for s in doc["statuses"].values()]
+        return min((_STATUS_SORT.get(s, 2) for s in statuses), default=2)
+
+    personal_list = sorted([d for d in documents if not d["shared"]], key=_doc_sort_key)
+    shared_list   = sorted([d for d in documents if d["shared"]],     key=_doc_sort_key)
+    documents = personal_list + shared_list
+    for i, doc in enumerate(documents, 1):
+        doc["num"] = i
+
     # status_options for the picker dropdowns
     status_options = [
         StatusObj("not_started"),
@@ -226,8 +240,9 @@ async def member_documents(
         cat = "Shared" if "member_ids" in doc else _DOC_KEY_TO_CATEGORY.get(doc_key, "Personal")
         grouped[cat].append(doc)
 
+    _MEMBER_STATUS_SORT = {"in_progress": 0, "blocked": 1, "not_started": 2, "finished": 3}
     groups = [
-        {"category": cat, "docs": grouped[cat]}
+        {"category": cat, "docs": sorted(grouped[cat], key=lambda d: _MEMBER_STATUS_SORT.get(d["status"], 2))}
         for cat in _CATEGORY_ORDER
         if cat in grouped
     ]
