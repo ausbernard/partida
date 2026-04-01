@@ -286,9 +286,12 @@ async def update_document_status(
     )
     family_doc = family_result.scalar_one_or_none()
 
-    # Prefer family doc when it belongs to this household, to avoid stale
-    # personal docs from other households with the same auto-increment ID
-    if family_doc and member_id in (family_doc.member_ids or []):
+    # Prefer personal doc when it belongs to this member (unambiguous).
+    # Fall back to family doc only when no matching personal doc exists.
+    if personal_doc and personal_doc.member_id == member_id:
+        doc = personal_doc
+        is_family = False
+    elif family_doc and member_id in (family_doc.member_ids or []):
         doc = family_doc
         is_family = True
     elif personal_doc:
@@ -506,4 +509,3 @@ async def update_document_metadata(
 
     logger.info(f"Document metadata updated | document_id={document_id} metadata={metadata}")
     return doc.to_dict()
-    
