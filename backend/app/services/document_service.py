@@ -453,33 +453,39 @@ async def update_document_metadata(
     # verify household access
     await verify_member_in_household(db, member_id, household_id)
     
-    # find the document - personal first, then family
-    personal = await db.execute(
-        select(PersonalDocument).where(
-            PersonalDocument.id == document_id
-        )
+    # fetch from both tables — IDs can collide across personal/family tables
+    personal_result = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
     )
-    
-    doc = personal.scalar_one_or_none()
-    is_family = False 
-    
-    if not doc:
-        family = await db.execute(
-            select(FamilyDocument).where(
-                FamilyDocument.id == document_id
-            )
-        )
-        doc = family.scalar_one_or_none()
+    personal_doc = personal_result.scalar_one_or_none()
+
+    family_result = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.id == document_id)
+    )
+    family_doc = family_result.scalar_one_or_none()
+
+    # prefer personal doc when it belongs to this member; fall back to family
+    if personal_doc and personal_doc.member_id == member_id:
+        doc = personal_doc
+        is_family = False
+    elif family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
         is_family = True
-    
+    elif personal_doc:
+        doc = personal_doc
+        is_family = False
+    else:
+        doc = None
+        is_family = False
+
     if not doc:
         logger.warning(f"Document ID {document_id} not found for update")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Document {document_id} not found"
         )
-    
-    # verify household access
+
+    # verify member access
     if is_family:
         if member_id not in doc.member_ids:
             logger.warning(f"Member ID {member_id} does not have access to family document ID {document_id}")
@@ -494,7 +500,7 @@ async def update_document_metadata(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Document does not belong to this member"
             )
-    
+
     schema_class = _TYPE_TO_SCHEMA.get(doc.document_type)
 
     if schema_class is None:
@@ -522,33 +528,39 @@ async def get_document_by_id(
     # verify household access
     await verify_member_in_household(db, member_id, household_id)
     
-    # find the document - personal first, then family
-    personal = await db.execute(
-        select(PersonalDocument).where(
-            PersonalDocument.id == document_id
-        )
+    # fetch from both tables — IDs can collide across personal/family tables
+    personal_result = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
     )
-    
-    doc = personal.scalar_one_or_none()
-    is_family = False 
-    
-    if not doc:
-        family = await db.execute(
-            select(FamilyDocument).where(
-                FamilyDocument.id == document_id
-            )
-        )
-        doc = family.scalar_one_or_none()
+    personal_doc = personal_result.scalar_one_or_none()
+
+    family_result = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.id == document_id)
+    )
+    family_doc = family_result.scalar_one_or_none()
+
+    # prefer personal doc when it belongs to this member; fall back to family
+    if personal_doc and personal_doc.member_id == member_id:
+        doc = personal_doc
+        is_family = False
+    elif family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
         is_family = True
-    
+    elif personal_doc:
+        doc = personal_doc
+        is_family = False
+    else:
+        doc = None
+        is_family = False
+
     if not doc:
-        logger.warning(f"Document ID {document_id} not found for update")
+        logger.warning(f"Document ID {document_id} not found")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Document {document_id} not found"
         )
-    
-    # verify household access
+
+    # verify member access
     if is_family:
         if member_id not in doc.member_ids:
             logger.warning(f"Member ID {member_id} does not have access to family document ID {document_id}")
@@ -563,5 +575,5 @@ async def get_document_by_id(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Document does not belong to this member"
             )
-    
+
     return doc.to_dict()
