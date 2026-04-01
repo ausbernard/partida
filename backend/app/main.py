@@ -1,6 +1,9 @@
 # from app.routers import learnings
+import logging
 import os
 from contextlib import asynccontextmanager
+
+logger = logging.getLogger(__name__)
 
 from app.core.config import settings
 from app.core.firebase import init_firebase
@@ -22,15 +25,15 @@ FRONTEND_DIR = os.path.join(REPO_ROOT, "frontend")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("🚀 Starting up...")
-    print("📁...checking database...")
+    logger.info("Starting up...")
+    logger.info("Checking database...")
     await init_db()
-    print("✅ Database ready!")
-    print("🔥... checking firebase...")
+    logger.info("Database ready")
+    logger.info("Checking Firebase...")
     init_firebase()
-    print("✅ Firebase ready!")
+    logger.info("Firebase ready")
     yield
-    print("👋 Shutting down...")
+    logger.info("Shutting down...")
 
 app = FastAPI(title="Partida", lifespan=lifespan, redirect_slashes=False)
 
