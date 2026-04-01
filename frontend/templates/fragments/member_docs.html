@@ -28,7 +28,11 @@
         {% set scls = "s-notstarted" %}{% set slabel = "Not Started" %}
       {% endif %}
 
-      <div class="mdoc-row">
+      <div class="mdoc-row"
+           hx-get="/documents/{{ doc.id }}/detail?member_id={{ family_member_id }}"
+           hx-target="#doc-panel"
+           hx-swap="innerHTML"
+           style="cursor:pointer">
         <div class="mdoc-dot {{ scls }}"></div>
 
         <div class="mdoc-content">
@@ -43,7 +47,8 @@
           {% endif %}
         </div>
 
-        <div class="status-picker" id="badge-{{ doc.id }}-{{ family_member_id }}">
+        <div class="status-picker" id="badge-{{ doc.id }}-{{ family_member_id }}"
+             onclick="event.stopPropagation()">
           <span class="mdoc-pill {{ scls }}" onclick="togglePicker(this)">{{ slabel }}</span>
           <div class="status-menu">
             {% for s_key, s_label, s_cls in ALL_STATUSES %}

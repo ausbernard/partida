@@ -162,6 +162,135 @@ function closeAllPickers() {
   _openPicker = null;
 }
 
+// ── Document detail ────────────────────────────────────────────────────────
+
+function selectDetailStatus(btn, docId, statusKey) {
+  const grid = btn.closest('.detail-status-grid');
+  grid.querySelectorAll('.detail-status-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const hidden = document.getElementById('selected-status-' + docId);
+  if (hidden) hidden.value = statusKey;
+}
+
+function updateExpiryBadge(input, docId) {
+  const badge = document.getElementById('expiry-badge-' + docId);
+  if (!badge) return;
+  const val = input.value;
+  if (!val) { badge.textContent = ''; badge.className = 'detail-validity-badge'; return; }
+  const expiry = new Date(val);
+  const today = new Date();
+  const months = (expiry.getFullYear() - today.getFullYear()) * 12 + (expiry.getMonth() - today.getMonth());
+  if (months > 0) {
+    badge.textContent = '\u2713 ' + months + ' months remaining';
+    badge.className = 'detail-validity-badge valid';
+  } else {
+    badge.textContent = '\u26a0 Expired';
+    badge.className = 'detail-validity-badge expired';
+  }
+}
+
+async function saveDocDetail(docId, memberId, memberName) {
+  const fieldsEl = document.getElementById('detail-fields-' + docId);
+  const docType = fieldsEl ? fieldsEl.dataset.docType : null;
+  const metadata = {};
+
+  if (fieldsEl) {
+    fieldsEl.querySelectorAll('[data-meta]').forEach(el => {
+      metadata[el.dataset.meta] = el.value.trim() || null;
+    });
+  }
+
+  // Reconstruct PROCESS steps array (step dates are inside the steps list, not [data-meta])
+  if (docType === 'PROCESS') {
+    const stepRows = document.querySelectorAll('#process-steps-' + docId + ' .detail-step-row');
+    metadata.steps = Array.from(stepRows).map(row => ({
+      label: row.dataset.stepLabel,
+      completed_date: row.querySelector('input[type="date"]').value || null,
+    }));
+  }
+
+  const selectedStatus = document.getElementById('selected-status-' + docId);
+  const statusVal = selectedStatus ? selectedStatus.value : null;
+
+  const saveBtn = document.querySelector('.detail-save-btn');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving\u2026'; }
+
+  try {
+    if (statusVal) {
+      const res = await fetch('/documents/' + docId + '/status', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'status=' + encodeURIComponent(statusVal) + '&family_member_id=' + memberId,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.detail || 'Status update failed');
+        return;
+      }
+    }
+
+    if (fieldsEl) {
+      const res = await fetch('/documents/' + docId + '/metadata', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ family_member_id: memberId, metadata }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        showToast(body.detail || 'Save failed');
+        return;
+      }
+    }
+
+    showToast('Saved ' + (memberName ? memberName + '\u2019s entry' : 'entry'));
+  } catch (e) {
+    showToast('Save failed. Please try again.');
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save ' + (memberName ? memberName + '\u2019s entry' : 'entry');
+    }
+  }
+}
+
+async function applyDocToAllMembers(docId, memberIds) {
+  const fieldsEl = document.getElementById('detail-fields-' + docId);
+  if (!fieldsEl) return;
+  const docType = fieldsEl.dataset.docType;
+  const metadata = {};
+  fieldsEl.querySelectorAll('[data-meta]').forEach(el => {
+    metadata[el.dataset.meta] = el.value.trim() || null;
+  });
+  if (docType === 'PROCESS') {
+    const stepRows = document.querySelectorAll('#process-steps-' + docId + ' .detail-step-row');
+    metadata.steps = Array.from(stepRows).map(row => ({
+      label: row.dataset.stepLabel,
+      completed_date: row.querySelector('input[type="date"]').value || null,
+    }));
+  }
+  const statusVal = document.getElementById('selected-status-' + docId)?.value;
+
+  try {
+    for (const mid of memberIds) {
+      if (statusVal) {
+        await fetch('/documents/' + docId + '/status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'status=' + encodeURIComponent(statusVal) + '&family_member_id=' + mid,
+        });
+      }
+      await fetch('/documents/' + docId + '/metadata', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ family_member_id: mid, metadata }),
+      });
+    }
+    showToast('Applied to all members');
+  } catch (e) {
+    showToast('Failed to apply to all members');
+  }
+}
+
 // ── Header badge ───────────────────────────────────────────────────────────
 function updateHeaderBadge(event) {
   // Placeholder — add header counter logic here if needed

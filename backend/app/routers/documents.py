@@ -3,12 +3,15 @@ import logging
 
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
-from app.models import Member, MemberPermission, User
+from app.models import Member, MemberPermission, User, Household
+from app.services.timing import check_document_timing
 from app.services.document_service import (
     get_member_documents,
     update_document_metadata,
     update_document_status,
+    get_document_by_id
 )
+from app.services.member_service import get_all_household_members
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi import status as http_status
 from pydantic import BaseModel
@@ -52,6 +55,57 @@ async def get_documents(
     )
     
     return docs
+
+# ============================================
+# GET /documents/{document_id}/detail
+# ============================================
+@router.get("/{document_id}/detail")
+async def get_document_detail(
+    request: Request,
+    document_id: int,
+    member_id: int,             # member_id as a query param — the frontend passes it to know whose perspective we're viewing the doc from.
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Get document detail for a specific document. Used for the document detail drawer on the frontend."""
+    doc = await get_document_by_id(db, document_id, current_user.household_id, member_id)
+
+    anchor_date = None
+
+    # Fetch household to get anchor date
+    result = await db.execute(
+        select(Household).where(Household.id == current_user.household_id)
+    )
+    household = result.scalar_one()
+
+    if household.consulate_appointment_date:
+        anchor_date = household.consulate_appointment_date
+    elif household.target_move_date:
+        anchor_date = household.target_move_date
+    
+    # Fetch document timing information
+    timing = None
+
+    if doc["doc_key"] and anchor_date:
+        timing = check_document_timing(doc["doc_key"], anchor_date)
+
+    # Fetch household members
+    household_members = await get_all_household_members(db, household.id)
+
+    return templates.TemplateResponse(
+    request,
+    "fragments/doc_detail.html",
+    {
+        **base_context(request),
+        "doc": doc,
+        "timing": timing,
+        "members": household_members,
+        "metadata": doc.get("metadata_json") or {},
+        "document_type": doc.get("document_type"),
+    }
+)
+
+    
 
 # ============================================
 # PATCH /documents/{document_id}/status

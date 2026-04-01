@@ -509,3 +509,59 @@ async def update_document_metadata(
 
     logger.info(f"Document metadata updated | document_id={document_id} metadata={metadata}")
     return doc.to_dict()
+
+# ============================================
+# GET DOCUMENT BY ID
+# ============================================
+async def get_document_by_id(
+    db: AsyncSession,
+    document_id: int,
+    household_id: int,
+    member_id: int,
+) -> dict:
+    # verify household access
+    await verify_member_in_household(db, member_id, household_id)
+    
+    # find the document - personal first, then family
+    personal = await db.execute(
+        select(PersonalDocument).where(
+            PersonalDocument.id == document_id
+        )
+    )
+    
+    doc = personal.scalar_one_or_none()
+    is_family = False 
+    
+    if not doc:
+        family = await db.execute(
+            select(FamilyDocument).where(
+                FamilyDocument.id == document_id
+            )
+        )
+        doc = family.scalar_one_or_none()
+        is_family = True
+    
+    if not doc:
+        logger.warning(f"Document ID {document_id} not found for update")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Document {document_id} not found"
+        )
+    
+    # verify household access
+    if is_family:
+        if member_id not in doc.member_ids:
+            logger.warning(f"Member ID {member_id} does not have access to family document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Member not authorized for this document"
+            )
+    else:
+        if doc.member_id != member_id:
+            logger.warning(f"Member ID {member_id} does not have access to personal document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Document does not belong to this member"
+            )
+    
+    return doc.to_dict()
