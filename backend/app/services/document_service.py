@@ -5,7 +5,7 @@ All operations scoped to household via member_id verification."""
 import logging
 from datetime import datetime, timezone
 
-from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
+from app.models.document import DocumentStatus, DocumentType, FamilyDocument, PersonalDocument
 from app.models.member import Member
 from app.schemas.document import (
     BinaryMetadata,
@@ -82,11 +82,11 @@ _FAMILY_DOCS = [
 ]
 
 _TYPE_TO_SCHEMA = {
-"BINARY":         BinaryMetadata,
-"DATE_SENSITIVE":  DateSensitiveMetadata,
-"FIXED_VALIDITY":  FixedValidityMetadata,
-"PROCESS":         ProcessMetadata,
-"SHARED":          SharedMetadata,
+    DocumentType.BINARY:          BinaryMetadata,
+    DocumentType.DATE_SENSITIVE:  DateSensitiveMetadata,
+    DocumentType.FIXED_VALIDITY:  FixedValidityMetadata,
+    DocumentType.PROCESS:         ProcessMetadata,
+    DocumentType.SHARED:          SharedMetadata,
 }
 
 logger = logging.getLogger(__name__)

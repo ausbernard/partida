@@ -47,6 +47,8 @@ async def create_session(
     - `401` — Firebase ID token is invalid or expired
     - `500` — Session cookie creation failed on our end
     """
+    logger.info("Session create | verifying ID token")
+
     # Step 1: verify the short-lived ID token with retry logic
     decoded = None
     verification_errors = []
