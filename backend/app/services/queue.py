@@ -51,14 +51,16 @@ def score_document(
             priority = Priority.MEDIUM
     
     else:
-        days_until_start = (timing.start_by - date.today()).days
-        if days_until_start <= 7:
-            priority = Priority.URGENT
-        elif days_until_start <= 30:
-                priority = Priority.HIGH
+        if status == "in_progress":
+            priority = Priority.HIGH  # already started — keep visible in DO NOW regardless of timing
         else:
-            # beyond 30 days
-            priority = Priority.MEDIUM
+            days_until_start = (timing.start_by - date.today()).days
+            if days_until_start <= 7:
+                priority = Priority.URGENT
+            elif days_until_start <= 30:
+                priority = Priority.HIGH
+            else:
+                priority = Priority.MEDIUM
     
     return priority
 
