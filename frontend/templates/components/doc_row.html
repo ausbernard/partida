@@ -19,7 +19,7 @@
     {% if depends %}
     <div class="doc-dep">
       <span style="color:var(--status-blocked-dot)">⊘</span>
-      Depends on: {% for d in depends %}#{{ d }}{% if not loop.last %}, {% endif %}{% endfor %}
+      Depends on: {% for d in depends %}{{ d }}{% if not loop.last %}, {% endif %}{% endfor %}
     </div>
     {% endif %}
     {% if is_shared %}

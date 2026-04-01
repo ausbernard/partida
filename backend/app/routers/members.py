@@ -13,7 +13,8 @@ from app.services.member_service import (
 from app.services.member_service import (
     update_member_permission as svc_update_member_permission,
 )
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Form, HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/members", tags=["members"], redirect_slashes=False)
@@ -56,6 +57,30 @@ async def get_member(
     member = await get_member_by_id(db, member_id, current_user.household_id)
     
     return member.to_dict()
+
+# ============================================
+# PUT /members/{member_id}/name
+# ============================================
+@router.put("/{member_id}/name", response_model=None)
+async def update_member_name(
+    member_id: int,
+    name: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Update a member's display name. Admin only."""
+    requesting_member = await get_member_by_id(db, current_user.member_id, current_user.household_id)
+    if requesting_member.effective_permission != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    target = await get_member_by_id(db, member_id, current_user.household_id)
+    target.name = name.strip()
+    await db.commit()
+    await db.refresh(target)
+
+    logger.info(f"Member name updated | member_id={member_id} name={target.name}")
+    return target.to_dict()
+
 
 # ============================================
 # PATCH /members/{member_id}/permission

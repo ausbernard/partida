@@ -224,7 +224,14 @@ async def get_member_documents(
     all_docs = [doc.to_dict() for doc in personal_docs]
     all_docs += [doc.to_dict() for doc in family_docs]
     all_docs.sort(key=lambda d: d["id"])
-    
+
+    # resolve dependency IDs to titles
+    title_map = {d["id"]: d["title"] for d in all_docs}
+    for doc in all_docs:
+        doc["depends_on"] = [
+            title_map.get(dep_id, f"#{dep_id}") for dep_id in doc["depends_on"]
+        ]
+
     logger.debug(f"Found {len(all_docs)} documents for member_id={member_id}")
     return all_docs
 

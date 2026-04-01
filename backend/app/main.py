@@ -13,7 +13,7 @@ from app.core.firebase import init_firebase
 from app.database import init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
-from app.routers import auth, documents, households, members, onboarding, pages
+from app.routers import auth, documents, households, members, onboarding, pages, settings
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -51,6 +51,7 @@ app.include_router(members.router)
 app.include_router(documents.router)
 app.include_router(households.router)
 app.include_router(pages.router)
+app.include_router(settings.router)
 
 # ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")

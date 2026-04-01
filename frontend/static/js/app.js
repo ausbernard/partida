@@ -1,3 +1,36 @@
+// ── Settings helpers ────────────────────────────────────────────────────────
+function settingsToggle(hideId, showId) {
+  document.getElementById(hideId).style.display = 'none';
+  document.getElementById(showId).style.display = '';
+}
+function settingsHideBtn(btn) { btn.style.display = 'none'; }
+function settingsShowBtn(btnId) {
+  const btn = document.getElementById(btnId);
+  if (btn) btn.style.display = '';
+}
+
+async function saveMemberName(memberId) {
+  const input = document.getElementById(`settings-name-input-${memberId}`);
+  const newName = input.value.trim();
+  if (!newName) return;
+
+  const res = await fetch(`/members/${memberId}/name`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `name=${encodeURIComponent(newName)}`,
+  });
+
+  if (res.ok) {
+    document.getElementById(`settings-member-name-${memberId}`)?.remove();
+    settingsToggle(`settings-member-edit-${memberId}`, `settings-member-view-${memberId}`);
+    document.querySelector(`#settings-member-view-${memberId} .settings-member-name`).textContent = newName;
+    settingsShowBtn(`settings-member-btn-${memberId}`);
+    showToast('Name updated');
+  } else {
+    showToast('Failed to update name');
+  }
+}
+
 // ── Logout ─────────────────────────────────────────────────────────────────
 async function handleLogout() {
   await fetch('/auth/logout', { method: 'POST' });

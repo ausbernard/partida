@@ -43,7 +43,7 @@
             <div class="mdoc-sub">{{ doc.subtitle }}</div>
           {% endif %}
           {% if doc.get("depends_on") %}
-            <div class="doc-dep"><span>↳</span> Depends on #{{ doc.depends_on[0] }}</div>
+            <div class="doc-dep"><span>↳</span> Depends on {{ doc.depends_on[0] }}</div>
           {% endif %}
         </div>
 
