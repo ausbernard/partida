@@ -29,7 +29,6 @@ class QueueItem:
     days_remaining: int | None
     is_shared: bool
     status: str = "not_started"
-    note: str = ""
 
 logger = logging.getLogger(__name__)
 
@@ -93,18 +92,12 @@ async def build_member_queue(
     queue = []
     
     for doc in personal_docs:
-        timing = check_document_timing(
-            doc_key=doc.doc_key,
-            anchor_date=anchor_date
-        )
-        priority = score_document(
-            doc.doc_key,
-            doc.status.value,
-            anchor_date
-        )
+        doc_key = doc.doc_key or _TITLE_TO_DOC_KEY.get(doc.title, "")
+        timing = check_document_timing(doc_key=doc_key, anchor_date=anchor_date)
+        priority = score_document(doc_key, doc.status.value, anchor_date)
         queue.append(QueueItem(
             document_id=doc.id,
-            doc_key=doc.doc_key,
+            doc_key=doc_key,
             title=doc.title,
             member_id=doc.member_id,
             priority=priority,
@@ -112,22 +105,15 @@ async def build_member_queue(
             days_remaining=timing.days_remaining,
             is_shared=False,
             status=doc.status.value,
-            note=doc.metadata_json.notes or "",
         ))
 
     for doc in family_docs:
-        timing = check_document_timing(
-            doc_key=doc.doc_key,
-            anchor_date=anchor_date
-        )
-        priority = score_document(
-            doc.doc_key,
-            doc.status.value,
-            anchor_date
-        )
+        doc_key = doc.doc_key or _TITLE_TO_DOC_KEY.get(doc.title, "")
+        timing = check_document_timing(doc_key=doc_key, anchor_date=anchor_date)
+        priority = score_document(doc_key, doc.status.value, anchor_date)
         queue.append(QueueItem(
             document_id=doc.id,
-            doc_key=doc.doc_key,
+            doc_key=doc_key,
             title=doc.title,
             member_id=None,
             priority=priority,
@@ -135,7 +121,6 @@ async def build_member_queue(
             days_remaining=timing.days_remaining,
             is_shared=True,
             status=doc.status.value,
-            note=doc.note or "",
         ))
     
     # sort by priority

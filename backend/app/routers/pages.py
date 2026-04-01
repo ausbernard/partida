@@ -1,9 +1,11 @@
+from collections import defaultdict
 from datetime import date, timedelta
 
 from app.constants import LEAD_TIMES
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
 from app.models.household import Household
+from app.models.member import Member
 from app.models.user import User
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members
@@ -13,6 +15,51 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["pages"], redirect_slashes=False)
+
+_DOC_KEY_TO_CATEGORY: dict[str, str] = {
+    "passport":                         "Identity",
+    "passport_photos":                  "Identity",
+    "drivers_license":                  "Identity",
+    "fbi_background_check":             "Legal",
+    "fbi_background_check_apostilled":  "Legal",
+    "official_forms":                   "Legal",
+    "nif":                              "Tax & Registration",
+    "bank_statement":                   "Financial",
+    "proof_of_subsistence":             "Financial",
+    "tax_return":                       "Financial",
+    "proof_of_accommodation":           "Supporting",
+    "flight_tickets":                   "Supporting",
+    "printed_checklist":                "Supporting",
+    "personal_statement":               "Supporting",
+    "travel_insurance":                 "Supporting",
+}
+
+_DOC_KEY_TO_HINT: dict[str, str] = {
+    "fbi_background_check":             "8–12 week lead time",
+    "fbi_background_check_apostilled":  "Must be apostilled after obtaining",
+    "official_forms":                   "SEF application forms",
+    "nif":                              "Portuguese tax identification number",
+    "bank_statement":                   "Must show 3 months of statements",
+    "proof_of_subsistence":             "3 months statements or pension letter",
+    "proof_of_accommodation":           "Lease, deed, or hotel booking",
+    "drivers_license":                  "Color photocopy required",
+    "personal_statement":               "Letter explaining reason for D7",
+    "travel_insurance":                 "Must cover full stay duration",
+}
+
+_CATEGORY_ORDER = [
+    "Identity", "Legal", "Financial", "Tax & Registration",
+    "Supporting", "Shared", "Personal",
+]
+
+
+def _build_subtitle(doc: dict) -> str:
+    meta = doc.get("metadata_json") or {}
+    notes = meta.get("notes")
+    if notes:
+        return notes
+    doc_key = doc.get("doc_key") or ""
+    return _DOC_KEY_TO_HINT.get(doc_key, "")
 
 @router.get("/pages/tracker")
 async def tracker_page(
@@ -152,28 +199,51 @@ async def member_documents(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    member_result = await db.execute(select(Member).where(Member.id == member_id))
+    member = member_result.scalar_one()
+
     docs = await get_member_documents(
         db,
         member_id=member_id,
         household_id=current_user.household_id,
     )
-    # Convert depends_on from dicts to IDs if needed
     for doc in docs:
         if "depends_on" in doc and doc["depends_on"]:
-            # Check if first item is a dict
             if isinstance(doc["depends_on"][0], dict):
                 doc["depends_on"] = [d["id"] for d in doc["depends_on"]]
-    
-    personal = [d for d in docs if "member_ids" not in d]
-    shared   = [d for d in docs if "member_ids" in d]
+        doc["subtitle"] = _build_subtitle(doc)
+
+    # Stats
+    total   = len(docs)
+    done    = sum(1 for d in docs if d["status"] == "finished")
+    in_prog = sum(1 for d in docs if d["status"] == "in_progress")
+    pct     = round(done / total * 100) if total else 0
+
+    # Group by category
+    grouped: dict[str, list] = defaultdict(list)
+    for doc in docs:
+        doc_key = doc.get("doc_key") or ""
+        cat = "Shared" if "member_ids" in doc else _DOC_KEY_TO_CATEGORY.get(doc_key, "Personal")
+        grouped[cat].append(doc)
+
+    groups = [
+        {"category": cat, "docs": grouped[cat]}
+        for cat in _CATEGORY_ORDER
+        if cat in grouped
+    ]
+
     return templates.TemplateResponse(
         request,
         "fragments/member_docs.html",
         {
             **base_context(request),
-            "personal_docs": personal,
-            "shared_docs": shared,
-            "family_member_id": member_id,
+            "member_name":        member.name,
+            "member_pct":         pct,
+            "member_done":        done,
+            "member_total":       total,
+            "member_in_progress": in_prog,
+            "groups":             groups,
+            "family_member_id":   member_id,
         },
     )
 
