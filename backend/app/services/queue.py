@@ -1,6 +1,6 @@
 # app/services/queue.py
 from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
-from app.services.document_service import verify_member_in_household
+from app.services.document_service import verify_member_in_household, _TITLE_TO_DOC_KEY
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -28,6 +28,7 @@ class QueueItem:
     start_by: date | None
     days_remaining: int | None
     is_shared: bool
+    status: str = "not_started"
 
 logger = logging.getLogger(__name__)
 
@@ -91,45 +92,49 @@ async def build_member_queue(
     queue = []
     
     for doc in personal_docs:
+        doc_key = doc.doc_key or _TITLE_TO_DOC_KEY.get(doc.title, "")
         timing = check_document_timing(
-            doc_key=doc.doc_key,
+            doc_key=doc_key,
             anchor_date=anchor_date
         )
         priority = score_document(
-            doc.doc_key,
+            doc_key,
             doc.status.value,
             anchor_date
         )
         queue.append(QueueItem(
             document_id=doc.id,
-            doc_key=doc.doc_key,
+            doc_key=doc_key,
             title=doc.title,
-            member_id= doc.member_id,
+            member_id=doc.member_id,
             priority=priority,
             start_by=timing.start_by,
             days_remaining=timing.days_remaining,
-            is_shared=False
+            is_shared=False,
+            status=doc.status.value,
         ))
-    
+
     for doc in family_docs:
+        doc_key = doc.doc_key or _TITLE_TO_DOC_KEY.get(doc.title, "")
         timing = check_document_timing(
-            doc_key=doc.doc_key,
+            doc_key=doc_key,
             anchor_date=anchor_date
         )
         priority = score_document(
-            doc.doc_key,
+            doc_key,
             doc.status.value,
             anchor_date
         )
         queue.append(QueueItem(
             document_id=doc.id,
-            doc_key=doc.doc_key,
+            doc_key=doc_key,
             title=doc.title,
             member_id=None,
             priority=priority,
             start_by=timing.start_by,
             days_remaining=timing.days_remaining,
-            is_shared=True
+            is_shared=True,
+            status=doc.status.value,
         ))
     
     # sort by priority

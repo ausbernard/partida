@@ -162,7 +162,8 @@
     <div class="doc-tags-v2">
       {% for member_id, status in doc.statuses.items() %}
         {% set member_name = members | selectattr("id", "equalto", member_id) | map(attribute="name") | first %}
-        <div class="status-picker" id="picker-{{ doc.id }}-{{ member_id }}">
+        {% set this_doc_id = doc.member_doc_ids[member_id] if doc.member_doc_ids is defined and member_id in doc.member_doc_ids else doc.id %}
+        <div class="status-picker" id="picker-{{ this_doc_id }}-{{ member_id }}">
           <div class="doc-member-tag s-{{ status.value }}" onclick="togglePicker(this)">
             <span class="doc-tag-dot"></span>
             {% if not doc.shared %}{{ member_name }}{% else %}{{ status.label }}{% endif %}
@@ -170,9 +171,9 @@
           <div class="status-menu">
             {% for opt in status_options %}
               <div class="status-menu-item"
-                   hx-patch="/documents/{{ doc.id }}/status"
-                   hx-vals='{"status": "{{ opt.value }}", "family_member_id": "{{ member_id }}"}'
-                   hx-target="#picker-{{ doc.id }}-{{ member_id }}"
+                   hx-patch="/documents/{{ this_doc_id }}/status"
+                   hx-vals='{"status": "{{ opt.raw }}", "family_member_id": "{{ member_id }}"}'
+                   hx-target="#picker-{{ this_doc_id }}-{{ member_id }}"
                    hx-swap="outerHTML"
                    onclick="closeAllPickers()">
                 <span class="status-badge s-{{ opt.value }}" style="pointer-events:none">

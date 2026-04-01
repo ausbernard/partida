@@ -16,6 +16,11 @@ function switchTab(key, el) {
   el.classList.add('active');
 }
 
+function switchQueueTab(el) {
+  document.querySelectorAll('#queue-member-tabs .member-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
 function activateMemberTab(memberId) {
   const tab = document.querySelector(`.member-tab[hx-get="/members/${memberId}/documents"]`);
   if (tab) {
@@ -109,22 +114,37 @@ function togglePicker(badgeEl) {
   const isOpen = menu.classList.contains('open');
   closeAllPickers();
   if (!isOpen) {
+    // Position fixed relative to badge
+    const rect = badgeEl.getBoundingClientRect();
+    const menuH = 4 * 44; // approx height of 4 items
+    const below = rect.bottom + 4 + menuH;
+    if (below > window.innerHeight) {
+      menu.style.top  = (rect.top - menuH - 4) + 'px';
+    } else {
+      menu.style.top  = (rect.bottom + 4) + 'px';
+    }
+    menu.style.right = (window.innerWidth - rect.right) + 'px';
     menu.classList.add('open');
     _openPicker = menu;
     document.getElementById('overlay').classList.remove('hidden');
   }
 }
 
-function closePicker() {
+function closePicker(reload = false) {
   if (_openPicker) {
     _openPicker.classList.remove('open');
     _openPicker = null;
   }
   document.getElementById('overlay').classList.add('hidden');
 
-  // Only refresh if on All Members tab
-  if (document.querySelector('.member-tab.active')?.textContent.trim() === 'All Members') {
-    htmx.ajax('GET', '/summary', { target: '#doc-panel', swap: 'innerHTML' });
+  if (reload) {
+    const activeTab = document.querySelector('.member-tab.active');
+    if (activeTab) {
+      const url = activeTab.textContent.trim() === 'All Members'
+        ? '/summary'
+        : activeTab.getAttribute('hx-get');
+      if (url) htmx.ajax('GET', url, { target: '#doc-panel', swap: 'innerHTML' });
+    }
   }
 }
 
@@ -153,7 +173,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.body.addEventListener('htmx:afterRequest', function (evt) {
     const path = evt.detail.pathInfo?.requestPath || '';
     if (path.startsWith('/documents/') && path.endsWith('/status')) {
-      closePicker();
+      closePicker(true);
     }
   });
 

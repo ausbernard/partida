@@ -32,6 +32,13 @@
       📋 VFS
     </button>
     <button class="page-tab"
+            onclick="switchPageTab('smart-queue', this)"
+            hx-get="/pages/smart-queue"
+            hx-target="#main-content"
+            hx-swap="innerHTML">
+      📅 Smart Queue
+    </button>
+    <button class="page-tab"
             onclick="switchPageTab('learning', this)"
             hx-get="/pages/learning"
             hx-target="#main-content"
@@ -46,7 +53,6 @@
      hx-get="/pages/tracker"
      hx-trigger="load"
      hx-swap="innerHTML">
-  <div class="loading-pulse">Loading…</div>
 </div>
 
 <!-- Overlay to close open pickers -->

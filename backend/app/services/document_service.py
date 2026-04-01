@@ -18,6 +18,41 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+# ── Title → doc_key mapping (must match LEAD_TIMES / VALIDITY_WINDOWS keys) ─
+_TITLE_TO_DOC_KEY: dict[str, str] = {
+    # ── Space format (onboarding / seed.py) ──────────────────────────────────
+    "Passport":                          "passport",
+    "Two Passport Photos":               "passport_photos",
+    "Official Forms":                    "official_forms",
+    "FBI Background Check":              "fbi_background_check",
+    "FBI Background Check Apostilled":   "fbi_background_check_apostilled",
+    "Portuguese Tax Number (NIF)":       "nif",
+    "Drivers License Color Copy":        "drivers_license",
+    "Flight Tickets":                    "flight_tickets",
+    "Proof of Accommodation":            "proof_of_accommodation",
+    "Proof of Means of Subsistence":     "proof_of_subsistence",
+    "Portuguese Bank Account Extract":   "bank_statement",
+    "Printed Official Checklist":        "printed_checklist",
+    "Tax Return":                        "tax_return",
+    "Personal Statement":                "personal_statement",
+    "Travel Insurance":                  "travel_insurance",
+    # ── Underscore format (seed_phase1.py legacy) ────────────────────────────
+    "Two_Passport_Photos":                        "passport_photos",
+    "Official_Forms":                             "official_forms",
+    "FBI_Background_Check":                       "fbi_background_check",
+    "Copies_FBI_Background_Check_Apostilled":     "fbi_background_check_apostilled",
+    "Portuguese_Tax_Number_NIF":                  "nif",
+    "Drivers_License_Color_Copy":                 "drivers_license",
+    "Flight_Tickets":                             "flight_tickets",
+    "Proof_Accommodation":                        "proof_of_accommodation",
+    "Proof_Means_Subsistence":                    "proof_of_subsistence",
+    "Portuguese_Bank_Account_Extract":            "bank_statement",
+    "Printed_Official_Checklist":                 "printed_checklist",
+    "Tax_Return":                                 "tax_return",
+    "Personal_Statement":                         "personal_statement",
+    "Travel_Insurance":                           "travel_insurance",
+}
+
 # ── Document templates by role ──────────────────────────────────────────────
 _ADULT_PERSONAL_DOCS = [
     "Passport",
@@ -76,12 +111,14 @@ async def seed_household_documents(
         for title in _ADULT_PERSONAL_DOCS:
             personal_docs.append(PersonalDocument(
                 title=title, member_id=member_id,
+                doc_key=_TITLE_TO_DOC_KEY.get(title),
                 status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
             ))
     for member_id in child_member_ids:
         for title in _CHILD_PERSONAL_DOCS:
             personal_docs.append(PersonalDocument(
                 title=title, member_id=member_id,
+                doc_key=_TITLE_TO_DOC_KEY.get(title),
                 status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
             ))
     db.add_all(personal_docs)
@@ -100,6 +137,7 @@ async def seed_household_documents(
         apostille_docs.append(PersonalDocument(
             title="FBI Background Check Apostilled",
             member_id=member_id,
+            doc_key=_TITLE_TO_DOC_KEY.get("FBI Background Check Apostilled"),
             status=DocumentStatus.NOT_STARTED,
             depends_on_ids=[fbi_doc.id],
         ))
@@ -111,6 +149,7 @@ async def seed_household_documents(
             title=title,
             household_id=household_id,
             member_ids=all_member_ids,
+            doc_key=_TITLE_TO_DOC_KEY.get(title),
             status=DocumentStatus.NOT_STARTED,
             depends_on_ids=[],
         )
@@ -236,33 +275,36 @@ async def update_document_status(
     
     await verify_member_in_household(db, member_id, household_id)
     
-    # find the document - personal first, then family
-    personal = await db.execute(
-        select(PersonalDocument).where(
-            PersonalDocument.id == document_id
-        )
+    # Fetch from both tables — IDs can collide across personal/family tables
+    personal_result = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
     )
-    
-    doc = personal.scalar_one_or_none()
-    is_family = False 
-    
-    if not doc:
-        family = await db.execute(
-            select(FamilyDocument).where(
-                FamilyDocument.id == document_id
-            )
-        )
-        
-        doc = family.scalar_one_or_none()
+    personal_doc = personal_result.scalar_one_or_none()
+
+    family_result = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.id == document_id)
+    )
+    family_doc = family_result.scalar_one_or_none()
+
+    # Prefer family doc when it belongs to this household, to avoid stale
+    # personal docs from other households with the same auto-increment ID
+    if family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
         is_family = True
-    
+    elif personal_doc:
+        doc = personal_doc
+        is_family = False
+    else:
+        doc = None
+        is_family = False
+
     if not doc:
         logger.warning(f"Document ID {document_id} not found for update")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Document {document_id} not found"
         )
-    
+
     # verify member access
     if is_family:
         if member_id not in doc.member_ids:
@@ -326,7 +368,7 @@ async def get_summary_stats(
     personal_result = await db.execute(
         select(PersonalDocument).where(
             PersonalDocument.member_id.in_(member_ids)
-        )
+        ).order_by(PersonalDocument.id)
     )
     personal_docs = [d.to_dict() for d in personal_result.scalars().all()]
 
@@ -334,7 +376,7 @@ async def get_summary_stats(
     family_result = await db.execute(
         select(FamilyDocument).where(
             FamilyDocument.household_id == household_id
-        )
+        ).order_by(FamilyDocument.id)
     )
     family_docs = [d.to_dict() for d in family_result.scalars().all()]
 

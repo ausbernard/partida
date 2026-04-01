@@ -1,11 +1,13 @@
-from datetime import date
+from datetime import date, timedelta
 
+from app.constants import LEAD_TIMES
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
 from app.models.household import Household
 from app.models.user import User
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members
+from app.services.queue import Priority, QueueItem, build_member_queue
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,6 +81,7 @@ async def summary(
     # Bridge grouped_personal + family_docs → flat documents list
     class StatusObj:
         def __init__(self, value):
+            self.raw   = value
             self.value = value.replace("not_started", "notstarted").replace("in_progress", "started")
             self.label = value.replace("_", " ").title()
 
@@ -88,16 +91,18 @@ async def summary(
         # group by title — one row per title, statuses keyed by member_id
         raw_statuses = {doc["family_member_id"]: StatusObj(doc["status"]) for doc in docs}
         statuses = {mid: raw_statuses[mid] for mid in ctx["all_members"] if mid in raw_statuses}
+        member_doc_ids = {doc["family_member_id"]: doc["id"] for doc in docs}
         first = docs[0]
         documents.append({
-            "id":         first["id"],
-            "num":        doc_num,
-            "title":      title,
-            "note":       first.get("note") or "",
-            "shared":     False,
-            "depends_on": first.get("depends_on_ids", [None])[0] if first.get("depends_on_ids") else None,
-            "category":   "Personal Documents",
-            "statuses":   statuses,
+            "id":             first["id"],
+            "member_doc_ids": member_doc_ids,
+            "num":            doc_num,
+            "title":          title,
+            "note":           first.get("note") or "",
+            "shared":         False,
+            "depends_on":     first.get("depends_on_ids", [None])[0] if first.get("depends_on_ids") else None,
+            "category":       "Personal Documents",
+            "statuses":       statuses,
         })
         doc_num += 1
 
@@ -169,5 +174,154 @@ async def member_documents(
             "personal_docs": personal,
             "shared_docs": shared,
             "family_member_id": member_id,
+        },
+    )
+
+
+# ── Smart Queue helpers ────────────────────────────────────────────────────
+
+_PRIORITY_ORDER = [Priority.URGENT, Priority.HIGH, Priority.MEDIUM, Priority.LOW]
+
+
+def _reason(item: QueueItem, today: date) -> str:
+    if item.priority == Priority.URGENT:
+        lead = LEAD_TIMES.get(item.doc_key, 0)
+        weeks = round(lead / 7) if lead else None
+        if weeks:
+            return f"⚠ {weeks}–{weeks + 2} wk lead time — start now or miss appointment"
+        return "⚠ Action required — start immediately"
+    if item.priority == Priority.HIGH and item.start_by:
+        days_left = (item.start_by - today).days
+        return f"Start by {item.start_by.strftime('%b %-d')} · {days_left} days"
+    return ""
+
+
+def _to_display(item: QueueItem, member_labels: dict, today: date) -> dict:
+    status_css = item.status.replace("not_started", "notstarted").replace("in_progress", "started")
+    status_label = item.status.replace("_", " ").title()
+    if item.priority == Priority.URGENT:
+        pill_label, pill_style = "Start Now", "queue-pill-urgent"
+    elif item.priority == Priority.HIGH:
+        pill_label, pill_style = "Review", "queue-pill-high"
+    else:
+        pill_label, pill_style = status_label, f"status-badge s-{status_css}"
+    return {
+        "id":          item.document_id,
+        "title":       item.title,
+        "note":        "",
+        "member_id":   item.member_id,
+        "member_name": member_labels.get(item.member_id, "") if item.member_id else "",
+        "priority":    item.priority.value,
+        "is_shared":   item.is_shared,
+        "status":      status_css,
+        "status_label": status_label,
+        "pill_label":  pill_label,
+        "pill_style":  pill_style,
+        "reason":      _reason(item, today),
+    }
+
+
+def _group(display_items: list[dict]) -> list[dict]:
+    urgent  = [i for i in display_items if i["priority"] == "URGENT"]
+    do_now  = [i for i in display_items if i["priority"] == "HIGH"]
+    in_prog = [i for i in display_items if i["priority"] == "LOW"]
+    to_do   = [i for i in display_items if i["priority"] == "MEDIUM"]
+    groups = []
+    if urgent:
+        groups.append({"label": "URGENT",      "total": len(urgent),  "style": "urgent",      "docs": urgent})
+    if do_now:
+        groups.append({"label": "DO NOW",       "total": len(do_now),  "style": "do-now",      "docs": do_now})
+    if in_prog:
+        groups.append({"label": "IN PROGRESS",  "total": len(in_prog), "style": "in-progress", "docs": in_prog})
+    if to_do:
+        groups.append({"label": "TO DO",         "total": len(to_do),   "style": "to-do",       "docs": to_do})
+    return groups
+
+
+async def _get_anchor(db: AsyncSession, household_id: int) -> tuple:
+    """Returns (household, anchor_date)."""
+    result = await db.execute(select(Household).where(Household.id == household_id))
+    hh = result.scalar_one()
+    anchor = hh.consulate_appointment_date or (date.today() + timedelta(days=180))
+    return hh, anchor
+
+
+# ── Smart Queue routes ─────────────────────────────────────────────────────
+
+@router.get("/pages/smart-queue")
+async def smart_queue_page(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    members = await get_all_household_members(db, current_user.household_id)
+    return templates.TemplateResponse(
+        request,
+        "fragments/smart_queue_page.html",
+        {**base_context(request), "members": members},
+    )
+
+
+@router.get("/queue")
+async def queue_all(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ctx = await get_summary_stats(db, current_user.household_id)
+    member_labels = ctx["member_labels"]
+    hh, anchor = await _get_anchor(db, current_user.household_id)
+    today = date.today()
+
+    all_items: list[QueueItem] = []
+    seen_shared: set[int] = set()
+    for mid in ctx["all_members"]:
+        for item in await build_member_queue(db, mid, current_user.household_id, anchor):
+            if item.is_shared:
+                if item.document_id not in seen_shared:
+                    seen_shared.add(item.document_id)
+                    all_items.append(item)
+            else:
+                all_items.append(item)
+
+    all_items.sort(key=lambda x: _PRIORITY_ORDER.index(x.priority))
+    display = [_to_display(i, member_labels, today) for i in all_items]
+
+    return templates.TemplateResponse(
+        request,
+        "fragments/smart_queue.html",
+        {
+            **base_context(request),
+            "groups":          _group(display),
+            "has_appointment": hh.consulate_appointment_date is not None,
+            "today":           today,
+        },
+    )
+
+
+@router.get("/queue/{member_id}")
+async def queue_member(
+    member_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ctx = await get_summary_stats(db, current_user.household_id)
+    member_labels = ctx["member_labels"]
+    hh, anchor = await _get_anchor(db, current_user.household_id)
+    today = date.today()
+
+    items = await build_member_queue(db, member_id, current_user.household_id, anchor)
+    items.sort(key=lambda x: _PRIORITY_ORDER.index(x.priority))
+    display = [_to_display(i, member_labels, today) for i in items]
+
+    return templates.TemplateResponse(
+        request,
+        "fragments/smart_queue.html",
+        {
+            **base_context(request),
+            "groups":          _group(display),
+            "has_appointment": hh.consulate_appointment_date is not None,
+            "today":           today,
         },
     )
