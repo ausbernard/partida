@@ -169,15 +169,8 @@ async def summary(
         })
         doc_num += 1
 
-    # Sort documents within each category by most-active status
-    _STATUS_SORT = {"in_progress": 0, "not_started": 1, "blocked": 2, "finished": 3}
-
-    def _doc_sort_key(doc):
-        statuses = [s.raw for s in doc["statuses"].values()]
-        return min((_STATUS_SORT.get(s, 2) for s in statuses), default=2)
-
-    personal_list = sorted([d for d in documents if not d["shared"]], key=_doc_sort_key)
-    shared_list   = sorted([d for d in documents if d["shared"]],     key=_doc_sort_key)
+    personal_list = [d for d in documents if not d["shared"]]
+    shared_list   = [d for d in documents if d["shared"]]
     documents = personal_list + shared_list
     for i, doc in enumerate(documents, 1):
         doc["num"] = i
@@ -240,9 +233,8 @@ async def member_documents(
         cat = "Shared" if "member_ids" in doc else _DOC_KEY_TO_CATEGORY.get(doc_key, "Personal")
         grouped[cat].append(doc)
 
-    _MEMBER_STATUS_SORT = {"in_progress": 0, "not_started": 1, "blocked": 2, "finished": 3}
     groups = [
-        {"category": cat, "docs": sorted(grouped[cat], key=lambda d: _MEMBER_STATUS_SORT.get(d["status"], 2))}
+        {"category": cat, "docs": grouped[cat]}
         for cat in _CATEGORY_ORDER
         if cat in grouped
     ]
