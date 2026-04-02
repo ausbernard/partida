@@ -52,7 +52,7 @@ app.include_router(members.router)
 app.include_router(documents.router)
 app.include_router(households.router)
 app.include_router(pages.router)
-app.include_router(settings_router.router)
+app.include_router(settings_router)
 
 # ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")
