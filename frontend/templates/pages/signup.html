@@ -487,12 +487,14 @@
       }
 
       setLoading(true);
+      _handlingExchange = true;
 
       try {
         const result = await auth.createUserWithEmailAndPassword(email, password);
         await exchangeToken(await result.user.getIdToken());
       } catch (err) {
         showError(friendlyError(err.code));
+        _handlingExchange = false;
         setLoading(false);
       }
     }
@@ -525,7 +527,7 @@
       if (_handlingExchange) return;
       if (_authChecked) return;
       _authChecked = true;
-      if (user) window.location.href = '/dashboard';
+      if (user) window.location.href = '/onboarding';
     });
 
     // ── UI helpers ────────────────────────────────────────────────────────
