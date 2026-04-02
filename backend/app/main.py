@@ -3,19 +3,18 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
+import sqlalchemy as sa
 from app.core.config import settings
 from app.core.firebase import init_firebase
-from app.database import init_db
+from app.database import get_db, init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
 from app.routers import auth, documents, households, members, onboarding, pages
 from app.routers.settings import router as settings_router
-import sqlalchemy as sa
-from app.database import get_db
 from fastapi import Depends, FastAPI, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
