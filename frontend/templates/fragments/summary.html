@@ -176,8 +176,7 @@
               <div class="status-menu-item"
                    hx-patch="/documents/{{ this_doc_id }}/status"
                    hx-vals='{"status": "{{ opt.raw }}", "family_member_id": "{{ member_id }}"}'
-                   hx-target="#picker-{{ this_doc_id }}-{{ member_id }}"
-                   hx-swap="outerHTML"
+                   hx-swap="none"
                    onclick="closeAllPickers()">
                 <span class="status-badge s-{{ opt.value }}" style="pointer-events:none">
                   <span class="status-dot"></span>{{ opt.label }}
