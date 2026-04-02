@@ -344,7 +344,34 @@ document.addEventListener('DOMContentLoaded', function () {
   document.body.addEventListener('htmx:afterRequest', function (evt) {
     const path = evt.detail.pathInfo?.requestPath || '';
     if (path.startsWith('/documents/') && path.endsWith('/status')) {
-      closePicker(true);
+      const params = evt.detail.requestConfig?.parameters || {};
+      const status = params.status || '';
+      const memberId = params.family_member_id;
+      const docId = path.split('/')[2];
+
+      const picker = document.getElementById(`picker-${docId}-${memberId}`);
+      if (picker) {
+        // Summary view — update dot colors in-place, no panel reload
+        const statusCss = status.replace('not_started', 'notstarted').replace('in_progress', 'started');
+        const tag = picker.querySelector('.doc-member-tag');
+        if (tag) tag.className = tag.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
+
+        // Recalculate the row's left dot from all member tags in the row
+        const row = picker.closest('.doc-row-v2');
+        if (row) {
+          const dot = row.querySelector('.doc-left-dot');
+          const statuses = Array.from(row.querySelectorAll('.doc-member-tag'))
+            .map(t => { const m = t.className.match(/\bs-(\w+)\b/); return m ? m[1] : 'notstarted'; });
+          let dotCls = 's-notstarted';
+          if (statuses.every(c => c === 'finished'))      dotCls = 's-finished';
+          else if (statuses.includes('blocked'))           dotCls = 's-blocked';
+          else if (statuses.includes('started'))           dotCls = 's-started';
+          if (dot) dot.className = dot.className.replace(/\bs-\w+\b/, dotCls);
+        }
+        return; // no panel reload needed
+      }
+
+      closePicker(true); // member docs view — reload to update stats/title strikethrough
     }
   });
 
