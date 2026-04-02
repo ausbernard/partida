@@ -8,15 +8,8 @@ from app.core.firebase import init_firebase
 from app.database import init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
-from app.routers import (
-    auth,
-    documents,
-    households,
-    members,
-    onboarding,
-    pages,
-    settings as settings_router,
-)
+from app.routers import auth, documents, households, members, onboarding, pages
+from app.routers.settings import router as settings_router
 import sqlalchemy as sa
 from app.database import get_db
 from fastapi import Depends, FastAPI, Request
