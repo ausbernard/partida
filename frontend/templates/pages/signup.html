@@ -487,11 +487,12 @@
       }
 
       setLoading(true);
-      _handlingExchange = true;
+      _handlingExchange = true; // block onAuthStateChanged during account creation
 
       try {
-        const result = await auth.createUserWithEmailAndPassword(email, password);
-        await exchangeToken(await result.user.getIdToken());
+        await auth.createUserWithEmailAndPassword(email, password);
+        await auth.signOut(); // clear Firebase state — session established at login
+        window.location.href = '/?registered=true';
       } catch (err) {
         showError(friendlyError(err.code));
         _handlingExchange = false;
