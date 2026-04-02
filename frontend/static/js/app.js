@@ -351,6 +351,10 @@ document.addEventListener('DOMContentLoaded', function () {
   // ── HTMX error handling ────────────────────────────────────────────────
   document.body.addEventListener('htmx:responseError', function (evt) {
     const xhr = evt.detail.xhr;
+    if (xhr.status === 401) {
+      window.location.href = '/';
+      return;
+    }
     if (xhr.status === 409) {
       let msg = 'Complete all dependencies first';
       try {
