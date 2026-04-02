@@ -15,8 +15,12 @@ from app.routers import (
     members,
     onboarding,
     pages,
+    settings as settings_router,
 )
+import sqlalchemy as sa
+from app.database import get_db
 from fastapi import Depends, FastAPI, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -55,7 +59,7 @@ app.include_router(members.router)
 app.include_router(documents.router)
 app.include_router(households.router)
 app.include_router(pages.router)
-app.include_router(settings.router)
+app.include_router(settings_router.router)
 
 # ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")
@@ -124,8 +128,21 @@ async def dashboard(
 
 # ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/health")
-async def health():
-    return {"status": "ok"}
+async def health(db: AsyncSession = Depends(get_db)):
+    from datetime import datetime, timezone
+    db_ok = True
+    try:
+        await db.execute(sa.text("SELECT 1"))
+    except Exception:
+        db_ok = False
+
+    status = "ok" if db_ok else "degraded"
+    return {
+        "status": status,
+        "db": "ok" if db_ok else "error",
+        "environment": settings.environment,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 # ── Dev only ──────────────────────────────────────────────────────────────────
 @app.get("/protected-test")
