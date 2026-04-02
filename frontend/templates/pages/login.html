@@ -485,6 +485,12 @@
       document.getElementById('error-msg').textContent = '';
     }
 
+    // ── Show success banner if redirected from signup ───────────────────────
+    if (new URLSearchParams(window.location.search).get('registered') === 'true') {
+      document.getElementById('error-msg').textContent = 'Account created — sign in to get started.';
+      document.getElementById('error-msg').style.color = 'var(--green)';
+    }
+
     function friendlyError(code) {
       const map = {
         'auth/user-not-found':          'No account found with that email.',

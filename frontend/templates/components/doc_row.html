@@ -8,20 +8,24 @@
 {% set depends = doc.get("depends_on", []) %}
 {% set finished = status == "finished" %}
 {% set title_cls = "doc-title finished-title" if finished else "doc-title" %}
-<div class="doc-row" id="row-{{ doc_id }}-{{ family_member_id }}">
+<div class="doc-row" id="row-{{ doc_id }}-{{ family_member_id }}"
+     hx-get="/documents/{{ doc_id }}/detail?member_id={{ family_member_id }}"
+     hx-target="#doc-panel"
+     hx-swap="innerHTML"
+     style="cursor:pointer">
   <div class="doc-num">{{ row_num if row_num is not none else doc_id }}</div>
   <div>
     <div class="{{ title_cls }}">{{ title }}</div>
     {% if depends %}
     <div class="doc-dep">
       <span style="color:var(--status-blocked-dot)">⊘</span>
-      Depends on: {% for d in depends %}#{{ d }}{% if not loop.last %}, {% endif %}{% endfor %}
+      Depends on: {% for d in depends %}{{ d }}{% if not loop.last %}, {% endif %}{% endfor %}
     </div>
     {% endif %}
     {% if is_shared %}
     <div class="mt-1"><span class="shared-badge">Shared · All family members</span></div>
     {% endif %}
   </div>
-  <div class="status-col">{{ status_badge(doc_id, family_member_id, status) }}</div>
+  <div class="status-col" onclick="event.stopPropagation()">{{ status_badge(doc_id, family_member_id, status) }}</div>
 </div>
 {% endmacro %}

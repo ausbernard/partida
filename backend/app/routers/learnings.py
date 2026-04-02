@@ -1,3 +1,5 @@
+import logging
+
 from app.dependencies import base_context, templates
 from app.schemas.learning import ProgressUpdate
 from app.services import learning_service
@@ -5,6 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 @router.get("/pages/learning", response_class=HTMLResponse, redirect_slashes=False)
 async def learning_page(request: Request):
@@ -65,9 +68,7 @@ async def update_verb_progress_api(progress: ProgressUpdate):
         return {"success": True, "verb": updated_verb}
         
     except Exception as e:
-        print(f"❌ ERROR: {type(e).__name__}: {str(e)}")
-        import traceback
-        traceback.print_exc()
+        logging.getLogger(__name__).error(f"{type(e).__name__}: {e}", exc_info=True)
         return JSONResponse(
             status_code=500,
             content={"error": str(e)}

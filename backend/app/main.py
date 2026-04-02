@@ -1,19 +1,22 @@
 # from app.routers import learnings
+import logging
 import os
 from contextlib import asynccontextmanager
 
+import sqlalchemy as sa
 from app.core.config import settings
 from app.core.firebase import init_firebase
-
-# from app.routers import documents
-# from app.routers.documents import STATUS_META, ALL_STATUSES
-from app.database import init_db
+from app.database import get_db, init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
 from app.routers import auth, documents, households, members, onboarding, pages
+from app.routers.settings import router as settings_router
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
 
 APP_DIR      = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR  = os.path.dirname(APP_DIR)
@@ -22,15 +25,15 @@ FRONTEND_DIR = os.path.join(REPO_ROOT, "frontend")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("🚀 Starting up...")
-    print("📁...checking database...")
+    logger.info("Starting up...")
+    logger.info("Checking database...")
     await init_db()
-    print("✅ Database ready!")
-    print("🔥... checking firebase...")
+    logger.info("Database ready")
+    logger.info("Checking Firebase...")
     init_firebase()
-    print("✅ Firebase ready!")
+    logger.info("Firebase ready")
     yield
-    print("👋 Shutting down...")
+    logger.info("Shutting down...")
 
 app = FastAPI(title="Partida", lifespan=lifespan, redirect_slashes=False)
 
@@ -48,6 +51,7 @@ app.include_router(members.router)
 app.include_router(documents.router)
 app.include_router(households.router)
 app.include_router(pages.router)
+app.include_router(settings_router)
 
 # ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")
@@ -111,13 +115,32 @@ async def dashboard(
         {
             "request": request,
             "user": current_user,
+            "firebase_api_key":             settings.firebase_api_key,
+            "firebase_auth_domain":         settings.firebase_auth_domain,
+            "firebase_project_id":          settings.firebase_project_id,
+            "firebase_storage_bucket":      settings.firebase_storage_bucket,
+            "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+            "firebase_app_id":              settings.firebase_app_id,
         },
     )
 
 # ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/health")
-async def health():
-    return {"status": "ok"}
+async def health(db: AsyncSession = Depends(get_db)):
+    from datetime import datetime, timezone
+    db_ok = True
+    try:
+        await db.execute(sa.text("SELECT 1"))
+    except Exception:
+        db_ok = False
+
+    status = "ok" if db_ok else "degraded"
+    return {
+        "status": status,
+        "db": "ok" if db_ok else "error",
+        "environment": settings.environment,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 # ── Dev only ──────────────────────────────────────────────────────────────────
 @app.get("/protected-test")

@@ -1,0 +1,83 @@
+{#
+  fragments/smart_queue.html
+  ───────────────────────────
+  Loaded into #queue-panel via hx-get="/queue" or "/queue/{member_id}"
+
+  Context expected:
+    groups           — list of {label, total, style, docs}
+    has_appointment  — bool
+    today            — date
+#}
+
+{% if not has_appointment %}
+<div class="queue-no-appt fade-in">
+  <div class="queue-no-appt-icon">📅</div>
+  <div class="queue-no-appt-title">Set your appointment date first</div>
+  <div class="queue-no-appt-sub">
+    Partida needs your consulate date to calculate lead times and surface urgent items.
+  </div>
+</div>
+
+{% elif not groups %}
+<div class="queue-empty fade-in">
+  <div class="queue-empty-icon">✓</div>
+  <div class="queue-empty-title">All caught up</div>
+  <div class="queue-empty-sub">No outstanding documents right now.</div>
+</div>
+
+{% else %}
+  {% for group in groups %}
+
+    {# ── Priority group header ── #}
+    <div class="queue-group-label queue-group-{{ group.style }}">
+      {{ group.label }}
+      <span class="queue-group-count">{{ group.total }}</span>
+    </div>
+
+    {# ── Items card ── #}
+    <div class="card overflow-hidden" style="margin-bottom:20px">
+      {% for item in group.docs %}
+      <div class="queue-row">
+
+        {# Status dot #}
+        <div class="doc-left-dot
+          {%- if group.style == 'urgent' %} s-blocked
+          {%- elif group.style == 'in-progress' %} s-started
+          {%- else %} s-notstarted
+          {%- endif %}"></div>
+
+        {# Title + reason #}
+        <div class="queue-row-content">
+          <div class="queue-row-title">
+            {{ item.title }}
+            {% if not item.is_shared and item.member_name %}
+              <span class="queue-member-chip">{{ item.member_name }}</span>
+            {% endif %}
+          </div>
+          {% if item.reason %}
+            <div class="queue-row-reason {% if group.style == 'urgent' %}queue-reason-warn{% endif %}">
+              {{ item.reason }}
+            </div>
+          {% elif item.note %}
+            <div class="queue-row-reason">{{ item.note }}</div>
+          {% endif %}
+        </div>
+
+        {# Action pill #}
+        {% if item.pill_style in ("queue-pill-urgent", "queue-pill-high") %}
+          <div class="{{ item.pill_style }}">{{ item.pill_label }}</div>
+        {% else %}
+          <div class="{{ item.pill_style }}">
+            <span class="status-dot"></span>{{ item.pill_label }}
+          </div>
+        {% endif %}
+
+        {# Chevron #}
+        <div class="doc-chevron">›</div>
+
+      </div>
+      {% endfor %}
+    </div>
+
+  {% endfor %}
+{% endif %}

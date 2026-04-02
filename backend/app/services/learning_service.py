@@ -1,20 +1,21 @@
+import logging
 import random
 from datetime import datetime, timezone
 
 from app import models
 from app.database import get_db
 
+logger = logging.getLogger(__name__)
+
 
 def update_verb_status(verb_id: int, correct: bool):
     """Update a verb's learning status"""
     db = next(get_db())  # Get database session
     try:
-        print(f"🔍 Looking for verb with rank: {verb_id}")
-        
         verb = db.query(models.LearningVerbs).filter(models.LearningVerbs.rank == verb_id).first()
-        
+
         if not verb:
-            print(f"❌ Verb {verb_id} not found")
+            logger.warning(f"Verb {verb_id} not found")
             return {"status_code": 404, "error": f"Verb with rank {verb_id} not found"}
         
         # print(f"✅ Found verb: {verb.verb}, current status: {verb.status}")
@@ -40,7 +41,7 @@ def update_verb_status(verb_id: int, correct: bool):
         }
         
     except Exception as e:
-        print(f"❌ Error: {e}")
+        logger.error(f"Error updating verb {verb_id}: {e}")
         db.rollback()
         return {"status_code": 500, "error": str(e)}
         

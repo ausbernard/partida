@@ -1,0 +1,112 @@
+{#
+  fragments/settings.html
+  ───────────────────────
+  Fragment — loaded into #main-content.
+  Context: household, members, is_admin
+#}
+
+<div class="settings-wrap">
+
+  {# ── Household section ── #}
+  <div class="settings-section-header">
+    <span class="settings-section-title">Household</span>
+    {% if is_admin %}
+    <button class="settings-edit-btn" onclick="settingsToggle('household-view', 'household-form')">Edit</button>
+    {% endif %}
+  </div>
+
+  {# View mode #}
+  <div class="card settings-card" id="household-view">
+    <div class="settings-row">
+      <span class="settings-label">Visa</span>
+      <span class="settings-value">{{ household.visa_type | upper }}</span>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">Situation</span>
+      <span class="settings-value">{{ household.moving_situation.replace('_', ' ').title() }}</span>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">Target move</span>
+      <span class="settings-value">{{ household.target_move_date.strftime('%b %-d, %Y') if household.target_move_date else '—' }}</span>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">Appointment</span>
+      <span class="settings-value">{{ household.consulate_appointment_date.strftime('%b %-d, %Y') if household.consulate_appointment_date else '—' }}</span>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">Location</span>
+      <span class="settings-value">{{ household.consulate_location or '—' }}</span>
+    </div>
+  </div>
+
+  {# Edit form (admin only) #}
+  {% if is_admin %}
+  <form class="card settings-card" id="household-form" style="display:none"
+        hx-patch="/household/settings"
+        hx-target="#main-content"
+        hx-swap="innerHTML">
+    <div class="settings-field">
+      <label class="detail-section-label">TARGET MOVE DATE</label>
+      <input class="detail-input" type="date" name="target_move_date"
+             value="{{ household.target_move_date.isoformat() if household.target_move_date else '' }}">
+    </div>
+    <div class="settings-field">
+      <label class="detail-section-label">APPOINTMENT DATE</label>
+      <input class="detail-input" type="date" name="consulate_appointment_date"
+             value="{{ household.consulate_appointment_date.isoformat() if household.consulate_appointment_date else '' }}">
+    </div>
+    <div class="settings-field">
+      <label class="detail-section-label">CONSULATE LOCATION</label>
+      <input class="detail-input" type="text" name="consulate_location"
+             placeholder="e.g. Lisbon"
+             value="{{ household.consulate_location or '' }}">
+    </div>
+    <div class="settings-form-actions">
+      <button type="submit" class="settings-save-btn">Save changes</button>
+      <button type="button" class="settings-cancel-btn"
+              onclick="settingsToggle('household-form', 'household-view')">Cancel</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {# ── Members section ── #}
+  <div class="settings-section-header" style="margin-top:28px">
+    <span class="settings-section-title">Members</span>
+  </div>
+  <div class="card overflow-hidden">
+    {% for m in members %}
+    <div class="settings-member-row" id="settings-member-{{ m.id }}">
+
+      {# View state #}
+      <div class="settings-member-info" id="settings-member-view-{{ m.id }}">
+        <div class="settings-member-name">{{ m.name }}</div>
+        <div class="settings-member-meta">{{ m.role.value | title }} · {{ m.permission.value | title }}</div>
+      </div>
+
+      {# Inline edit (admin only) #}
+      {% if is_admin %}
+      <div class="settings-member-edit" id="settings-member-edit-{{ m.id }}" style="display:none">
+        <input class="detail-input settings-name-input" type="text"
+               id="settings-name-input-{{ m.id }}"
+               value="{{ m.name }}"
+               maxlength="40">
+        <div class="settings-member-edit-actions">
+          <button class="settings-save-btn settings-save-btn--sm"
+                  onclick="saveMemberName({{ m.id }})">Save</button>
+          <button class="settings-cancel-btn settings-cancel-btn--sm"
+                  onclick="settingsToggle('settings-member-edit-{{ m.id }}', 'settings-member-view-{{ m.id }}'); settingsShowBtn('settings-member-btn-{{ m.id }}')">Cancel</button>
+        </div>
+      </div>
+
+      <button class="settings-edit-btn settings-edit-btn--sm"
+              id="settings-member-btn-{{ m.id }}"
+              onclick="settingsToggle('settings-member-view-{{ m.id }}', 'settings-member-edit-{{ m.id }}'); settingsHideBtn(this)">
+        Edit
+      </button>
+      {% endif %}
+
+    </div>
+    {% endfor %}
+  </div>
+
+</div>

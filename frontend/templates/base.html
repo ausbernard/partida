@@ -32,11 +32,18 @@
       📋 VFS
     </button>
     <button class="page-tab"
-            onclick="switchPageTab('learning', this)"
-            hx-get="/pages/learning"
+            onclick="switchPageTab('smart-queue', this)"
+            hx-get="/pages/smart-queue"
             hx-target="#main-content"
             hx-swap="innerHTML">
-      🇵🇹 Learn
+      📅 Smart Queue
+    </button>
+    <button class="page-tab"
+            onclick="switchPageTab('settings', this)"
+            hx-get="/pages/settings"
+            hx-target="#main-content"
+            hx-swap="innerHTML">
+      ⚙ Settings
     </button>
   </div>
 </div>
@@ -46,12 +53,26 @@
      hx-get="/pages/tracker"
      hx-trigger="load"
      hx-swap="innerHTML">
-  <div class="loading-pulse">Loading…</div>
 </div>
 
 <!-- Overlay to close open pickers -->
 <div id="overlay" class="fixed inset-0 z-40 hidden" onclick="closeAllPickers()"></div>
 
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script>
+  firebase.initializeApp({
+    apiKey:            "{{ firebase_api_key }}",
+    authDomain:        "{{ firebase_auth_domain }}",
+    projectId:         "{{ firebase_project_id }}",
+    storageBucket:     "{{ firebase_storage_bucket }}",
+    messagingSenderId: "{{ firebase_messaging_sender_id }}",
+    appId:             "{{ firebase_app_id }}"
+  });
+</script>
 <script src="/static/js/app.js"></script>
 </body>
 </html>

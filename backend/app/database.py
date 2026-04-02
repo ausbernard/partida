@@ -1,8 +1,11 @@
+import logging
 import os
 
 from app.models import Base
 from dotenv import load_dotenv
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+logger = logging.getLogger(__name__)
 
 load_dotenv(override=False)
 
@@ -19,13 +22,13 @@ async def init_db():
     """Create all tables"""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    print("✅ Database tables created successfully!")
+    logger.info("Database tables ready")
 
 async def drop_db():
     """Drop all tables (⚠️ use with caution)"""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
-    print("⚠️  Database tables dropped!")
+    logger.warning("Database tables dropped")
 
 async def get_db():
     """Get database session"""

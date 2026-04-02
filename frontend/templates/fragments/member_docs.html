@@ -1,14 +1,73 @@
-{% from "components/doc_row.html" import doc_row %}
-<div class="card">
-  <div class="section-label">Personal Documents</div>
-  {% for doc in personal_docs %}
-    {{ doc_row(doc, family_member_id, loop.index) }}
-  {% endfor %}
+{# ── Member header ── #}
+<div class="mdoc-header">
+  <div class="mdoc-name serif">{{ member_name }}</div>
+  <div class="mdoc-pct-row">
+    <span class="mdoc-pct">{{ member_pct }}%</span>
+    <div class="progress-track mdoc-track">
+      <div class="progress-fill" style="width:{{ member_pct }}%"></div>
+    </div>
+  </div>
+  <div class="mdoc-stats">{{ member_done }}/{{ member_total }} done · {{ member_in_progress }} in progress</div>
+</div>
+<div class="mdoc-divider"></div>
 
-</div>
-<div class="card" style="margin-top:16px">
-  <div class="section-label">Shared · Family Documents</div>
-  {% for doc in shared_docs %}
-  {{ doc_row(doc, family_member_id, personal_docs|length + loop.index) }}
-  {% endfor %}
-</div>
+{# ── Document groups ── #}
+{% for group in groups %}
+  <div class="doc-section-label">{{ group.category }}</div>
+  <div class="card overflow-hidden" style="margin-bottom:4px">
+    {% for doc in group.docs %}
+      {# Compute status CSS class and label #}
+      {% set s = doc.status %}
+      {% if s == "finished" %}
+        {% set scls = "s-finished" %}{% set slabel = "Finished" %}
+      {% elif s == "in_progress" %}
+        {% set scls = "s-started" %}{% set slabel = "In Progress" %}
+      {% elif s == "blocked" %}
+        {% set scls = "s-blocked" %}{% set slabel = "Blocked" %}
+      {% else %}
+        {% set scls = "s-notstarted" %}{% set slabel = "Not Started" %}
+      {% endif %}
+
+      <div class="mdoc-row"
+           hx-get="/documents/{{ doc.id }}/detail?member_id={{ family_member_id }}"
+           hx-target="#doc-panel"
+           hx-swap="innerHTML"
+           style="cursor:pointer">
+        <div class="mdoc-dot {{ scls }}"></div>
+
+        <div class="mdoc-content">
+          <div class="mdoc-title {% if s == 'finished' %}finished-title{% endif %}">
+            {{ doc.title }}
+          </div>
+          {% if doc.subtitle %}
+            <div class="mdoc-sub">{{ doc.subtitle }}</div>
+          {% endif %}
+          {% if doc.get("depends_on") %}
+            <div class="doc-dep"><span>↳</span> Depends on {{ doc.depends_on[0] }}</div>
+          {% endif %}
+        </div>
+
+        <div class="status-picker" id="badge-{{ doc.id }}-{{ family_member_id }}"
+             onclick="event.stopPropagation()">
+          <span class="mdoc-pill {{ scls }}" onclick="togglePicker(this)">{{ slabel }}</span>
+          <div class="status-menu">
+            {% for s_key, s_label, s_cls in ALL_STATUSES %}
+            <div class="status-menu-item"
+                 hx-patch="/documents/{{ doc.id }}/status"
+                 hx-vals='{"status":"{{ s_key }}", "family_member_id":"{{ family_member_id }}"}'
+                 hx-headers='{"Content-Type": "application/json"}'
+                 hx-swap="none"
+                 onclick="closeAllPickers()">
+              <span class="status-badge {{ s_cls }}" style="pointer-events:none;font-size:.62rem;padding:2px 7px">
+                <span class="status-dot"></span>{{ s_label }}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mdoc-chevron">›</div>
+      </div>
+    {% endfor %}
+  </div>
+{% endfor %}

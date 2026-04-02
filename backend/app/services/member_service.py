@@ -39,7 +39,7 @@ async def get_all_household_members(
         select(Member).where(
             Member.household_id == household_id,
             Member.status != MemberStatus.REMOVED
-        )
+        ).order_by(Member.role, Member.permission, Member.created_at)
     )
     
     members = result.scalars().all()

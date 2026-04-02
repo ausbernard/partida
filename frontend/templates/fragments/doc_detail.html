@@ -1,0 +1,245 @@
+{#
+  fragments/doc_detail.html
+  ─────────────────────────
+  Context:
+    doc           — dict (id, title, status, doc_key, document_type, metadata_json)
+                    personal: family_member_id
+                    family:   member_ids, household_id
+    timing        — TimingResult | None  (start_by, expires_by, days_remaining, is_valid)
+    members       — list[Member]  (id, name)
+    metadata      — dict  (same as doc.metadata_json, guaranteed not None)
+    document_type — str | None  ("BINARY", "DATE_SENSITIVE", "FIXED_VALIDITY", "PROCESS", "SHARED")
+    request       — Starlette Request
+#}
+
+{# ── Derived values ── #}
+{% set is_family = 'member_ids' in doc %}
+{% if is_family %}
+  {% set active_member_id = request.query_params.get('member_id', '0') | int %}
+{% else %}
+  {% set active_member_id = doc.family_member_id %}
+{% endif %}
+
+{% set ns = namespace(active_name='') %}
+{% for m in members %}
+  {% if m.id == active_member_id %}{% set ns.active_name = m.name %}{% endif %}
+{% endfor %}
+
+{% set _cat_map = {
+  'passport':                        'Identity',
+  'passport_photos':                 'Identity',
+  'drivers_license':                 'Identity',
+  'fbi_background_check':            'Legal',
+  'fbi_background_check_apostilled': 'Legal',
+  'official_forms':                  'Legal',
+  'nif':                             'Tax & Registration',
+  'bank_statement':                  'Financial',
+  'proof_of_subsistence':            'Financial',
+  'tax_return':                      'Financial',
+  'proof_of_accommodation':          'Supporting',
+  'flight_tickets':                  'Supporting',
+  'printed_checklist':               'Supporting',
+  'personal_statement':              'Supporting',
+  'travel_insurance':                'Supporting',
+} %}
+{% set category = _cat_map.get(doc.doc_key, '') %}
+
+{% set _hints = {
+  'passport':                        'Must be valid for at least 6 months beyond your intended stay. For D7, aim for 18+ months remaining at entry.',
+  'fbi_background_check':            'Allow 8–12 weeks. Start as early as possible — this is the longest lead-time document.',
+  'fbi_background_check_apostilled': 'Must be apostilled after obtaining the FBI check. Factor in additional processing time.',
+  'official_forms':                  'Official SEF application forms — download from the Portuguese immigration authority portal.',
+  'nif':                             'Portuguese tax identification number. Required for banking and residency registration.',
+  'bank_statement':                  'Must show the last 3 months of activity with sufficient passive income or savings.',
+  'proof_of_subsistence':            '3 months of bank statements or an official pension/income letter demonstrating ongoing income.',
+  'proof_of_accommodation':          'Lease agreement, property deed, or confirmed hotel/Airbnb booking for your arrival.',
+  'drivers_license':                 'A color photocopy is required — black and white copies are not accepted.',
+  'personal_statement':              'A letter in English or Portuguese explaining your reason for applying for the D7 visa.',
+  'travel_insurance':                'Must cover medical expenses and repatriation for your full intended stay duration.',
+} %}
+{% set hint = _hints.get(doc.doc_key, '') %}
+
+{% set type_display = document_type.replace('_', ' ') | upper if document_type else '' %}
+
+{# Status grid order matches screenshot (Finished → In Progress → Not Started → Blocked) #}
+{% set detail_statuses = [
+  ('finished',    'Finished',    's-finished'),
+  ('in_progress', 'In Progress', 's-started'),
+  ('not_started', 'Not Started', 's-notstarted'),
+  ('blocked',     'Blocked',     's-blocked'),
+] %}
+
+{# ── Wrapper ── #}
+<div class="detail-wrap">
+
+  {# ── Header ── #}
+  <div class="detail-header">
+    <button class="detail-back"
+            hx-get="/members/{{ active_member_id }}/documents"
+            hx-target="#doc-panel"
+            hx-swap="innerHTML">‹</button>
+    <div class="detail-header-info">
+      <div class="detail-header-title">{{ doc.title }}</div>
+      <div class="detail-header-sub">{{ ns.active_name }}{% if category %} · {{ category }}{% endif %}</div>
+    </div>
+  </div>
+  <div class="detail-divider"></div>
+
+  {# ── Main content ── #}
+  <div class="detail-main">
+
+    {# Type badge #}
+    {% if type_display or category %}
+    <div class="detail-type-badge">{{ type_display }}{% if category %} · {{ category | upper }}{% endif %}</div>
+    {% endif %}
+
+    {# Serif title #}
+    <h2 class="detail-heading serif">{{ doc.title }}</h2>
+
+    {# Hint card #}
+    {% if hint %}
+    <div class="detail-hint">{{ hint }}</div>
+    {% endif %}
+
+    {# ── Member switcher (family docs only) ── #}
+    {% if is_family and doc.member_ids | length > 1 %}
+    <div class="detail-member-switcher">
+      {% for m in members %}
+        {% if m.id in doc.member_ids %}
+        <a class="detail-member-chip {% if m.id == active_member_id %}active{% endif %}"
+           hx-get="/documents/{{ doc.id }}/detail?member_id={{ m.id }}"
+           hx-target="#doc-panel"
+           hx-swap="innerHTML">
+          {{ m.name }}
+        </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# ── Status ── #}
+    <div class="detail-section-label" style="margin-top:24px">STATUS</div>
+    <input type="hidden" id="selected-status-{{ doc.id }}" value="{{ doc.status }}">
+    <div class="detail-status-grid">
+      {% for s_key, s_label, s_cls in detail_statuses %}
+      <button class="detail-status-btn {{ s_cls }}{% if s_key == doc.status %} selected{% endif %}"
+              onclick="selectDetailStatus(this, '{{ doc.id }}', '{{ s_key }}')">
+        <span class="status-dot"></span>{{ s_label }}
+      </button>
+      {% endfor %}
+    </div>
+
+    {# ── Metadata fields ── #}
+    {% if document_type %}
+    <div class="detail-fields"
+         id="detail-fields-{{ doc.id }}"
+         data-doc-type="{{ document_type }}"
+         data-doc-id="{{ doc.id }}">
+
+      {% if document_type == 'FIXED_VALIDITY' %}
+        <div class="detail-field-row">
+          <div class="detail-field">
+            <label class="detail-section-label">DOC NUMBER</label>
+            <input class="detail-input" type="text" data-meta="doc_number"
+                   placeholder="e.g. A12345678"
+                   value="{{ metadata.get('doc_number') or '' }}">
+          </div>
+          <div class="detail-field">
+            <label class="detail-section-label">EXPIRY DATE</label>
+            <input class="detail-input" type="date" data-meta="expiry_date"
+                   id="expiry-input-{{ doc.id }}"
+                   value="{{ metadata.get('expiry_date') or '' }}"
+                   oninput="updateExpiryBadge(this, '{{ doc.id }}')">
+            <div class="detail-validity-badge" id="expiry-badge-{{ doc.id }}"></div>
+          </div>
+        </div>
+
+      {% elif document_type == 'DATE_SENSITIVE' %}
+        <div class="detail-field">
+          <label class="detail-section-label">DATE OBTAINED</label>
+          <input class="detail-input" type="date" data-meta="obtained_date"
+                 value="{{ metadata.get('obtained_date') or '' }}">
+        </div>
+        <div class="detail-field">
+          <label class="detail-section-label">INSTITUTION</label>
+          <input class="detail-input" type="text" data-meta="institution"
+                 placeholder="e.g. Bank of America"
+                 value="{{ metadata.get('institution') or '' }}">
+        </div>
+
+      {% elif document_type == 'BINARY' or document_type == 'SHARED' %}
+        <div class="detail-field">
+          <label class="detail-section-label">COMPLETED DATE</label>
+          <input class="detail-input" type="date" data-meta="completed_date"
+                 value="{{ metadata.get('completed_date') or '' }}">
+        </div>
+
+      {% elif document_type == 'PROCESS' %}
+        {% set steps = metadata.get('steps') or [] %}
+        <div class="detail-section-label">STEPS</div>
+        <div class="detail-steps-list" id="process-steps-{{ doc.id }}">
+          {% for step in steps %}
+          <div class="detail-step-row" data-step-label="{{ step.label }}">
+            <div class="detail-step-label-text">
+              <span class="detail-step-num">{{ loop.index }}</span>
+              {{ step.label }}
+            </div>
+            <input class="detail-input detail-step-date" type="date"
+                   value="{{ step.completed_date or '' }}"
+                   placeholder="Date completed">
+          </div>
+          {% else %}
+          <div style="font-size:.8rem;color:var(--ink-faint);padding:8px 0">No steps defined.</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {# Notes — always shown #}
+      <div class="detail-field" style="margin-top:20px">
+        <label class="detail-section-label">NOTES</label>
+        <textarea class="detail-textarea" data-meta="notes"
+                  placeholder="Add a note…" rows="4">{{ metadata.get('notes') or '' }}</textarea>
+      </div>
+
+    </div>{# /detail-fields #}
+    {% endif %}
+
+    {# ── Timing strip ── #}
+    {% if timing and timing.start_by %}
+    <div class="detail-timing-strip">
+      {% if timing.days_remaining > 0 %}
+        <strong>Start by {{ timing.start_by.strftime('%b %-d') }}</strong>
+        — {{ timing.days_remaining }} days until your appointment.
+      {% else %}
+        <strong>Past start date.</strong> Begin this document immediately.
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>{# /detail-main #}
+
+  {# ── Save bar ── #}
+  <div class="detail-save-bar">
+    <button class="detail-save-btn"
+            onclick="saveDocDetail('{{ doc.id }}', {{ active_member_id }}, '{{ ns.active_name }}')">
+      Save {{ ns.active_name }}'s entry
+    </button>
+    {% if is_family %}
+    <button class="detail-apply-btn"
+            onclick="applyDocToAllMembers('{{ doc.id }}', {{ doc.member_ids | tojson }})">
+      Apply to all members
+    </button>
+    {% endif %}
+  </div>
+
+</div>{# /detail-wrap #}
+
+{# ── Init: compute expiry badge on load if value already present ── #}
+{% if document_type == 'FIXED_VALIDITY' and metadata.get('expiry_date') %}
+<script>
+  (function() {
+    var inp = document.getElementById('expiry-input-{{ doc.id }}');
+    if (inp && inp.value) updateExpiryBadge(inp, '{{ doc.id }}');
+  })();
+</script>
+{% endif %}

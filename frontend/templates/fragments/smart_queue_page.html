@@ -1,0 +1,40 @@
+{#
+  fragments/smart_queue_page.html
+  ────────────────────────────────
+  Page container for Smart Queue.
+  Loaded into #main-content via hx-get="/pages/smart-queue"
+
+  Context expected:
+    members  — list of household members with .id and .display_name
+#}
+
+{# ── Member sub-nav ── #}
+<div style="background:var(--cream); border-bottom:1px solid var(--border);">
+  <div class="max-w-4xl mx-auto flex overflow-x-auto px-2"
+       style="scrollbar-width:none"
+       id="queue-member-tabs">
+    <button class="member-tab active"
+            onclick="switchQueueTab(this)"
+            hx-get="/queue"
+            hx-target="#queue-panel"
+            hx-swap="innerHTML">
+      All Members
+    </button>
+    {% for m in members %}
+    <button class="member-tab"
+            onclick="switchQueueTab(this)"
+            hx-get="/queue/{{ m.id }}"
+            hx-target="#queue-panel"
+            hx-swap="innerHTML">
+      {{ m.display_name }}
+    </button>
+    {% endfor %}
+  </div>
+</div>
+
+{# ── Queue panel ── #}
+<div class="max-w-4xl mx-auto px-4 py-6" id="queue-panel"
+     hx-get="/queue"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+</div>

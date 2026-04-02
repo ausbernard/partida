@@ -5,11 +5,58 @@ All operations scoped to household via member_id verification."""
 import logging
 from datetime import datetime, timezone
 
-from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
+from app.models.document import (
+    DocumentStatus,
+    DocumentType,
+    FamilyDocument,
+    PersonalDocument,
+)
 from app.models.member import Member
+from app.schemas.document import (
+    BinaryMetadata,
+    DateSensitiveMetadata,
+    FixedValidityMetadata,
+    ProcessMetadata,
+    SharedMetadata,
+)
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+# ── Title → doc_key mapping (must match LEAD_TIMES / VALIDITY_WINDOWS keys) ─
+_TITLE_TO_DOC_KEY: dict[str, str] = {
+    # ── Space format (onboarding / seed.py) ──────────────────────────────────
+    "Passport":                          "passport",
+    "Two Passport Photos":               "passport_photos",
+    "Official Forms":                    "official_forms",
+    "FBI Background Check":              "fbi_background_check",
+    "FBI Background Check Apostilled":   "fbi_background_check_apostilled",
+    "Portuguese Tax Number (NIF)":       "nif",
+    "Drivers License Color Copy":        "drivers_license",
+    "Flight Tickets":                    "flight_tickets",
+    "Proof of Accommodation":            "proof_of_accommodation",
+    "Proof of Means of Subsistence":     "proof_of_subsistence",
+    "Portuguese Bank Account Extract":   "bank_statement",
+    "Printed Official Checklist":        "printed_checklist",
+    "Tax Return":                        "tax_return",
+    "Personal Statement":                "personal_statement",
+    "Travel Insurance":                  "travel_insurance",
+    # ── Underscore format (seed_phase1.py legacy) ────────────────────────────
+    "Two_Passport_Photos":                        "passport_photos",
+    "Official_Forms":                             "official_forms",
+    "FBI_Background_Check":                       "fbi_background_check",
+    "Copies_FBI_Background_Check_Apostilled":     "fbi_background_check_apostilled",
+    "Portuguese_Tax_Number_NIF":                  "nif",
+    "Drivers_License_Color_Copy":                 "drivers_license",
+    "Flight_Tickets":                             "flight_tickets",
+    "Proof_Accommodation":                        "proof_of_accommodation",
+    "Proof_Means_Subsistence":                    "proof_of_subsistence",
+    "Portuguese_Bank_Account_Extract":            "bank_statement",
+    "Printed_Official_Checklist":                 "printed_checklist",
+    "Tax_Return":                                 "tax_return",
+    "Personal_Statement":                         "personal_statement",
+    "Travel_Insurance":                           "travel_insurance",
+}
 
 # ── Document templates by role ──────────────────────────────────────────────
 _ADULT_PERSONAL_DOCS = [
@@ -39,6 +86,14 @@ _FAMILY_DOCS = [
     "Travel Insurance",
 ]
 
+_TYPE_TO_SCHEMA = {
+    DocumentType.BINARY:          BinaryMetadata,
+    DocumentType.DATE_SENSITIVE:  DateSensitiveMetadata,
+    DocumentType.FIXED_VALIDITY:  FixedValidityMetadata,
+    DocumentType.PROCESS:         ProcessMetadata,
+    DocumentType.SHARED:          SharedMetadata,
+}
+
 logger = logging.getLogger(__name__)
 
 
@@ -61,12 +116,14 @@ async def seed_household_documents(
         for title in _ADULT_PERSONAL_DOCS:
             personal_docs.append(PersonalDocument(
                 title=title, member_id=member_id,
+                doc_key=_TITLE_TO_DOC_KEY.get(title),
                 status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
             ))
     for member_id in child_member_ids:
         for title in _CHILD_PERSONAL_DOCS:
             personal_docs.append(PersonalDocument(
                 title=title, member_id=member_id,
+                doc_key=_TITLE_TO_DOC_KEY.get(title),
                 status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
             ))
     db.add_all(personal_docs)
@@ -85,6 +142,7 @@ async def seed_household_documents(
         apostille_docs.append(PersonalDocument(
             title="FBI Background Check Apostilled",
             member_id=member_id,
+            doc_key=_TITLE_TO_DOC_KEY.get("FBI Background Check Apostilled"),
             status=DocumentStatus.NOT_STARTED,
             depends_on_ids=[fbi_doc.id],
         ))
@@ -96,6 +154,7 @@ async def seed_household_documents(
             title=title,
             household_id=household_id,
             member_ids=all_member_ids,
+            doc_key=_TITLE_TO_DOC_KEY.get(title),
             status=DocumentStatus.NOT_STARTED,
             depends_on_ids=[],
         )
@@ -170,7 +229,14 @@ async def get_member_documents(
     all_docs = [doc.to_dict() for doc in personal_docs]
     all_docs += [doc.to_dict() for doc in family_docs]
     all_docs.sort(key=lambda d: d["id"])
-    
+
+    # resolve dependency IDs to titles
+    title_map = {d["id"]: d["title"] for d in all_docs}
+    for doc in all_docs:
+        doc["depends_on"] = [
+            title_map.get(dep_id, f"#{dep_id}") for dep_id in doc["depends_on"]
+        ]
+
     logger.debug(f"Found {len(all_docs)} documents for member_id={member_id}")
     return all_docs
 
@@ -221,33 +287,39 @@ async def update_document_status(
     
     await verify_member_in_household(db, member_id, household_id)
     
-    # find the document - personal first, then family
-    personal = await db.execute(
-        select(PersonalDocument).where(
-            PersonalDocument.id == document_id
-        )
+    # Fetch from both tables — IDs can collide across personal/family tables
+    personal_result = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
     )
-    
-    doc = personal.scalar_one_or_none()
-    is_family = False 
-    
-    if not doc:
-        family = await db.execute(
-            select(FamilyDocument).where(
-                FamilyDocument.id == document_id
-            )
-        )
-        
-        doc = family.scalar_one_or_none()
+    personal_doc = personal_result.scalar_one_or_none()
+
+    family_result = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.id == document_id)
+    )
+    family_doc = family_result.scalar_one_or_none()
+
+    # Prefer personal doc when it belongs to this member (unambiguous).
+    # Fall back to family doc only when no matching personal doc exists.
+    if personal_doc and personal_doc.member_id == member_id:
+        doc = personal_doc
+        is_family = False
+    elif family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
         is_family = True
-    
+    elif personal_doc:
+        doc = personal_doc
+        is_family = False
+    else:
+        doc = None
+        is_family = False
+
     if not doc:
         logger.warning(f"Document ID {document_id} not found for update")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Document {document_id} not found"
         )
-    
+
     # verify member access
     if is_family:
         if member_id not in doc.member_ids:
@@ -264,23 +336,29 @@ async def update_document_status(
                 detail="Document does not belong to this member"
             )
     
-    # check dependencies if marking finished
-    if new_status == "finished" and doc.depends_on_ids:
-        unfinished = []
-        # TODO: optimize by fetching all dependencies in one query instead of looping
+    # check dependencies if advancing status (anything except reverting to not_started)
+    if new_status != "not_started" and doc.depends_on_ids:
+        unfinished_titles = []
         for dep_id in doc.depends_on_ids:
             dep_status = await get_document_status(db, dep_id)
             if dep_status != "finished":
-                unfinished.append(dep_id)
-    
-        logger.debug(f"Document ID {document_id} dependencies: {doc.depends_on_ids}, unfinished: {unfinished}")
-        
-        if unfinished:
-            logger.info(f"Cannot mark document ID {document_id} as finished due to unmet dependencies: {unfinished}")
+                # look up the title for a friendly message
+                for table in (PersonalDocument, FamilyDocument):
+                    dep_result = await db.execute(select(table).where(table.id == dep_id))
+                    dep_doc = dep_result.scalar_one_or_none()
+                    if dep_doc:
+                        unfinished_titles.append(dep_doc.title)
+                        break
+                else:
+                    unfinished_titles.append(f"#{dep_id}")
+
+        if unfinished_titles:
+            title_list = " and ".join(unfinished_titles)
+            logger.info(f"Blocked: document {document_id} requires [{title_list}] to be finished first")
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Dependencies not finished: {unfinished}"
-            )        
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Complete first: {title_list}"
+            )
             
     #update status
     doc.status = DocumentStatus(new_status)
@@ -311,7 +389,7 @@ async def get_summary_stats(
     personal_result = await db.execute(
         select(PersonalDocument).where(
             PersonalDocument.member_id.in_(member_ids)
-        )
+        ).order_by(PersonalDocument.id)
     )
     personal_docs = [d.to_dict() for d in personal_result.scalars().all()]
 
@@ -319,7 +397,7 @@ async def get_summary_stats(
     family_result = await db.execute(
         select(FamilyDocument).where(
             FamilyDocument.household_id == household_id
-        )
+        ).order_by(FamilyDocument.id)
     )
     family_docs = [d.to_dict() for d in family_result.scalars().all()]
 
@@ -373,3 +451,141 @@ async def get_summary_stats(
         "blk_w":            blk_w,
     }
     
+# ============================================
+# UPDATE DOCUMENT METADATA
+# ============================================
+async def update_document_metadata(
+    db: AsyncSession,
+    document_id: int,
+    household_id: int,
+    member_id: int,
+    metadata: dict
+) -> dict:
+    
+    # verify household access
+    await verify_member_in_household(db, member_id, household_id)
+    
+    # fetch from both tables — IDs can collide across personal/family tables
+    personal_result = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
+    )
+    personal_doc = personal_result.scalar_one_or_none()
+
+    family_result = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.id == document_id)
+    )
+    family_doc = family_result.scalar_one_or_none()
+
+    # prefer personal doc when it belongs to this member; fall back to family
+    if personal_doc and personal_doc.member_id == member_id:
+        doc = personal_doc
+        is_family = False
+    elif family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
+        is_family = True
+    elif personal_doc:
+        doc = personal_doc
+        is_family = False
+    else:
+        doc = None
+        is_family = False
+
+    if not doc:
+        logger.warning(f"Document ID {document_id} not found for update")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Document {document_id} not found"
+        )
+
+    # verify member access
+    if is_family:
+        if member_id not in doc.member_ids:
+            logger.warning(f"Member ID {member_id} does not have access to family document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Member not authorized for this document"
+            )
+    else:
+        if doc.member_id != member_id:
+            logger.warning(f"Member ID {member_id} does not have access to personal document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Document does not belong to this member"
+            )
+
+    schema_class = _TYPE_TO_SCHEMA.get(doc.document_type)
+
+    if schema_class is None:
+        raise HTTPException(status_code=400, detail=f"Unknown document type: {doc.document_type}")
+
+    validated = schema_class(**metadata)
+
+    doc.metadata_json = validated.model_dump(mode="json")
+    doc.last_updated = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(doc)
+
+    logger.info(f"Document metadata updated | document_id={document_id} metadata={metadata}")
+    return doc.to_dict()
+
+# ============================================
+# GET DOCUMENT BY ID
+# ============================================
+async def get_document_by_id(
+    db: AsyncSession,
+    document_id: int,
+    household_id: int,
+    member_id: int,
+) -> dict:
+    # verify household access
+    await verify_member_in_household(db, member_id, household_id)
+    
+    # fetch from both tables — IDs can collide across personal/family tables
+    personal_result = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
+    )
+    personal_doc = personal_result.scalar_one_or_none()
+
+    family_result = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.id == document_id)
+    )
+    family_doc = family_result.scalar_one_or_none()
+
+    # prefer personal doc when it belongs to this member; fall back to family
+    if personal_doc and personal_doc.member_id == member_id:
+        doc = personal_doc
+        is_family = False
+    elif family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
+        is_family = True
+    elif personal_doc:
+        doc = personal_doc
+        is_family = False
+    else:
+        doc = None
+        is_family = False
+
+    if not doc:
+        logger.warning(f"Document ID {document_id} not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Document {document_id} not found"
+        )
+
+    # verify member access
+    if is_family:
+        if member_id not in doc.member_ids:
+            logger.warning(f"Member ID {member_id} does not have access to family document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Member not authorized for this document"
+            )
+    else:
+        if doc.member_id != member_id:
+            logger.warning(f"Member ID {member_id} does not have access to personal document ID {document_id}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Document does not belong to this member"
+            )
+
+    return doc.to_dict()

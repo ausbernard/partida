@@ -1,5 +1,11 @@
 # app/schema/__init__.py
 
+from .document import BinaryMetadata as BinaryMetadata
+from .document import DateSensitiveMetadata as DateSensitiveMetadata
+from .document import FixedValidityMetadata as FixedValidityMetadata
+from .document import ProcessMetadata as ProcessMetadata
+from .document import ProcessStep as ProcessStep
+from .document import SharedMetadata as SharedMetadata
 from .onboarding import (
     ChildSchema as ChildSchema,
 )
