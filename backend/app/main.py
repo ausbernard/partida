@@ -116,6 +116,12 @@ async def dashboard(
         {
             "request": request,
             "user": current_user,
+            "firebase_api_key":             settings.firebase_api_key,
+            "firebase_auth_domain":         settings.firebase_auth_domain,
+            "firebase_project_id":          settings.firebase_project_id,
+            "firebase_storage_bucket":      settings.firebase_storage_bucket,
+            "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+            "firebase_app_id":              settings.firebase_app_id,
         },
     )
 

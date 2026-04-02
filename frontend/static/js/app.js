@@ -34,6 +34,7 @@ async function saveMemberName(memberId) {
 // ── Logout ─────────────────────────────────────────────────────────────────
 async function handleLogout() {
   await fetch('/auth/logout', { method: 'POST' });
+  await firebase.auth().signOut();
   window.location.href = '/';
 }
 

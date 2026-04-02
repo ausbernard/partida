@@ -527,7 +527,7 @@
       if (_handlingExchange) return;
       if (_authChecked) return;
       _authChecked = true;
-      if (user) window.location.href = '/onboarding';
+      if (user) await exchangeToken(await user.getIdToken());
     });
 
     // ── UI helpers ────────────────────────────────────────────────────────
