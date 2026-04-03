@@ -2,7 +2,7 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from app.models import Household, HouseholdInvite, Member, User
+from app.models import Household, Invite, Member, User
 from app.models.member import MemberPermission, MemberRole, MemberStatus
 from app.schemas import OnboardingRequest
 from app.services.document_service import seed_household_documents
@@ -82,7 +82,7 @@ async def create_household(
             db.add(partner_member)
             await db.flush()
         
-            invite = HouseholdInvite(
+            invite = Invite(
                 household_id = household.id,
                 member_id =  partner_member.id,
                 email = data.partner.email,
