@@ -30,13 +30,13 @@ from sqlalchemy import DateTime as SQLDateTime
 # SQLAlchemy MODELS
 # ============================================
 
-class HouseholdInvite(Base):
-    __tablename__ = 'household_invites'
+class Invite(Base):
+    __tablename__ = 'invites'
     
     id = Column(Integer, primary_key=True)
     invited_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     household_id = Column(Integer, ForeignKey("households.id"), nullable=False)
-    member_id = Column(Integer, ForeignKey("members.id"), nullable=False)
+    member_id = Column(Integer, ForeignKey("members.id"), nullable=True)
     email = Column(String, nullable=True)
     token = Column(String, unique=True, nullable=False)
     accepted = Column(Boolean, default=False)

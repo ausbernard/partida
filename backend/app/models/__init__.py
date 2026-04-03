@@ -1,7 +1,7 @@
 from .base import Base
 from .document import DocumentStatus, FamilyDocument, PersonalDocument
 from .household import Household as Household
-from .invite import HouseholdInvite as HouseholdInvite
+from .invite import Invite as Invite
 from .learning import LearningVerbs
 from .learning import LearningVerbSchema as LearningVerbSchema
 from .member import Member as Member
