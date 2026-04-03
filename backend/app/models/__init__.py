@@ -12,6 +12,7 @@ from .user import User as User
 from .user import UserPermission as UserPermission
 from .user import UserRole as UserRole
 from .user import UserStatus as UserStatus
+from .message import Message as Message
 
 __all__ = [
     "Base",
@@ -30,4 +31,5 @@ __all__ = [
     "UserPermission",
     "UserRole",
     "UserStatus",
+    "Message"
 ]

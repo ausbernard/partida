@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from app.models.base import Base
-from sqlalchemy import Column, Date, Integer, String
+from sqlalchemy import Column, Date, Integer, String, ForeignKey
 from sqlalchemy import DateTime as SQLDateTime
 
 # ============================================
@@ -41,6 +41,7 @@ class Household(Base):
     last_updated = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
     consulate_appointment_date = Column(Date, nullable=True)
     consulate_location = Column(String, nullable=True)
+    lawyer_id = Column(ForeignKey("users.id"), nullable=True)
     
     def to_dict(self):
         """Convert SQLAlchemy model to dictionary for API responses"""
@@ -52,5 +53,6 @@ class Household(Base):
             "created_at": self.created_at,
             "last_updated": self.last_updated,
             "consulate_appointment_date": self.consulate_appointment_date,
-            "consulate_location": self.consulate_location
+            "consulate_location": self.consulate_location,
+            "lawyer_id": self.lawyer_id
         }
