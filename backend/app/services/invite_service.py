@@ -2,6 +2,7 @@
 
 import logging
 import secrets
+import hashlib
 from typing import Optional
 from datetime import datetime, timezone, timedelta
 
@@ -17,12 +18,12 @@ INVITE_EXPIRE_DAYS = 7
 # CREATE INVITE
 # ============================================
 async def create_invite(
-        db: AsyncSession,
-        invited_by: int,
-        household_id: int,
-        email: str,
-        member_id: int | None = None,
-) -> Invite:
+    db: AsyncSession,
+    invited_by: int,
+    household_id: int,
+    email: str,
+    member_id: int | None = None,
+) -> tuple[Invite, str]:
     """Create a new invite token for a client. 
     Lawyer passes their user id as invited_by.
     Lawyer → invites a client to a new case household
@@ -30,13 +31,14 @@ async def create_invite(
     """
 
     token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     invite = Invite(
         invited_by=invited_by,
         household_id=household_id,
         member_id=member_id,
         email=email,
-        token=token,
+        token_hash=token_hash,
         accepted=False,
         expires_at=datetime.now(timezone.utc) + timedelta(days=INVITE_EXPIRE_DAYS)
     )
@@ -47,44 +49,47 @@ async def create_invite(
 
     logger.info(f"Invite created | household_id={household_id} email={email}")
 
-    return invite
+    # return invite and plaintext token so caller can send it to the user
+    return invite, token
 
 # ============================================
 # GET INVITE BY TOKEN
 # ============================================
 async def get_invite_by_token(
-        db: AsyncSession,
-        token: str,
+    db: AsyncSession,
+    token: str,
 ) -> Invite:
-    """Gets invite information by token and verifies it validity"""
+    """Fetch and validate invite — raises on not found, accepted, or expired."""
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+
     result = await db.execute(
-        select(Invite).where(Invite.token == token)
+        select(Invite).where(Invite.token_hash == token_hash)
     )
 
     invite = result.scalar_one_or_none()
 
     if not invite:
-        logger.info(f"Token not found | token={token}")
+        logger.info(f"Token not found.")
         raise HTTPException(
             status_code=404, 
             detail="Invite not found."
         )
 
     if invite.accepted:
-        logger.warning(f"Invite already accepted | token={token}")
+        logger.warning(f"Invite already accepted | invite_id={invite.id}")
         raise HTTPException(
             status_code=400, 
             detail="Invite already accepted."
         )
     
     if invite.expires_at < datetime.now(timezone.utc):
-        logger.warning(f"Invite expired | token={token}")
+        logger.warning(f"Invite expired | invite_id={invite.id}")
         raise HTTPException(
             status_code=400, 
             detail="Invite expired."
         )
 
-    logger.debug(f"Invite found | token={token} household_id={invite.household_id}")
+    logger.debug(f"Invite found | invite_id={invite.id} household_id={invite.household_id}")
     return invite
 
 
@@ -92,48 +97,39 @@ async def get_invite_by_token(
 # ACCEPT INVITE FLOW
 # ============================================
 async def accept_invite(
-        db: AsyncSession,
-        token: str,
-        user_id: int,
+    db: AsyncSession,
+    token: str,
+    user_id: int,
 ) -> Invite:
-    """Complete Invite -> Acceptance Flow
-    1. Get invite by token
-    2. Set invite accepted to True
-    3. Set the users household id to invite household id
-    4. If member id is from client, set as invite member id
-    5. Commit, refresh
-    6. Return invite
     """
-    # Step 1 - get_invite_by_token handles 404/expired/accepted
+    1. Validate token
+    2. Mark accepted
+    3. Link user to household
+    4. If member scoped, link member
+    5. Commit, return invite
+    """
+
+    # Step 1 — validates 404 / accepted / expired
     invite = await get_invite_by_token(db, token)
 
-    # Step 2 - mark accepted
-    invite.accepted = True
-    
-    # Step 3 - get user and set household
+    # Step 2 — get user
     result = await db.execute(
         select(User).where(User.id == user_id)
     )
-
     user = result.scalar_one_or_none()
-
     if not user:
-        raise HTTPException(
-            status_code=404, 
-            detail="User not found."
-        )
+        raise HTTPException(status_code=404, detail="User not found.")
     
+    # Step 3 — mark accepted + link household
+    invite.accepted = True
     user.household_id = invite.household_id
 
-    # Step 4 - if member scoped invite, link member
+    # Step 4 — link member if scoped
     if invite.member_id:
         user.member_id = invite.member_id
-    
+
     # Step 5
     await db.commit()
     await db.refresh(invite)
-
-    logger.info(f"Invite accepted | token={token} user_id={user_id}")
-
-    # Step 6
+    logger.info(f"Invite accepted | user_id={user_id} invite_id={invite.id}")
     return invite

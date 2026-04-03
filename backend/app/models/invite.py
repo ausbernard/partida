@@ -38,7 +38,8 @@ class Invite(Base):
     household_id = Column(Integer, ForeignKey("households.id"), nullable=False)
     member_id = Column(Integer, ForeignKey("members.id"), nullable=True)
     email = Column(String, nullable=True)
-    token = Column(String, unique=True, nullable=False)
+    # store only a hash of the token so plaintext tokens are not recoverable from DB
+    token_hash = Column(String, unique=True, nullable=False)
     accepted = Column(Boolean, default=False)
     expires_at = Column(SQLDateTime(timezone=True), nullable=False)
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -49,7 +50,6 @@ class Invite(Base):
             "household_id": self.household_id,
             "member_id": self.member_id,
             "email": self.email,
-            "token": self.token,
             "accepted": self.accepted,
             "expires_at": self.expires_at,
             "created_at": self.created_at,

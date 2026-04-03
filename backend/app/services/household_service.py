@@ -1,5 +1,6 @@
 import logging
 import secrets
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 from app.models import Household, Invite, Member, User
@@ -82,13 +83,17 @@ async def create_household(
             db.add(partner_member)
             await db.flush()
         
+            # generate plaintext token and store only its hash in DB
+            token = secrets.token_urlsafe(32)
+            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+
             invite = Invite(
                 household_id = household.id,
                 member_id =  partner_member.id,
                 email = data.partner.email,
-                token = secrets.token_urlsafe(32),
+                token_hash = token_hash,
                 expires_at = datetime.now(timezone.utc) + timedelta(days=3)
-            )         
+            )
             db.add(invite)
             invite_sent = True
             logger.info(f"Partner invite created | member_id={partner_member.id} email={data.partner.email}")
