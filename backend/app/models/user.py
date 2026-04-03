@@ -4,6 +4,7 @@ from enum import Enum as PythonEnum
 from app.models.base import Base
 from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String
 from sqlalchemy import DateTime as SQLDateTime
+from sqlalchemy import Enum as SQLEnum
 
 # ============================================
 # DATABASE ENUMS (SQLAlchemy)
@@ -23,6 +24,10 @@ class UserStatus(str, PythonEnum):
     ACTIVE = "active"
     PENDING = "pending"
     REMOVED = "removed"
+
+class PlatformRole(str, PythonEnum):
+    CLIENT = "client"
+    LAWYER = "lawyer"
 
 # ============================================
 # PYDANTIC ENUMS (Validation)
@@ -58,7 +63,7 @@ class User(Base):
     onboarding_complete = Column(Boolean, default=False, nullable=False)
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_logged_in = Column(SQLDateTime(timezone=True), nullable=True)    # None = never logged in = trigger wizard
-    
+    platform_role = Column(SQLEnum(PlatformRole, native_enum=False), default=PlatformRole.CLIENT)
     def to_dict(self):
         """Convert SQLAlchemy model to dictionary for API responses"""
         return {
@@ -72,5 +77,6 @@ class User(Base):
             "onboarding_metadata": self.onboarding_metadata,
             "onboarding_complete": self.onboarding_complete,
             "created_at": self.created_at,
-            "last_logged_in": self.last_logged_in
+            "last_logged_in": self.last_logged_in,
+            "platform_role": self.platform_role,
         }

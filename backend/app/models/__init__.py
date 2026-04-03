@@ -8,6 +8,7 @@ from .member import Member as Member
 from .member import MemberPermission as MemberPermission
 from .member import MemberRole as MemberRole
 from .member import MemberStatus as MemberStatus
+from .message import Message as Message
 from .user import User as User
 from .user import UserPermission as UserPermission
 from .user import UserRole as UserRole
@@ -30,4 +31,5 @@ __all__ = [
     "UserPermission",
     "UserRole",
     "UserStatus",
+    "Message"
 ]
