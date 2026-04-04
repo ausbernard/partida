@@ -417,7 +417,7 @@
   text-align: center;
   cursor: pointer;
   margin-bottom: 16px;
-  background: var(--paper);
+  background: #ffffff;
   transition: border-color 0.2s;
 }
 .lp-dropzone:hover { border-color: var(--ink-light); }
@@ -429,7 +429,7 @@
   align-items: center;
   gap: 12px;
   padding: 13px 16px;
-  background: var(--paper);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-bottom: none;
   transition: background 0.15s;
@@ -437,7 +437,7 @@
 .lp-doc-row:first-child { border-radius: 10px 10px 0 0; }
 .lp-doc-row:last-child  { border-radius: 0 0 10px 10px; border-bottom: 1px solid var(--border); }
 .lp-doc-row:only-child  { border-radius: 10px; border-bottom: 1px solid var(--border); }
-.lp-doc-row:hover { background: var(--cream); }
+.lp-doc-row:hover { background: var(--paper); }
 .lp-doc-icon { font-size: 22px; flex-shrink: 0; opacity: 0.75; }
 .lp-doc-info { flex: 1; min-width: 0; }
 .lp-doc-name { font-weight: 500; font-size: 13.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -502,7 +502,7 @@
   margin-bottom: 28px;
 }
 .lp-key-card {
-  background: var(--paper);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 11px 14px;
@@ -566,7 +566,7 @@
 /* ── Contact card ── */
 .lp-contact-card {
   margin-top: 24px;
-  background: var(--paper);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 16px 18px;
