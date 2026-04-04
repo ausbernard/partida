@@ -124,6 +124,11 @@ async def dashboard(
         },
     )
 
+# ── Lawyer portal (static UI, no auth required for now) ──────────────────────
+@app.get("/lawyer")
+async def lawyer_portal(request: Request):
+    return templates.TemplateResponse(request, "lawyer_portal.html", {"request": request})
+
 # ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/health")
 async def health(db: AsyncSession = Depends(get_db)):
