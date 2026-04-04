@@ -9,6 +9,7 @@ from app.services.user_service import (
     get_user_by_firebase_uid,
     update_last_logged_in,
 )
+from app.models.user import PlatformRole
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -94,3 +95,18 @@ async def get_current_user_no_onboarding_check(
         return user
     except HTTPException:
         return None
+    
+# ============================================
+# lawyer guard - require lawyer
+# ============================================
+async def require_lawyer(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    if current_user.platform_role != PlatformRole.LAWYER:
+        raise HTTPException(
+            status_code=403, 
+            detail="Lawyer access required"
+        )
+
+    return current_user
+    

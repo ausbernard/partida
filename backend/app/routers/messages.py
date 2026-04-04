@@ -22,7 +22,7 @@ async def get_all_messages(
 ):
     messages = await get_messages(db, household_id)
 
-    logger.debug(f"Messages recieved. | household_id = {household_id}")
+    logger.debug(f"Messages fetched | household_id={household_id} user_id={current_user.id} count={len(messages)}")
 
     return messages
 
