@@ -1,15 +1,14 @@
 """Create, validate token, accept"""
 
+import hashlib
 import logging
 import secrets
-import hashlib
-from typing import Optional
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
-from fastapi import HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from app.models import Invite, User
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 INVITE_EXPIRE_DAYS = 7
@@ -69,7 +68,7 @@ async def get_invite_by_token(
     invite = result.scalar_one_or_none()
 
     if not invite:
-        logger.info(f"Token not found.")
+        logger.info("Token not found.")
         raise HTTPException(
             status_code=404, 
             detail="Invite not found."
