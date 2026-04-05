@@ -17,6 +17,11 @@ class CaseType(PythonEnum):
     LAWYER_ACTION = "lawyer_action"
     MILESTONE = "milestone"
 
+class CaseStepStatus(PythonEnum):
+    NOT_STARTED = "not_started"
+    IN_PROGRESS = "in_progress"
+    COMPLETE = "complete"
+
 class CaseStep(Base):
     __tablename__ = "case_steps"
 
@@ -29,8 +34,10 @@ class CaseStep(Base):
     order = Column(Integer, nullable=False)
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     completed_at = Column(SQLDateTime(timezone=True), nullable=True)
+    deleted_at = Column(SQLDateTime(timezone=True), nullable=True) 
     visibility = Column(SQLEnum(CaseVisibility, native_enum=False), nullable=False, default=CaseVisibility.CLIENT_AND_LAWYER)
-    type = Column(SQLEnum(CaseType, native_enum=False), nullable=False, default=CaseType.MILESTONE)
+    case_type = Column(SQLEnum(CaseType, native_enum=False), nullable=False, default=CaseType.MILESTONE)
+    status = Column(SQLEnum(CaseStepStatus, native_enum=False), nullable=False, default=CaseStepStatus.NOT_STARTED)
 
     def to_dict(self):
         return {
@@ -42,6 +49,8 @@ class CaseStep(Base):
             "order": self.order,
             "created_at": self.created_at,
             "completed_at": self.completed_at,
+            "deleted_at": self.deleted_at,
             "visibility": self.visibility.value,
-            "type": self.type.value
+            "case_type": self.case_type.value,
+            "status": self.status.value
         }

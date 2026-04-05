@@ -3,10 +3,11 @@ import logging
 from datetime import date
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, household_guard
 from app.models.household import Household
 from app.models.user import User
 from app.services.event_service import on_appointment_confirmed
+from app.services.case_service import get_steps_for_client
 from fastapi import APIRouter, BackgroundTasks, Depends, Form
 from fastapi.responses import Response
 from sqlalchemy import select
@@ -15,7 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 router = APIRouter(prefix="/household", tags=["household"], redirect_slashes=False)
 logger = logging.getLogger(__name__)
 
-
+# ============================================
+# POST /household/appointment
+# ============================================
 @router.post("/appointment")
 async def save_appointment(
     background_tasks: BackgroundTasks,
@@ -57,3 +60,21 @@ async def save_appointment(
         "swap": "innerHTML",
     })
     return response
+
+# ============================================
+# GET /{id}/steps
+# ============================================
+@router.get("/{id}/steps")
+async def get_case_steps(
+    id: int,
+    db: AsyncSession = Depends(get_db),
+    household: Household = Depends(household_guard)
+):
+    case_steps = await get_steps_for_client(
+        db,
+        household_id=id
+    )
+
+    logger.debug(f"Case steps fetched | household_id={id}")
+    
+    return case_steps
