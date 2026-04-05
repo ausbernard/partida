@@ -4,7 +4,7 @@ from fastapi import HTTPException
 import logging
 from datetime import datetime
 
-from app.models import Household, HouseholdStatus
+from app.models import Household, HouseholdStatus, Member, Message, CaseStep
 
 logger = logging.getLogger(__name__)
 
@@ -75,3 +75,46 @@ async def update_case(
 
     logger.info(f"Case updated | household_id={household_id} case_status={status}")
     return case
+
+
+async def get_case_detail(
+    db: AsyncSession,
+    household_id: int,
+    lawyer_id: int,
+) -> dict | None:
+    
+    household_result = await db.execute(
+        select(Household)
+        .where(Household.id == household_id)
+        .where(Household.lawyer_id == lawyer_id)
+    )
+    household = household_result.scalar_one_or_none()
+
+    if not household:
+        logger.warning(f"Case not found | household_id={household_id} lawyer_id={lawyer_id}")
+        return None
+
+    members_result = await db.execute(
+        select(Member).where(Member.household_id == household_id)
+    )
+    members = members_result.scalars().all()
+
+    messages_result = await get_recent_messages(db, household_id)
+    messages = messages_result["messages"]
+
+    steps_result = await db.execute(
+        select(CaseStep)
+        .where(CaseStep.household_id == household_id)
+        .where(CaseStep.deleted_at == None)
+        .order_by(CaseStep.order)
+    )
+    steps = steps_result.scalars().all()
+
+    logger.debug(f"Case detail fetched | household_id={household_id} lawyer_id={lawyer_id}")
+
+    return {
+        "household": household.to_dict(),
+        "members": [m.to_dict() for m in members],
+        "messages": [m.to_dict() for m in messages],
+        "steps": [s.to_dict() for s in steps],
+    }
