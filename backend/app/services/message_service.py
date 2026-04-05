@@ -23,13 +23,15 @@ async def get_messages(
 
     messages = results.scalars().all()
 
+    logger.info(f"Fetched messages | household_id={household_id}")
+
     return messages
 
 async def send_message(
     db: AsyncSession,
     household_id: int,
-    sender_id: int,
     body: str,
+    sender_id: int,
 ) -> Message:
     
     message = Message(

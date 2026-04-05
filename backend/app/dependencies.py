@@ -3,7 +3,7 @@ import os
 from app.constants import ALL_STATUSES, STATUS_META
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
-from app.models import User
+from app.models import User, Household, UserPermission
 from app.services.user_service import (
     check_onboarding_status,
     get_user_by_firebase_uid,
@@ -13,6 +13,7 @@ from app.models.user import PlatformRole
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 # ============================================
 # Setting App Dirs
@@ -109,4 +110,34 @@ async def require_lawyer(
         )
 
     return current_user
+
+
+# ======================================================
+# household guard - user owns or is assigned lawyer role
+# ======================================================
+async def household_guard(
+    household_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Household:
+    result =  await db.execute(
+        select(Household)
+        .where(Household.id == household_id)
+    )
+
+    household = result.scalar_one_or_none()
+
+    if not household:
+        raise HTTPException(status_code=404, detail="Household not found")
+    
+    # Case 1: User is the client (owns this household)
+    if current_user.household_id == household_id:
+        return household
+    
+    # Case 2: User is a lawyer assigned to this household
+    if current_user.platform_role == PlatformRole.LAWYER and household.lawyer_id == current_user.id:
+        return household
+    
+    raise HTTPException(status_code=403, detail="Access denied")
+
     

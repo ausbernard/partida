@@ -1,8 +1,8 @@
 import logging
 
 from app.database import get_db
-from app.dependencies import get_current_user
-from app.models import User
+from app.dependencies import get_current_user, household_guard
+from app.models import User, Household
 from app.services.message_service import get_messages, mark_message_read, send_message
 from fastapi import APIRouter, Depends, Form, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +19,9 @@ async def get_all_messages(
     household_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    household: Household = Depends(household_guard)
 ):
+    
     messages = await get_messages(db, household_id)
 
     logger.debug(f"Messages fetched | household_id={household_id} user_id={current_user.id} count={len(messages)}")
