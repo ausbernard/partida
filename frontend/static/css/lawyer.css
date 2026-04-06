@@ -277,14 +277,13 @@
   word-break: break-word;
 }
 .lp-msg-bubble.lawyer {
-  background: #ffffff;
-  color: var(--ink);
-  border: 1px solid var(--border);
+  background: #c9d8f7;
+  color: #1a1a2e;
   border-radius: 16px 4px 16px 16px;
 }
 .lp-msg-bubble.client {
-  background: #f2f2f2;
-  color: var(--ink);
+  background: #ffffff;
+  color: #1a1a2e;
   border-radius: 4px 16px 16px 16px;
 }
 
