@@ -24,7 +24,7 @@ class MovingSituation(str, PythonEnum):
 # ============================================
 class PartnerSchema(BaseModel):
     full_name: str
-    email: EmailStr                         #  Pydantic validates it's a real email format before it ever reaches service layer
+    email: Optional[EmailStr] = None        # optional — invite skipped when absent
 class ChildSchema(BaseModel):
     full_name: str
 
