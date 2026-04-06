@@ -1,0 +1,34 @@
+{# OOB update the sidebar header count #}
+<div id="lp-sidebar-header" class="lp-sidebar-header" hx-swap-oob="true">{{ total }} Active Case{{ 's' if total != 1 else '' }}</div>
+
+{% for case in cases %}
+<div class="lp-case-item"
+     hx-get="/lawyer/cases/{{ case.household_id }}/panel"
+     hx-target="#lp-main-panel"
+     hx-swap="innerHTML"
+     hx-on::after-request="lpSetActive(this)">
+  <div class="lp-case-top">
+    <div class="lp-case-info">
+      <div class="lp-case-avatar">{{ case.initial }}</div>
+      <div>
+        <div class="lp-case-name">{{ case.client_name }}</div>
+        <div class="lp-case-type">{{ case.visa_display }}</div>
+      </div>
+    </div>
+    {% if case.unread > 0 %}
+    <span class="lp-unread">{{ case.unread }}</span>
+    {% endif %}
+  </div>
+  <div class="lp-case-bottom">
+    <div class="lp-progress-track">
+      <div class="lp-progress-fill {% if case.urgency == 'urgent' %}urgent{% endif %}"
+           style="width:{{ case.progress }}%"></div>
+    </div>
+    <span class="lp-badge {{ case.badge_cls }}">{{ case.badge_label }}</span>
+  </div>
+</div>
+{% else %}
+<div style="padding:20px; color:rgba(255,255,255,0.35); font-size:12px; text-align:center; line-height:1.6;">
+  No active cases
+</div>
+{% endfor %}

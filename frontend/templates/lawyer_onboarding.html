@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ImmigrationPortal — Invite Client</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <style>
+    body {
+      background: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Instrument Sans', sans-serif;
+      font-weight: 300;
+      color: var(--ink);
+    }
+    .inv-wrap { width: 100%; max-width: 480px; padding: 40px 24px; }
+    .inv-head  { text-align: center; margin-bottom: 32px; }
+    .inv-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .inv-sub { font-size: 13px; color: var(--ink-light); }
+    .inv-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+    }
+    .inv-field { margin-bottom: 20px; }
+    .inv-label {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-light);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .inv-label span { opacity: 0.5; }
+    .inv-input, .inv-select, .inv-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 300;
+      background: var(--cream-input);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+      box-sizing: border-box;
+    }
+    .inv-input:focus, .inv-select:focus, .inv-textarea:focus {
+      border-color: var(--ink-mid);
+      background: var(--cream);
+    }
+    .inv-select { appearance: none; cursor: pointer; }
+    .inv-textarea { resize: vertical; min-height: 80px; }
+    .inv-actions { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+    .inv-back {
+      font-size: 13px;
+      color: var(--ink-light);
+      text-decoration: none;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .inv-back:hover { color: var(--ink); }
+    .inv-submit {
+      flex: 1;
+      background: var(--ink);
+      color: var(--cream);
+      border: none;
+      border-radius: 8px;
+      padding: 11px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s;
+    }
+    .inv-submit:hover   { opacity: 0.85; }
+    .inv-submit:disabled { opacity: 0.35; cursor: default; }
+    .inv-result { margin-bottom: 16px; }
+    .inv-success {
+      padding: 10px 14px;
+      background: #edf7f0;
+      border: 1px solid #7ec49a;
+      border-radius: 8px;
+      color: #2d5a3d;
+      font-size: 13px;
+    }
+    .inv-error {
+      padding: 10px 14px;
+      background: #f9edef;
+      border: 1px solid #d48fa0;
+      border-radius: 8px;
+      color: #7a2d3e;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="inv-wrap">
+  <div class="inv-head">
+    <div class="inv-title">Invite New Client</div>
+    <div class="inv-sub">Send an invitation to begin their immigration case</div>
+  </div>
+
+  <div class="inv-card">
+    <form id="invite-form"
+          hx-post="/invites/"
+          hx-target="#invite-result"
+          hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful){ setTimeout(function(){ window.location='/lawyer?invited=1'; }, 900); }">
+
+      <div class="inv-field">
+        <label class="inv-label">Client Email</label>
+        <input class="inv-input" type="email" name="email" required
+               placeholder="client@email.com" autocomplete="off">
+      </div>
+
+      <div class="inv-field">
+        <label class="inv-label">Visa Type</label>
+        <select class="inv-select" name="visa_type">
+          <option value="D7">D7 — Passive Income</option>
+          <option value="D8">D8 — Digital Nomad</option>
+          <option value="D2">D2 — Freelancer / Independent</option>
+          <option value="golden_visa">Golden Visa</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="inv-field" style="margin-bottom:28px;">
+        <label class="inv-label">Notes <span>(optional)</span></label>
+        <textarea class="inv-textarea" name="notes"
+                  placeholder="Any initial case context…"></textarea>
+      </div>
+
+      <div id="invite-result" class="inv-result"></div>
+
+      <div class="inv-actions">
+        <a class="inv-back" href="/lawyer">← Back to dashboard</a>
+        <button class="inv-submit" type="submit">Send Invitation</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/htmx.org@2.0.0/dist/htmx.min.js"></script>
+</body>
+</html>

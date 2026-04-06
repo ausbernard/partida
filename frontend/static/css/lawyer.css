@@ -120,6 +120,20 @@
 }
 .lp-case-info { display: flex; gap: 8px; align-items: center; }
 .lp-case-flag { font-size: 20px; }
+.lp-case-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.18);
+  color: #f0ece6;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0;
+}
 .lp-case-name { color: #f0ece6; font-weight: 500; font-size: 13px; }
 .lp-case-type { color: rgba(255,255,255,0.45); font-size: 11px; margin-top: 1px; }
 .lp-unread {
@@ -263,14 +277,14 @@
   word-break: break-word;
 }
 .lp-msg-bubble.lawyer {
-  background: var(--ink);
-  color: var(--cream);
-  border-radius: 16px 4px 16px 16px;
-}
-.lp-msg-bubble.client {
   background: #ffffff;
   color: var(--ink);
   border: 1px solid var(--border);
+  border-radius: 16px 4px 16px 16px;
+}
+.lp-msg-bubble.client {
+  background: #f2f2f2;
+  color: var(--ink);
   border-radius: 4px 16px 16px 16px;
 }
 

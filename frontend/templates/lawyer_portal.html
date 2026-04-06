@@ -25,11 +25,7 @@
       </div>
     </div>
     <div class="lp-topbar-actions">
-      <button class="lp-btn-new" onclick="alert('New client onboarding — coming soon')">+ New Client</button>
-      <div class="lp-role-toggle">
-        <button class="lp-role-btn active" data-role="lawyer" onclick="lpSetRole('lawyer')">⚖ Lawyer</button>
-        <button class="lp-role-btn"        data-role="client" onclick="lpSetRole('client')">👤 Client</button>
-      </div>
+      <button class="lp-btn-new" onclick="window.location='/lawyer/onboarding'">+ New Client</button>
     </div>
   </header>
 
@@ -39,60 +35,32 @@
 
     {# ── Sidebar ── #}
     <aside class="lp-sidebar">
-      <div class="lp-sidebar-header" id="lp-sidebar-header">4 Active Cases</div>
-      <div class="lp-case-list" id="lp-case-list">
-        {# Populated by lawyer.js #}
+      {% if request.query_params.get('invited') == '1' %}
+      <div style="margin:10px; padding:10px 14px; background:#edf7f0; border:1px solid #7ec49a; border-radius:10px; color:#2d5a3d; font-size:12px;">
+        ✓ Invitation sent successfully
       </div>
-      <div class="lp-sidebar-footer" id="lp-sidebar-footer">Law Office Dashboard</div>
+      {% endif %}
+      <div class="lp-sidebar-header" id="lp-sidebar-header">Cases</div>
+      <div class="lp-case-list" id="lp-case-list"
+           hx-get="/lawyer/cases/list"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+      </div>
+      <div class="lp-sidebar-footer">Law Office Dashboard</div>
     </aside>
 
-    {# ── Main ── #}
-    <main class="lp-main">
-
-      {# Case header #}
-      <div class="lp-case-header" id="lp-case-header">
-        {# Populated by lawyer.js #}
+    {# ── Main — populated by HTMX when a case is selected ── #}
+    <main class="lp-main" id="lp-main-panel">
+      <div style="flex:1; display:flex; align-items:center; justify-content:center; color:var(--ink-faint); font-size:14px; font-weight:300;">
+        Select a case to get started
       </div>
-
-      {# ── Chat panel ── #}
-      <div class="lp-tab-panel active" id="lp-panel-chat">
-        <div class="lp-chat-messages" id="lp-chat-messages">
-          {# Populated by lawyer.js #}
-        </div>
-        <div class="lp-chat-input-bar">
-          <input type="file" id="lp-file-input" multiple style="display:none" onchange="lpHandleUpload(event)">
-          <div class="lp-chat-input-row">
-            <button class="lp-attach-btn" title="Upload document"
-                    onclick="document.getElementById('lp-file-input').click()">📎</button>
-            <textarea class="lp-msg-input" id="lp-msg-input"
-                      rows="1" placeholder="Message client…"></textarea>
-            <button class="lp-send-btn" onclick="lpSendMsg()">Send</button>
-          </div>
-          <div class="lp-chat-hint" id="lp-chat-hint">
-            💡 AI will simulate client response after you send
-          </div>
-        </div>
-      </div>
-
-      {# ── Docs panel ── #}
-      <div class="lp-tab-panel lp-docs-panel" id="lp-panel-docs">
-        <div id="lp-docs-content" style="flex:1; overflow-y:auto; padding:28px; background:var(--cream);">
-          {# Populated by lawyer.js #}
-        </div>
-      </div>
-
-      {# ── Timeline panel ── #}
-      <div class="lp-tab-panel lp-timeline-panel" id="lp-panel-timeline">
-        <div id="lp-timeline-content" style="flex:1; overflow-y:auto; padding:28px; background:var(--cream);">
-          {# Populated by lawyer.js #}
-        </div>
-      </div>
-
     </main>
+
   </div>
 
 </div>
 
+<script src="https://unpkg.com/htmx.org@2.0.0/dist/htmx.min.js"></script>
 <script src="/static/js/lawyer.js"></script>
 </body>
 </html>

@@ -50,7 +50,7 @@ async def message_stream(
         try:
             while True:
                 message = await q.get()
-                yield f"data: {json.dumps(message)}\n\n"
+                yield f"data: {json.dumps(message, default=str)}\n\n"
         except asyncio.CancelledError:
             unsubscribe(household_id, q)
     

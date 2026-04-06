@@ -1,0 +1,48 @@
+{# Case header #}
+<div class="lp-case-header">
+  <div class="lp-case-header-inner">
+    <div class="lp-case-header-left">
+      <span class="lp-case-header-flag">⚖</span>
+      <div>
+        <div class="lp-case-header-title">
+          {{ client_name }}
+          <span class="lp-badge {{ badge_cls }}">{{ badge_label }}</span>
+        </div>
+        <div class="lp-case-header-meta">
+          {{ visa_type }} · Case #{{ household_id }}
+          {% if deadline %} · Deadline: {{ deadline.strftime('%Y-%m-%d') }}{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="lp-tab-group">
+      <button class="lp-tab-btn active"
+              hx-get="/lawyer/cases/{{ household_id }}/chat"
+              hx-target="#lp-tab-content"
+              hx-swap="innerHTML"
+              hx-on::before-request="document.querySelectorAll('.lp-tab-btn').forEach(b=>b.classList.remove('active')); this.classList.add('active')">
+        💬 Chat
+      </button>
+      <button class="lp-tab-btn"
+              hx-get="/lawyer/cases/{{ household_id }}/docs"
+              hx-target="#lp-tab-content"
+              hx-swap="innerHTML"
+              hx-on::before-request="document.querySelectorAll('.lp-tab-btn').forEach(b=>b.classList.remove('active')); this.classList.add('active')">
+        📂 Docs
+      </button>
+      <button class="lp-tab-btn"
+              hx-get="/lawyer/cases/{{ household_id }}/timeline"
+              hx-target="#lp-tab-content"
+              hx-swap="innerHTML"
+              hx-on::before-request="document.querySelectorAll('.lp-tab-btn').forEach(b=>b.classList.remove('active')); this.classList.add('active')">
+        📋 Timeline
+      </button>
+    </div>
+  </div>
+</div>
+
+{# Tab content — loads chat immediately #}
+<div id="lp-tab-content" class="lp-tab-panel active"
+     hx-get="/lawyer/cases/{{ household_id }}/chat"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+</div>

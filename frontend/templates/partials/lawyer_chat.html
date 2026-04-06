@@ -1,0 +1,79 @@
+<div class="lp-chat-messages" id="lp-chat-messages">
+  {% for msg in messages %}
+  <div class="lp-msg-row {{ 'lawyer' if msg.is_me else 'client' }}">
+    <div class="lp-msg-meta">{{ msg.sender_name }} · {{ msg.ts }}</div>
+    <div class="lp-msg-bubble {{ 'lawyer' if msg.is_me else 'client' }}">{{ msg.body }}</div>
+  </div>
+  {% else %}
+  <div class="lp-msg-system">
+    <div class="lp-msg-system-inner">No messages yet — start the conversation</div>
+  </div>
+  {% endfor %}
+</div>
+
+<form class="lp-chat-input-bar"
+      id="lp-send-form"
+      hx-post="/lawyer/cases/{{ household_id }}/messages"
+      hx-target="#lp-chat-messages"
+      hx-swap="beforeend"
+      hx-on::after-request="this.reset(); document.getElementById('lp-msg-input').style.height='auto'; (function(){ var m=document.getElementById('lp-chat-messages'); if(m) m.scrollTop=m.scrollHeight; })()">
+  <input type="file" id="lp-file-input" multiple style="display:none">
+  <div class="lp-chat-input-row">
+    <button type="button" class="lp-attach-btn" title="Upload document"
+            onclick="document.getElementById('lp-file-input').click()">📎</button>
+    <textarea class="lp-msg-input" id="lp-msg-input" name="body"
+              rows="1" placeholder="Message client…"></textarea>
+    <button type="submit" class="lp-send-btn">Send</button>
+  </div>
+  <div class="lp-chat-hint">Shift+Enter for new line · Enter to send</div>
+</form>
+
+<script>
+(function() {
+  var currentUserId = {{ current_user_id }};
+
+  // Scroll to bottom on load
+  var msgs = document.getElementById('lp-chat-messages');
+  if (msgs) msgs.scrollTop = msgs.scrollHeight;
+
+  // Textarea: auto-grow + keyboard handling
+  var input = document.getElementById('lp-msg-input');
+  var form  = document.getElementById('lp-send-form');
+  if (input && form) {
+    input.addEventListener('input', function() { lpAutoGrow(this); });
+    input.addEventListener('keydown', function(e) {
+      if (e.key !== 'Enter') return;
+      var mobile = window.matchMedia('(pointer: coarse)').matches;
+      if (!mobile && !e.shiftKey) {
+        e.preventDefault();
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
+    });
+  }
+
+  // SSE — close any previous connection, open new one
+  if (window._lpSSE) { window._lpSSE.close(); window._lpSSE = null; }
+  window._lpSSE = new EventSource('/households/{{ household_id }}/messages/stream');
+  window._lpSSE.onmessage = function(e) {
+    var data = JSON.parse(e.data);
+    // Skip own messages — already appended by POST response
+    if (data.sender_id === currentUserId) return;
+    var msgs = document.getElementById('lp-chat-messages');
+    if (!msgs) { window._lpSSE.close(); window._lpSSE = null; return; }
+    var body = String(data.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    var ts   = data.created_at
+      ? new Date(data.created_at).toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})
+      : '';
+    msgs.insertAdjacentHTML('beforeend',
+      '<div class="lp-msg-row client">' +
+        '<div class="lp-msg-meta">Client · ' + ts + '</div>' +
+        '<div class="lp-msg-bubble client">' + body + '</div>' +
+      '</div>'
+    );
+    msgs.scrollTop = msgs.scrollHeight;
+  };
+  window._lpSSE.onerror = function() {
+    if (window._lpSSE) { window._lpSSE.close(); window._lpSSE = null; }
+  };
+})();
+</script>
