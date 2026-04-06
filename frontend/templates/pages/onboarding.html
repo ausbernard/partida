@@ -855,9 +855,6 @@
         children:         state.children
       };
 
-      console.log('submitting payload:', JSON.stringify(payload, null, 2)); // remove
-
-
       try {
         const res = await fetch('/onboarding/setup', {
           method:  'POST',
@@ -866,6 +863,11 @@
         });
 
         if (!res.ok) {
+          // 409 means already onboarded (e.g. double-submit) — just go to dashboard
+          if (res.status === 409) {
+            window.location.href = '/dashboard';
+            return;
+          }
           const data = await res.json().catch(() => ({}));
           err.textContent = data.detail || 'Something went wrong. Please try again.';
           btn.disabled = false;
@@ -940,29 +942,20 @@
       document.getElementById('full-name')?.addEventListener('input', renderMemberPreview);
       document.getElementById('full-name')?.addEventListener('blur', (e) => {
         state.full_name = e.target.value.trim();
-        saveCurrentStep(currentStep);
       });
       document.getElementById('partner-name')?.addEventListener('input', renderMemberPreview);
       document.getElementById('partner-name')?.addEventListener('blur', (e) => {
         if (!state.partner) state.partner = {};
         state.partner.full_name = e.target.value.trim();
-        // only save once we have at least a name
-        if (state.partner.full_name) saveCurrentStep(currentStep);
       });
       document.getElementById('partner-email')?.addEventListener('blur', (e) => {
         if (!state.partner) state.partner = {};
-        const val = e.target.value.trim();
-        // only attach email (and save) if it looks valid — avoids 422 on partial input
-        if (val && /^[^\s@]+@[^\s@]+\.[^\s@]+\.[^\s@]+$|^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
-          state.partner.email = val;
-          saveCurrentStep(currentStep);
-        }
+        state.partner.email = e.target.value.trim();
       });
       function syncMoveDate() {
         const m = document.getElementById('move-month').value;
         const y = document.getElementById('move-year').value;
         state.target_move_date = (m && y) ? `${y}-${m}-01` : null;
-        saveCurrentStep(currentStep);
       }
       document.getElementById('move-month')?.addEventListener('change', syncMoveDate);
       document.getElementById('move-year')?.addEventListener('change', syncMoveDate);
