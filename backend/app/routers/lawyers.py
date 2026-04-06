@@ -156,7 +156,7 @@ async def lawyer_chat_older_partial(
 ):
     await get_case_by_id(db, lawyer.id, household_id)  # access guard
 
-    msg_data     = await get_messages_cursor(db, household_id, cursor=cursor, limit=3)
+    msg_data     = await get_messages_cursor(db, household_id, cursor=cursor, limit=20)
     messages_raw = list(reversed(msg_data["messages"]))  # oldest first
 
     sender_ids = {m.sender_id for m in messages_raw}
