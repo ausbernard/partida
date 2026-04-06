@@ -101,14 +101,12 @@ async def get_current_user_no_onboarding_check(
 # lawyer guard - require lawyer
 # ============================================
 async def require_lawyer(
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_current_user_or_none),
 ) -> User:
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     if current_user.platform_role != PlatformRole.LAWYER:
-        raise HTTPException(
-            status_code=403, 
-            detail="Lawyer access required"
-        )
-
+        raise HTTPException(status_code=403, detail="Lawyer access required")
     return current_user
 
 

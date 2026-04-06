@@ -7,11 +7,12 @@ import sqlalchemy as sa
 from app.core.config import settings
 from app.core.firebase import init_firebase
 from app.database import get_db, init_db
-from app.dependencies import get_current_user, get_current_user_or_none, templates
+from app.dependencies import get_current_user, get_current_user_or_none, require_lawyer, templates
 from app.models.user import User
 from app.routers import auth, documents, households, members, onboarding, pages, lawyers, messages
 from app.routers.settings import router as settings_router
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,6 +56,15 @@ app.include_router(settings_router)
 app.include_router(lawyers.router)
 app.include_router(messages.router)
 
+# ── Exception handlers ───────────────────────────────────────────────────────
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    if exc.status_code == 401:
+        return RedirectResponse(url="/", status_code=302)
+    if exc.status_code == 403:
+        return RedirectResponse(url="/dashboard", status_code=302)
+    raise exc
+
 # ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")
 async def index(
@@ -72,11 +82,11 @@ async def index(
     return templates.TemplateResponse(request, "pages/login.html", {
         "request": request,
         "firebase_api_key":            settings.firebase_api_key,
-        "firebase_auth_domain":        settings.firebase_auth_domain,
-        "firebase_project_id":         settings.firebase_project_id,
-        "firebase_storage_bucket":     settings.firebase_storage_bucket,
+        "firebase_auth_domain":         settings.firebase_auth_domain,
+        "firebase_project_id":          settings.firebase_project_id,
+        "firebase_storage_bucket":      settings.firebase_storage_bucket,
         "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
-        "firebase_app_id":             settings.firebase_app_id,
+        "firebase_app_id":              settings.firebase_app_id,
     })
 
 # ── Signup ─────────────────────────────────────────────────────────
@@ -126,9 +136,9 @@ async def dashboard(
         },
     )
 
-# ── Lawyer portal (static UI, no auth required for now) ──────────────────────
+# ── Lawyer portal ────────────────────────────────────────────────────────────
 @app.get("/lawyer")
-async def lawyer_portal(request: Request):
+async def lawyer_portal(request: Request, lawyer: User = Depends(require_lawyer)):
     return templates.TemplateResponse(request, "lawyer_portal.html", {"request": request})
 
 # ── Health ────────────────────────────────────────────────────────────────────
