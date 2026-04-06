@@ -15,10 +15,13 @@
 
   {# ── Top bar ── #}
   <header class="lp-topbar">
-    <div class="lp-logo">
-      <div>
-        <div class="lp-logo-name">Partida</div>
-        <div class="lp-logo-sub">Law Office Dashboard</div>
+    <div class="lp-topbar-left">
+      <button class="lp-menu-btn" onclick="lpToggleSidebar()" title="Toggle cases">☰</button>
+      <div class="lp-logo">
+        <div>
+          <div class="lp-logo-name">Partida</div>
+          <div class="lp-logo-sub">Law Office Dashboard</div>
+        </div>
       </div>
     </div>
     <div class="lp-topbar-actions">
@@ -29,6 +32,8 @@
       </div>
     </div>
   </header>
+
+  <div class="lp-sidebar-backdrop" onclick="lpToggleSidebar()"></div>
 
   <div class="lp-layout">
 
@@ -59,8 +64,8 @@
           <div class="lp-chat-input-row">
             <button class="lp-attach-btn" title="Upload document"
                     onclick="document.getElementById('lp-file-input').click()">📎</button>
-            <input  class="lp-msg-input" id="lp-msg-input" type="text"
-                    placeholder="Message client…">
+            <textarea class="lp-msg-input" id="lp-msg-input"
+                      rows="1" placeholder="Message client…"></textarea>
             <button class="lp-send-btn" onclick="lpSendMsg()">Send</button>
           </div>
           <div class="lp-chat-hint" id="lp-chat-hint">

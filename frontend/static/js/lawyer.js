@@ -128,16 +128,18 @@ const LP_CASES = [
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let lp = {
-  cases:    LP_CASES.map(c => ({ ...c, messages: [...c.messages], documents: [...c.documents] })),
-  activeId: "C001",
-  tab:      "chat",
-  role:     "lawyer",
+  cases:       LP_CASES.map(c => ({ ...c, messages: [...c.messages], documents: [...c.documents] })),
+  activeId:    "C001",
+  tab:         "chat",
+  role:        "lawyer",
+  sidebarOpen: window.innerWidth > 768,  // desktop: open; mobile: closed
 };
 
 const activeCase = () => lp.cases.find(c => c.id === lp.activeId);
 
 // ── Bootstrap ─────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
+  applySidebarState();
   renderSidebar();
   renderCaseHeader();
   renderActiveTab();
@@ -280,6 +282,7 @@ function lpSendMsg() {
 
   c.messages.push({ id: Date.now(), from, text, ts });
   input.value = '';
+  input.style.height = 'auto';
   renderChat();
 
   // Reset unread for active case
@@ -414,9 +417,33 @@ function renderTimeline() {
 function lpSelectCase(id) {
   lp.activeId = id;
   lp.tab = 'chat';
+  // Auto-close sidebar on mobile after selecting a case
+  if (window.innerWidth <= 768) {
+    lp.sidebarOpen = false;
+    applySidebarState();
+  }
   renderSidebar();
   renderCaseHeader();
   renderActiveTab();
+}
+
+// ── Sidebar toggle ────────────────────────────────────────────────────────────
+function lpToggleSidebar() {
+  lp.sidebarOpen = !lp.sidebarOpen;
+  applySidebarState();
+}
+
+function applySidebarState() {
+  const root = document.querySelector('.lp-root');
+  if (!root) return;
+  const mobile = window.innerWidth <= 768;
+  if (mobile) {
+    root.classList.toggle('lp-sidebar-open', lp.sidebarOpen);
+    root.classList.remove('lp-sidebar-collapsed');
+  } else {
+    root.classList.toggle('lp-sidebar-collapsed', !lp.sidebarOpen);
+    root.classList.remove('lp-sidebar-open');
+  }
 }
 
 function lpSetTab(tab) {
@@ -438,11 +465,24 @@ function lpSetRole(role) {
 // ── Input bindings ────────────────────────────────────────────────────────────
 function bindInputs() {
   const input = document.getElementById('lp-msg-input');
-  if (input) {
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); lpSendMsg(); }
-    });
-  }
+  if (!input) return;
+  input.addEventListener('input', () => lpAutoGrow(input));
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const mobile = window.matchMedia('(pointer: coarse)').matches;
+    if (mobile) {
+      // Mobile: Enter adds a newline, Send button sends
+      return;
+    } else {
+      // Desktop: Enter sends, Shift+Enter adds newline
+      if (!e.shiftKey) { e.preventDefault(); lpSendMsg(); }
+    }
+  });
+}
+
+function lpAutoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
 }
 
 // ── Utility ───────────────────────────────────────────────────────────────────
