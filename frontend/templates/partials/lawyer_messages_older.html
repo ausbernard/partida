@@ -1,0 +1,17 @@
+{% if has_more %}
+<div id="load-more-wrap" style="text-align:center; padding:10px 0;">
+  <button class="lp-download-btn"
+          hx-get="/lawyer/cases/{{ household_id }}/chat/older?cursor={{ next_cursor }}"
+          hx-target="#load-more-wrap"
+          hx-swap="outerHTML">
+    Load earlier messages
+  </button>
+</div>
+{% endif %}
+
+{% for msg in messages %}
+<div class="lp-msg-row {{ 'lawyer' if msg.is_me else 'client' }}">
+  <div class="lp-msg-meta">{{ msg.sender_name }} · {{ msg.ts }}</div>
+  <div class="lp-msg-bubble {{ 'lawyer' if msg.is_me else 'client' }}">{{ msg.body }}</div>
+</div>
+{% endfor %}

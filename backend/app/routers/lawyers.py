@@ -143,6 +143,54 @@ async def lawyer_case_panel_partial(
 
 
 # ============================================
+# GET /lawyer/cases/{household_id}/chat/older
+# NOTE: must be registered before /chat to avoid route shadowing
+# ============================================
+@router.get("/cases/{household_id}/chat/older")
+async def lawyer_chat_older_partial(
+    household_id: int,
+    cursor: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    await get_case_by_id(db, lawyer.id, household_id)  # access guard
+
+    msg_data     = await get_messages_cursor(db, household_id, cursor=cursor, limit=3)
+    messages_raw = list(reversed(msg_data["messages"]))  # oldest first
+
+    sender_ids = {m.sender_id for m in messages_raw}
+    users_map  = {}
+    if sender_ids:
+        u_res = await db.execute(select(User).where(User.id.in_(sender_ids)))
+        users_map = {u.id: u for u in u_res.scalars().all()}
+
+    messages = []
+    for m in messages_raw:
+        is_me  = m.sender_id == lawyer.id
+        sender = users_map.get(m.sender_id)
+        sender_name = "⚖ Attorney" if is_me else (
+            (sender.full_name or sender.email) if sender else "Client"
+        )
+        ts = m.created_at.strftime("%-m/%-d, %-I:%M %p") if m.created_at else ""
+        messages.append({
+            "body":        m.body,
+            "is_me":       is_me,
+            "sender_name": sender_name,
+            "ts":          ts,
+        })
+
+    logger.debug(f"Chat older partial | household_id={household_id} lawyer_id={lawyer.id} cursor={cursor} msgs={len(messages)}")
+    return templates.TemplateResponse(request, "partials/lawyer_messages_older.html", {
+        "request":      request,
+        "household_id": household_id,
+        "messages":     messages,
+        "has_more":     msg_data["has_more"],
+        "next_cursor":  msg_data["next_cursor"],
+    })
+
+
+# ============================================
 # GET /lawyer/cases/{household_id}/chat
 # ============================================
 @router.get("/cases/{household_id}/chat")
@@ -186,6 +234,8 @@ async def lawyer_chat_partial(
         "household_id":    household_id,
         "messages":        messages,
         "current_user_id": lawyer.id,
+        "has_more":        msg_data["has_more"],
+        "next_cursor":     msg_data["next_cursor"],
     })
 
 

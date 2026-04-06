@@ -53,6 +53,7 @@ async def message_stream(
                 yield f"data: {json.dumps(message, default=str)}\n\n"
         except asyncio.CancelledError:
             unsubscribe(household_id, q)
+            raise
     
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 

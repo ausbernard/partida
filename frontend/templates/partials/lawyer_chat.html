@@ -1,4 +1,14 @@
 <div class="lp-chat-messages" id="lp-chat-messages">
+  {% if has_more %}
+  <div id="load-more-wrap" style="text-align:center; padding:10px 0;">
+    <button class="lp-download-btn"
+            hx-get="/lawyer/cases/{{ household_id }}/chat/older?cursor={{ next_cursor }}"
+            hx-target="#load-more-wrap"
+            hx-swap="outerHTML">
+      Load earlier messages
+    </button>
+  </div>
+  {% endif %}
   {% for msg in messages %}
   <div class="lp-msg-row {{ 'lawyer' if msg.is_me else 'client' }}">
     <div class="lp-msg-meta">{{ msg.sender_name }} · {{ msg.ts }}</div>
@@ -73,7 +83,7 @@
     msgs.scrollTop = msgs.scrollHeight;
   };
   window._lpSSE.onerror = function() {
-    if (window._lpSSE) { window._lpSSE.close(); window._lpSSE = null; }
+    // Don't close — EventSource will auto-reconnect every ~3s natively
   };
 })();
 </script>
