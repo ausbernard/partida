@@ -46,3 +46,9 @@ function lpAutoGrow(el) {
   el.style.height = 'auto';
   el.style.height = Math.min(el.scrollHeight, 140) + 'px';
 }
+
+// ── Logout ────────────────────────────────────────────────────────────────
+async function handleLogout() {
+  await fetch('/auth/logout', { method: 'POST' });
+  window.location.href = '/';
+}

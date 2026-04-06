@@ -121,6 +121,10 @@ async def dashboard(
     get_current_user raises on failure → FastAPI returns 401,
     which auth.py catches and redirects to /.
     """
+    from app.models.user import PlatformRole
+    if current_user.platform_role == PlatformRole.LAWYER:
+        return RedirectResponse(url="/lawyer", status_code=302)
+
     return templates.TemplateResponse(
         request,
         "base.html",

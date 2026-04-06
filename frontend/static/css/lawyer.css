@@ -600,14 +600,14 @@
 
 /* ── Mobile — sidebar as slide-over drawer ── */
 @media (max-width: 768px) {
-  .lp-topbar { padding: 0 14px; }
+  .lp-topbar { padding: 0 14px; height: 68px; }
 
   .lp-logo-sub { display: none; }
 
   /* sidebar is a fixed overlay on mobile, hidden by default */
   .lp-sidebar {
     position: fixed !important;
-    top: 56px;
+    top: 68px;
     left: 0;
     bottom: 0;
     width: 280px !important;
@@ -671,5 +671,4 @@
 
   /* role toggle — shrink labels */
   .lp-role-btn { padding: 4px 10px; font-size: 10px; }
-  .lp-btn-new { display: none; }
 }

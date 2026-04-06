@@ -101,7 +101,7 @@ async def get_current_user_no_onboarding_check(
 # lawyer guard - require lawyer
 # ============================================
 async def require_lawyer(
-    current_user: User | None = Depends(get_current_user_or_none),
+    current_user: User | None = Depends(get_current_user_no_onboarding_check),
 ) -> User:
     if current_user is None:
         raise HTTPException(status_code=401, detail="Not authenticated")

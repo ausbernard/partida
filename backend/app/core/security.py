@@ -44,7 +44,7 @@ async def verify_token_with_firebase(session_cookie: str) -> dict:
         # - Firebase checks: valid signature, not expired, issued by our project
         decoded_token = firebase_admin_auth.verify_session_cookie(
             session_cookie,
-            check_revoked=True
+            check_revoked=False
         )
         # - If valid → returns decoded token with firebase_uid, email
         return decoded_token

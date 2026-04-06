@@ -3,11 +3,12 @@ import logging
 from app.core.config import settings
 from app.database import get_db
 from app.services.user_service import upsert_user_from_token
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Request
 from fastapi.responses import JSONResponse
 from firebase_admin import auth as firebase_auth
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
+from firebase_admin import auth
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", redirect_slashes=False)
@@ -18,6 +19,22 @@ router = APIRouter(prefix="/auth", redirect_slashes=False)
 class SessionRequest(BaseModel):
     """The raw Firebase ID token sent from the frontend once at login."""
     id_token: str
+
+# ============================================
+# GET /auth/check
+# ============================================
+@router.get("/check", response_model=None)
+async def check_session(request: Request):
+    session_cookie = request.cookies.get("session")
+    
+    try:
+        # Try verification
+        decoded = auth.verify_session_cookie(session_cookie, check_revoked=False)
+        return JSONResponse({"valid": True})
+        
+    except Exception as e:
+        print(f"Verification error: {type(e).__name__}: {str(e)}")  # SEE THIS
+        return JSONResponse({"valid": False}, status_code=401)
 
 # ============================================
 # POST /auth/session
@@ -96,7 +113,9 @@ async def create_session(
     json_response = JSONResponse(content={
         "status": "ok",
         "new_user": is_new_user,
-        "email": email
+        "email": email,
+        "onboarding_complete": bool(user.onboarding_complete),
+        "platform_role": user.platform_role.value if user.platform_role else "client",
     })
     
     json_response.set_cookie(
@@ -105,7 +124,8 @@ async def create_session(
         max_age=expires_in,
         httponly=True,
         secure=settings.environment == "production",
-        samesite="lax"
+        samesite="lax",
+        path="/"
     )
 
     logger.info(f"Session established | firebase_uid={firebase_uid} email={email} new_user={is_new_user}")
