@@ -26,7 +26,6 @@
     </div>
     <div class="lp-topbar-actions">
       <button class="lp-btn-new" onclick="window.location='/lawyer/onboarding'">+ New Client</button>
-      <a href="#" onclick="handleLogout()" style="font-size:11px; color:var(--ink-faint); text-decoration:none; border:0.5px solid var(--ink-faint); border-radius:20px; padding:4px 12px; letter-spacing:.04em;">Sign out</a>
     </div>
   </header>
 
@@ -47,7 +46,11 @@
            hx-trigger="load"
            hx-swap="innerHTML">
       </div>
-      <div class="lp-sidebar-footer">Law Office Dashboard</div>
+      <div class="lp-sidebar-footer">
+        <a href="#" onclick="handleLogout()" class="lp-signout-btn">
+          <span style="font-size:14px; line-height:1;">&#x2192;</span> Sign out
+        </a>
+      </div>
     </aside>
 
     {# ── Main — populated by HTMX when a case is selected ── #}

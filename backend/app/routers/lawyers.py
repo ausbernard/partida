@@ -94,7 +94,7 @@ async def lawyer_case_list_partial(
             days_left = (h.lawyer_deadline.date() - date_type.today()).days
             if days_left < 7:
                 urgency = "urgent"
-                badge_cls, badge_label = "lp-badge-urgent", "⚠ Urgent"
+                badge_cls, badge_label = "lp-badge-urgent", "▲ Urgent"
 
         cases.append({
             "household_id": h.id,

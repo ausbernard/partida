@@ -35,9 +35,9 @@ from app.models.message import Message
 # ── Configuration ─────────────────────────────────────────────────────────────
 # Set LAWYER_FIREBASE_UID to your actual Firebase UID to log in as this lawyer.
 # It can be any unique string if you only want to inspect the DB.
-LAWYER_FIREBASE_UID = "Z6C7HNerQMUemKxZ6cWVGonWASV2"
-LAWYER_EMAIL        = "test@partida.dev"
-LAWYER_NAME         = "Sofia Partida"
+LAWYER_FIREBASE_UID = "cg9y4TXes1VbQIW1iK10PvfEW3D3"
+LAWYER_EMAIL        = "sandratest@partida.dev"
+LAWYER_NAME         = "Sandra Partida"
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 NOW = datetime.now(timezone.utc)
@@ -152,6 +152,13 @@ async def reset_seed(db):
     )
     lawyer = lawyer_res.scalar_one_or_none()
 
+    # Also find lawyer by firebase_uid in case email differs
+    if not lawyer:
+        lawyer_res2 = await db.execute(
+            select(User).where(User.firebase_uid == LAWYER_FIREBASE_UID)
+        )
+        lawyer = lawyer_res2.scalar_one_or_none()
+
     if lawyer:
         household_res = await db.execute(
             select(Household).where(Household.lawyer_id == lawyer.id)
@@ -163,7 +170,9 @@ async def reset_seed(db):
             await db.execute(delete(Message).where(Message.household_id.in_(household_ids)))
             await db.execute(delete(CaseStep).where(CaseStep.household_id.in_(household_ids)))
 
+        # Also delete any messages where sender is a seeded client (handles orphaned rows)
         if client_user_ids:
+            await db.execute(delete(Message).where(Message.sender_id.in_(client_user_ids)))
             await db.execute(delete(User).where(User.id.in_(client_user_ids)))
 
         if household_ids:
@@ -180,9 +189,12 @@ async def seed():
     reset = "--reset" in sys.argv
 
     async with SessionLocal() as db:
-        # Check if already seeded
-        existing = await db.execute(select(User).where(User.email == LAWYER_EMAIL))
+        # Check by firebase_uid first (authoritative), fall back to email
+        existing = await db.execute(select(User).where(User.firebase_uid == LAWYER_FIREBASE_UID))
         lawyer = existing.scalar_one_or_none()
+        if not lawyer:
+            existing = await db.execute(select(User).where(User.email == LAWYER_EMAIL))
+            lawyer = existing.scalar_one_or_none()
 
         if lawyer and not reset:
             print(f"ℹ  Lawyer '{LAWYER_EMAIL}' already exists. Pass --reset to wipe and re-seed.")
@@ -190,11 +202,14 @@ async def seed():
 
         if reset:
             await reset_seed(db)
-            # Re-fetch after reset
-            existing = await db.execute(select(User).where(User.email == LAWYER_EMAIL))
+            # Re-fetch after reset — lawyer record is kept, only cases/clients are wiped
+            existing = await db.execute(select(User).where(User.firebase_uid == LAWYER_FIREBASE_UID))
             lawyer = existing.scalar_one_or_none()
+            if not lawyer:
+                existing = await db.execute(select(User).where(User.email == LAWYER_EMAIL))
+                lawyer = existing.scalar_one_or_none()
 
-        # ── 1. Create lawyer user ─────────────────────────────────────────
+        # ── 1. Create or update lawyer user ──────────────────────────────
         if not lawyer:
             lawyer = User(
                 firebase_uid      = LAWYER_FIREBASE_UID,
@@ -209,7 +224,13 @@ async def seed():
             await db.flush()
             print(f"   Lawyer created: {LAWYER_NAME} (id={lawyer.id})")
         else:
-            print(f"   Lawyer exists: {LAWYER_NAME} (id={lawyer.id})")
+            lawyer.firebase_uid       = LAWYER_FIREBASE_UID
+            lawyer.email              = LAWYER_EMAIL
+            lawyer.full_name          = LAWYER_NAME
+            lawyer.platform_role      = PlatformRole.LAWYER
+            lawyer.onboarding_complete = True
+            await db.flush()
+            print(f"   Lawyer updated: {LAWYER_NAME} (id={lawyer.id})")
 
         step_count = 0
         msg_count  = 0

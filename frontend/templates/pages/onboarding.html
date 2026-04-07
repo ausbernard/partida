@@ -113,7 +113,7 @@
 
     .card { background: var(--cream-card); border: 0.5px solid var(--border); border-radius: 20px; padding: 22px; margin-bottom: 14px; }
 
-    .card-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hint); margin-bottom: 12px; font-weight: 400; display: block; }
+    .card-label { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); margin-bottom: 12px; font-weight: 400; display: block; }
 
     .option-grid { display: grid; gap: 8px; }
     .option-grid.cols-2 { grid-template-columns: 1fr 1fr; }
@@ -145,7 +145,7 @@
 
     .field { margin-bottom: 13px; }
 
-    .field label { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hint); margin-bottom: 6px; font-weight: 400; }
+    .field label { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); margin-bottom: 6px; font-weight: 400; }
 
     .field input {
       width: 100%; padding: 12px 13px;
@@ -206,7 +206,7 @@
     .review-key { color: var(--muted); font-weight: 300; }
     .review-val { color: var(--ink); font-weight: 400; text-align: right; max-width: 60%; }
 
-    .review-note { font-size: 12px; color: var(--hint); font-weight: 300; line-height: 1.65; border-left: 1.5px solid var(--border-mid); padding-left: 14px; margin-top: 6px; }
+    .review-note { font-size: 13px; color: var(--ink); font-weight: 300; line-height: 1.65; border-left: 1.5px solid var(--border-mid); padding-left: 14px; margin-top: 6px; }
 
     .btn-row { display: flex; gap: 10px; }
 
@@ -417,7 +417,7 @@
             <option value="">Year</option>
           </select>
         </div>
-        <p style="font-size:11px;color:var(--hint);font-weight:300;padding-left:2px;">
+        <p style="font-size:13px;color:var(--ink);font-weight:300;padding-left:2px;">
           Optional — you can update this anytime.
         </p>
       </div>
@@ -908,6 +908,15 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      // ── Populate year dropdown first so hydration can set it ───────────
+      const _yearSel = document.getElementById('move-year');
+      const _today = new Date();
+      for (let y = _today.getFullYear(); y <= _today.getFullYear() + 5; y++) {
+        const opt = document.createElement('option');
+        opt.value = y; opt.textContent = y;
+        _yearSel.appendChild(opt);
+      }
+
       // ── Hydrate UI from saved state ────────────────────────────────────
       const visaOpt = document.querySelector(`.opt[data-value="${state.visa_type}"]`);
       if (visaOpt) {
@@ -960,14 +969,6 @@
       document.getElementById('move-month')?.addEventListener('change', syncMoveDate);
       document.getElementById('move-year')?.addEventListener('change', syncMoveDate);
 
-      // ── Init — populate year dropdown ──────────────────────────────────
-      const today = new Date();
-      const yearSel = document.getElementById('move-year');
-      for (let y = today.getFullYear(); y <= today.getFullYear() + 5; y++) {
-        const opt = document.createElement('option');
-        opt.value = y; opt.textContent = y;
-        yearSel.appendChild(opt);
-      }
       renderHouseholdStep();
     });
   </script>
