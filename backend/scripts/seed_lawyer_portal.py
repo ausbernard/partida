@@ -37,7 +37,7 @@ from app.models.message import Message
 # It can be any unique string if you only want to inspect the DB.
 LAWYER_FIREBASE_UID = "cg9y4TXes1VbQIW1iK10PvfEW3D3"
 LAWYER_EMAIL        = "sandratest@partida.dev"
-LAWYER_NAME         = "Sandra Partida"
+LAWYER_NAME         = "Sandra G"
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 NOW = datetime.now(timezone.utc)

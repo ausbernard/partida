@@ -1,0 +1,86 @@
+{# OOB: keep Messages nav badge in sync with actual unread count #}
+{% if total_unread > 0 %}
+<span id="sb-unread-badge" class="nb" hx-swap-oob="true">{{ total_unread }}</span>
+{% else %}
+<span id="sb-unread-badge" class="nb" hx-swap-oob="true" style="display:none"></span>
+{% endif %}
+
+<div class="stat-grid">
+  <div class="sc">
+    <div class="sc-lbl">Active clients</div>
+    <div class="sc-val">{{ total_clients }}</div>
+    <div class="sc-sub">{{ total_unread }} unread message{{ 's' if total_unread != 1 else '' }}</div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Unread messages</div>
+    <div class="sc-val">{{ total_unread }}</div>
+    <div class="sc-sub">Across {{ unread_cases }} client{{ 's' if unread_cases != 1 else '' }}</div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Steps pending</div>
+    <div class="sc-val">{{ total_pending }}</div>
+    <div class="sc-sub">Across all cases</div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Next deadline</div>
+    {% if next_deadline %}
+    <div class="sc-val" style="font-size:15px;margin-top:2px">{{ next_deadline.date.strftime('%b %-d') }}</div>
+    <div class="sc-sub sc-warn">{{ next_deadline.client_name }} — {{ next_deadline.days_left }} day{{ 's' if next_deadline.days_left != 1 else '' }}</div>
+    {% else %}
+    <div class="sc-val" style="font-size:15px;margin-top:2px">—</div>
+    <div class="sc-sub">No upcoming deadlines</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if urgent_notice %}
+<div class="notice">
+  <div class="nd"></div>
+  {{ urgent_notice }}
+</div>
+{% endif %}
+
+<div class="two-col">
+  <div class="card card-last">
+    <div class="ct">Recent messages</div>
+    {% for msg in recent_messages %}
+    <div class="mr"
+         hx-get="/lawyer/cases/{{ msg.household_id }}/panel"
+         hx-target="#pg-case"
+         hx-swap="innerHTML"
+         hx-on::after-request="lpSetCaseActive(document.getElementById('ci-{{ msg.household_id }}'))"
+         style="cursor:pointer">
+      <div class="m-av">{{ msg.initial }}</div>
+      <div class="m-body">
+        <div class="m-name">
+          {{ msg.client_name }}
+          {% if msg.unread %}<div class="m-ud"></div>{% endif %}
+        </div>
+        <div class="m-prev">{{ msg.preview }}</div>
+      </div>
+      <div class="m-time">{{ msg.ts }}</div>
+    </div>
+    {% else %}
+    <div style="font-size:12px;color:#A8A59C;font-weight:300;font-style:italic;padding:8px 0">No messages yet.</div>
+    {% endfor %}
+  </div>
+
+  <div class="card card-last">
+    <div class="ct">Upcoming deadlines</div>
+    {% for dl in upcoming_deadlines %}
+    {% if dl.days_left <= 7 %}{% set pill = 'p-urg' %}
+    {% elif dl.days_left <= 21 %}{% set pill = 'p-soon' %}
+    {% else %}{% set pill = 'p-ok' %}{% endif %}
+    <div class="dl-row">
+      <div class="dl-date">{{ dl.date.strftime('%b %-d') }}</div>
+      <div class="dl-info">
+        <div class="dl-title">Case deadline</div>
+        <div class="dl-client">{{ dl.client_name }}</div>
+      </div>
+      <div class="pill {{ pill }}">{{ dl.days_left }}d</div>
+    </div>
+    {% else %}
+    <div style="font-size:12px;color:#A8A59C;font-weight:300;font-style:italic;padding:8px 0">No upcoming deadlines.</div>
+    {% endfor %}
+  </div>
+</div>

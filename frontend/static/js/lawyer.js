@@ -1,44 +1,49 @@
 // ── Lawyer Portal — JS ───────────────────────────────────────────────────────
-// All data rendering is handled server-side via HTMX.
-// This file owns: sidebar toggle, active case highlight, textarea auto-grow.
 
-// ── State ─────────────────────────────────────────────────────────────────────
-let lp = {
-  sidebarOpen: window.innerWidth > 768,
-};
-
-// ── Bootstrap ─────────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  applySidebarState();
-});
-
-// ── Sidebar toggle (Slack-style) ──────────────────────────────────────────────
-function lpToggleSidebar() {
-  lp.sidebarOpen = !lp.sidebarOpen;
-  applySidebarState();
+// ── Sidebar ───────────────────────────────────────────────────────────────────
+function toggleSidebar() {
+  document.querySelector('.app').classList.toggle('sb-open');
 }
 
-function applySidebarState() {
-  const root   = document.querySelector('.lp-root');
-  if (!root) return;
-  const mobile = window.innerWidth <= 768;
-  if (mobile) {
-    root.classList.toggle('lp-sidebar-open', lp.sidebarOpen);
-    root.classList.remove('lp-sidebar-collapsed');
-  } else {
-    root.classList.toggle('lp-sidebar-collapsed', !lp.sidebarOpen);
-    root.classList.remove('lp-sidebar-open');
-  }
+function closeSidebar() {
+  document.querySelector('.app').classList.remove('sb-open');
 }
 
-// ── Active case highlight in sidebar ─────────────────────────────────────────
-function lpSetActive(el) {
-  document.querySelectorAll('.lp-case-item').forEach(i => i.classList.remove('active'));
-  el.classList.add('active');
-  if (window.innerWidth <= 768) {
-    lp.sidebarOpen = false;
-    applySidebarState();
+function _isMobile() {
+  return window.innerWidth <= 768;
+}
+
+// ── Page navigation ───────────────────────────────────────────────────────────
+function go(id) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  const pg = document.getElementById('pg-' + id);
+  if (pg) pg.classList.add('on');
+
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('on'));
+  document.querySelectorAll('.ci').forEach(c => c.classList.remove('on'));
+
+  const niMap = { home: 0, clients: 1, messages: 2, rules: 3 };
+  if (niMap[id] !== undefined) {
+    const navItems = document.querySelectorAll('.ni');
+    if (navItems[niMap[id]]) navItems[niMap[id]].classList.add('on');
   }
+
+  if (typeof renderRules === 'function' && id === 'rules') renderRules();
+
+  if (_isMobile()) closeSidebar();
+}
+
+// Called after HTMX loads a case panel into #pg-case
+function lpSetCaseActive(el) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  const pg = document.getElementById('pg-case');
+  if (pg) pg.classList.add('on');
+
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('on'));
+  document.querySelectorAll('.ci').forEach(c => c.classList.remove('on'));
+  if (el) el.classList.add('on');
+
+  if (_isMobile()) closeSidebar();
 }
 
 // ── Textarea auto-grow ────────────────────────────────────────────────────────
@@ -47,7 +52,7 @@ function lpAutoGrow(el) {
   el.style.height = Math.min(el.scrollHeight, 140) + 'px';
 }
 
-// ── Logout ────────────────────────────────────────────────────────────────
+// ── Logout ─────────────────────────────────────────────────────────────────────
 async function handleLogout() {
   await fetch('/auth/logout', { method: 'POST' });
   window.location.href = '/';

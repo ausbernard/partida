@@ -143,7 +143,11 @@ async def dashboard(
 # ── Lawyer portal ────────────────────────────────────────────────────────────
 @app.get("/lawyer")
 async def lawyer_portal(request: Request, lawyer: User = Depends(require_lawyer)):
-    return templates.TemplateResponse(request, "lawyer_portal.html", {"request": request})
+    lawyer_name = lawyer.full_name or lawyer.email.split("@")[0]
+    return templates.TemplateResponse(request, "lawyer_portal.html", {
+        "request":     request,
+        "lawyer_name": lawyer_name,
+    })
 
 # ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/health")

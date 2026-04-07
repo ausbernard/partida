@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, date as date_type
+from datetime import datetime, date as date_type, timedelta
 from fastapi import APIRouter, Depends, Form, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,6 +32,14 @@ _STATUS_BADGE = {
     HouseholdStatus.CLOSED:      ("lp-badge-pending", "Closed"),
 }
 
+# Maps badge class → v2 pill class
+_PILL_CLS = {
+    "lp-badge-active":  "p-act",
+    "lp-badge-review":  "p-rev",
+    "lp-badge-pending": "p-ok",
+    "lp-badge-urgent":  "p-urg",
+}
+
 _VISA_DISPLAY = {
     "D7":          "Passive Income (D7)",
     "D8":          "Digital Nomad (D8)",
@@ -41,6 +49,25 @@ _VISA_DISPLAY = {
     "EB2":         "EB-2 Green Card",
     "O1A":         "O-1A Petition",
 }
+
+
+def _get_initials(name: str) -> str:
+    parts = name.split()
+    if len(parts) >= 2:
+        return (parts[0][0] + parts[-1][0]).upper()
+    return name[:2].upper() if len(name) >= 2 else name[0].upper()
+
+
+def _fmt_msg_time(dt) -> str:
+    if not dt:
+        return ""
+    today = date_type.today()
+    msg_date = dt.date() if hasattr(dt, "date") else dt
+    if msg_date == today:
+        return dt.strftime("%-I:%M %p")
+    elif msg_date == today - timedelta(days=1):
+        return "Yesterday"
+    return dt.strftime("%b %-d")
 
 
 async def _primary_name(db: AsyncSession, household_id: int) -> str:
@@ -129,15 +156,23 @@ async def lawyer_case_panel_partial(
     household   = await get_case_by_id(db, lawyer.id, household_id)
     client_name = await _primary_name(db, household_id)
     badge_cls, badge_label = _STATUS_BADGE.get(household.case_status, ("lp-badge-pending", "Pending"))
+    pill_cls = _PILL_CLS.get(badge_cls, "p-ok")
+
+    if household.lawyer_deadline:
+        days_left = (household.lawyer_deadline.date() - date_type.today()).days
+        if days_left < 7:
+            badge_label, pill_cls = "Urgent", "p-urg"
 
     logger.debug(f"Case panel partial | household_id={household_id} lawyer_id={lawyer.id}")
     return templates.TemplateResponse(request, "partials/lawyer_case_panel.html", {
         "request":      request,
         "household_id": household_id,
         "client_name":  client_name,
-        "visa_type":    household.visa_type,
+        "initial":      _get_initials(client_name),
+        "visa_display": _VISA_DISPLAY.get(household.visa_type, household.visa_type),
         "badge_cls":    badge_cls,
         "badge_label":  badge_label,
+        "pill_cls":     pill_cls,
         "deadline":     household.lawyer_deadline,
     })
 
@@ -337,6 +372,197 @@ async def lawyer_onboarding_page(
 ):
     return templates.TemplateResponse(request, "lawyer_onboarding.html", {
         "request": request,
+    })
+
+
+# ============================================
+# GET /lawyer/cases/{household_id}/checklist
+# ============================================
+@router.get("/cases/{household_id}/checklist")
+async def lawyer_checklist_partial(
+    household_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    await get_case_by_id(db, lawyer.id, household_id)  # access guard
+    steps = await get_steps_for_lawyer(db, household_id)
+
+    next_action = None
+    for s in steps:
+        if s.status == CaseStepStatus.IN_PROGRESS:
+            next_action = s
+            break
+    if not next_action:
+        for s in steps:
+            if s.status == CaseStepStatus.NOT_STARTED:
+                next_action = s
+                break
+
+    logger.debug(f"Checklist partial | household_id={household_id} lawyer_id={lawyer.id}")
+    return templates.TemplateResponse(request, "partials/lawyer_checklist.html", {
+        "request":     request,
+        "steps":       steps,
+        "next_action": next_action,
+    })
+
+
+# ============================================
+# GET /lawyer/pages/home
+# ============================================
+@router.get("/pages/home")
+async def lawyer_page_home(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    households = await get_all_cases(db, lawyer.id)
+    total_clients = len(households)
+    total_unread = 0
+    unread_cases = 0
+    total_pending = 0
+    upcoming_deadlines = []
+    recent_messages = []
+    urgent_notice = None
+
+    for h in households:
+        client_name = await _primary_name(db, h.id)
+        unread = await get_unread_count(db, h.id, lawyer.id)
+        total_unread += unread
+        if unread > 0:
+            unread_cases += 1
+
+        # Pending steps
+        steps = await get_steps_for_lawyer(db, h.id)
+        total_pending += sum(1 for s in steps if s.status != CaseStepStatus.COMPLETE)
+
+        # Upcoming deadline
+        if h.lawyer_deadline:
+            days_left = (h.lawyer_deadline.date() - date_type.today()).days
+            upcoming_deadlines.append({
+                "date": h.lawyer_deadline,
+                "client_name": client_name,
+                "days_left": days_left,
+            })
+            if days_left <= 7 and not urgent_notice:
+                urgent_notice = f"{client_name}'s deadline is in {days_left} day{'s' if days_left != 1 else ''}."
+
+        # Recent messages
+        msg_data = await get_messages_cursor(db, h.id, limit=1)
+        last_msg = msg_data["messages"][0] if msg_data["messages"] else None
+        if last_msg:
+            recent_messages.append({
+                "household_id": h.id,
+                "client_name":  client_name,
+                "initial":      _get_initials(client_name),
+                "preview":      (last_msg.body or "")[:70],
+                "ts":           _fmt_msg_time(last_msg.created_at),
+                "unread":       unread > 0,
+                "_raw_ts":      last_msg.created_at,
+            })
+
+    upcoming_deadlines.sort(key=lambda x: x["date"])
+    recent_messages.sort(key=lambda x: x.get("_raw_ts") or datetime.min, reverse=True)
+
+    next_deadline = upcoming_deadlines[0] if upcoming_deadlines else None
+
+    logger.debug(f"Home page partial | lawyer_id={lawyer.id}")
+    return templates.TemplateResponse(request, "partials/lawyer_page_home.html", {
+        "request":            request,
+        "total_clients":      total_clients,
+        "total_unread":       total_unread,
+        "unread_cases":       unread_cases,
+        "total_pending":      total_pending,
+        "next_deadline":      next_deadline,
+        "urgent_notice":      urgent_notice,
+        "recent_messages":    recent_messages[:4],
+        "upcoming_deadlines": upcoming_deadlines[:4],
+    })
+
+
+# ============================================
+# GET /lawyer/pages/clients
+# ============================================
+@router.get("/pages/clients")
+async def lawyer_page_clients(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    households = await get_all_cases(db, lawyer.id)
+    clients = []
+
+    for h in households:
+        client_name = await _primary_name(db, h.id)
+        badge_cls, badge_label = _STATUS_BADGE.get(h.case_status, ("lp-badge-pending", "Pending"))
+        pill_cls = _PILL_CLS.get(badge_cls, "p-ok")
+
+        if h.lawyer_deadline:
+            days_left = (h.lawyer_deadline.date() - date_type.today()).days
+            if days_left < 7:
+                badge_label, pill_cls = "Urgent", "p-urg"
+
+        steps = await get_steps_for_lawyer(db, h.id)
+        docs_awaited = sum(1 for s in steps if s.status != CaseStepStatus.COMPLETE)
+
+        msg_data = await get_messages_cursor(db, h.id, limit=1)
+        last_msg = msg_data["messages"][0] if msg_data["messages"] else None
+
+        clients.append({
+            "household_id": h.id,
+            "client_name":  client_name,
+            "initial":      _get_initials(client_name),
+            "visa_display": _VISA_DISPLAY.get(h.visa_type, h.visa_type),
+            "badge_label":  badge_label,
+            "pill_cls":     pill_cls,
+            "deadline":     h.lawyer_deadline,
+            "docs_awaited": docs_awaited,
+            "last_message": (last_msg.body or "")[:70] if last_msg else None,
+            "last_contact": _fmt_msg_time(last_msg.created_at) if last_msg else None,
+        })
+
+    logger.debug(f"Clients page partial | lawyer_id={lawyer.id}")
+    return templates.TemplateResponse(request, "partials/lawyer_page_clients.html", {
+        "request": request,
+        "clients": clients,
+        "total":   len(clients),
+    })
+
+
+# ============================================
+# GET /lawyer/pages/messages
+# ============================================
+@router.get("/pages/messages")
+async def lawyer_page_messages(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    households = await get_all_cases(db, lawyer.id)
+    messages = []
+
+    for h in households:
+        client_name = await _primary_name(db, h.id)
+        unread = await get_unread_count(db, h.id, lawyer.id)
+        msg_data = await get_messages_cursor(db, h.id, limit=1)
+        last_msg = msg_data["messages"][0] if msg_data["messages"] else None
+
+        messages.append({
+            "household_id": h.id,
+            "client_name":  client_name,
+            "initial":      _get_initials(client_name),
+            "preview":      (last_msg.body or "")[:70] if last_msg else None,
+            "ts":           _fmt_msg_time(last_msg.created_at) if last_msg else "",
+            "unread":       unread > 0,
+            "_raw_ts":      last_msg.created_at if last_msg else None,
+        })
+
+    messages.sort(key=lambda x: x.get("_raw_ts") or datetime.min, reverse=True)
+
+    logger.debug(f"Messages page partial | lawyer_id={lawyer.id}")
+    return templates.TemplateResponse(request, "partials/lawyer_page_messages.html", {
+        "request":  request,
+        "messages": messages,
     })
 
 

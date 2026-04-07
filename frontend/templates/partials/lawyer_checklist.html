@@ -1,0 +1,54 @@
+{% if next_action %}
+<div class="card">
+  <div class="ct">Next action</div>
+  <div style="font-size:12px;color:#1C1B18;margin-bottom:5px;font-weight:500">{{ next_action.title }}</div>
+  {% if next_action.description %}
+  <div style="font-size:11px;color:#7A7870;font-weight:300">{{ next_action.description }}</div>
+  {% endif %}
+  {% if next_action.step_date %}
+  <div style="font-size:10px;color:#A8A59C;margin-top:6px;font-weight:300">Due {{ next_action.step_date.strftime('%b %-d, %Y') }}</div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <div class="ct">Next action</div>
+  <div style="font-size:12px;color:#A8A59C;font-weight:300;font-style:italic">All steps complete</div>
+</div>
+{% endif %}
+
+<div class="card card-last">
+  <div class="ct">Checklist</div>
+  {% if steps %}
+  {% for step in steps %}
+  {% if step.status.value == 'complete' %}
+  <div class="checklist-item">
+    <div class="ch-box ch-done">✓</div>
+    <div>
+      <div class="ch-label ch-done-label">{{ step.title }}</div>
+      {% if step.description %}<div class="ch-note">{{ step.description }}</div>{% endif %}
+    </div>
+  </div>
+  {% elif step.status.value == 'in_progress' %}
+  <div class="checklist-item">
+    <div class="ch-box ch-pend"></div>
+    <div>
+      <div class="ch-label">{{ step.title }}</div>
+      {% if step.description %}<div class="ch-note">{{ step.description }}</div>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="checklist-item">
+    <div class="ch-box ch-todo"></div>
+    <div>
+      <div class="ch-label">{{ step.title }}</div>
+      {% if step.description %}<div class="ch-note">{{ step.description }}</div>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% else %}
+  <div style="font-size:11px;color:#A8A59C;font-weight:300;font-style:italic;padding:4px 0">
+    No checklist steps yet.
+  </div>
+  {% endif %}
+</div>
