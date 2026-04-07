@@ -86,6 +86,24 @@ _FAMILY_DOCS = [
     "Travel Insurance",
 ]
 
+_DOC_KEY_TO_TYPE: dict[str, DocumentType] = {
+    "passport":                        DocumentType.DATE_SENSITIVE,
+    "passport_photos":                 DocumentType.FIXED_VALIDITY,
+    "official_forms":                  DocumentType.PROCESS,
+    "fbi_background_check":            DocumentType.DATE_SENSITIVE,
+    "fbi_background_check_apostilled": DocumentType.DATE_SENSITIVE,
+    "nif":                             DocumentType.PROCESS,
+    "drivers_license":                 DocumentType.FIXED_VALIDITY,
+    "flight_tickets":                  DocumentType.BINARY,
+    "proof_of_accommodation":          DocumentType.BINARY,
+    "proof_of_subsistence":            DocumentType.DATE_SENSITIVE,
+    "bank_statement":                  DocumentType.DATE_SENSITIVE,
+    "printed_checklist":               DocumentType.BINARY,
+    "tax_return":                      DocumentType.BINARY,
+    "personal_statement":              DocumentType.BINARY,
+    "travel_insurance":                DocumentType.FIXED_VALIDITY,
+}
+
 _TYPE_TO_SCHEMA = {
     DocumentType.BINARY:          BinaryMetadata,
     DocumentType.DATE_SENSITIVE:  DateSensitiveMetadata,
@@ -114,16 +132,20 @@ async def seed_household_documents(
     personal_docs = []
     for member_id in adult_member_ids:
         for title in _ADULT_PERSONAL_DOCS:
+            doc_key = _TITLE_TO_DOC_KEY.get(title)
             personal_docs.append(PersonalDocument(
                 title=title, member_id=member_id,
-                doc_key=_TITLE_TO_DOC_KEY.get(title),
+                doc_key=doc_key,
+                document_type=_DOC_KEY_TO_TYPE.get(doc_key),
                 status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
             ))
     for member_id in child_member_ids:
         for title in _CHILD_PERSONAL_DOCS:
+            doc_key = _TITLE_TO_DOC_KEY.get(title)
             personal_docs.append(PersonalDocument(
                 title=title, member_id=member_id,
-                doc_key=_TITLE_TO_DOC_KEY.get(title),
+                doc_key=doc_key,
+                document_type=_DOC_KEY_TO_TYPE.get(doc_key),
                 status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
             ))
     db.add_all(personal_docs)
@@ -139,10 +161,12 @@ async def seed_household_documents(
             )
         )
         fbi_doc = fbi_result.scalar_one()
+        _apost_key = _TITLE_TO_DOC_KEY.get("FBI Background Check Apostilled")
         apostille_docs.append(PersonalDocument(
             title="FBI Background Check Apostilled",
             member_id=member_id,
-            doc_key=_TITLE_TO_DOC_KEY.get("FBI Background Check Apostilled"),
+            doc_key=_apost_key,
+            document_type=_DOC_KEY_TO_TYPE.get(_apost_key),
             status=DocumentStatus.NOT_STARTED,
             depends_on_ids=[fbi_doc.id],
         ))
@@ -155,6 +179,7 @@ async def seed_household_documents(
             household_id=household_id,
             member_ids=all_member_ids,
             doc_key=_TITLE_TO_DOC_KEY.get(title),
+            document_type=_DOC_KEY_TO_TYPE.get(_TITLE_TO_DOC_KEY.get(title)),
             status=DocumentStatus.NOT_STARTED,
             depends_on_ids=[],
         )
