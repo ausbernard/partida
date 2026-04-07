@@ -118,7 +118,8 @@
         {% set member_name = members | selectattr("id", "equalto", member_id) | map(attribute="name") | first %}
         {% set this_doc_id = doc.member_doc_ids[member_id] if doc.member_doc_ids is defined and member_id in doc.member_doc_ids else doc.id %}
         <div class="status-picker" id="picker-{{ this_doc_id }}-{{ member_id }}">
-          <div class="doc-member-tag s-{{ status.value }}" onclick="togglePicker(this)">
+          <div class="doc-member-tag s-{{ status.value }}" onclick="togglePicker(this)"
+               {% if doc.shared %}data-shared="true"{% endif %}>
             <span class="doc-tag-dot"></span>
             {% if not doc.shared %}{{ member_name }}{% else %}{{ status.label }}{% endif %}
           </div>
