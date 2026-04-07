@@ -86,6 +86,28 @@ async def tabs(
         {**base_context(request), "members": members},
     )
 
+@router.get("/overall-progress")
+async def overall_progress(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ctx = await get_summary_stats(db, current_user.household_id)
+    overall = {
+        "total":       ctx["ov_total"],
+        "finished":    ctx["ov_finished"],
+        "in_progress": ctx["ov_inprog"],
+        "blocked":     ctx["ov_blocked"],
+        "not_started": ctx["ov_notstart"],
+        "pct":         ctx["ov_pct"],
+    }
+    return templates.TemplateResponse(
+        request,
+        "fragments/overall_progress.html",
+        {**base_context(request), "overall": overall},
+    )
+
+
 @router.get("/summary")
 async def summary(
     request: Request,

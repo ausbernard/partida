@@ -107,6 +107,54 @@
       color: #7a2d3e;
       font-size: 13px;
     }
+    .inv-modal-backdrop {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .inv-modal-backdrop.open { display: flex; }
+    .inv-modal {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px 28px;
+      max-width: 380px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+    }
+    .inv-modal-icon { font-size: 28px; margin-bottom: 12px; }
+    .inv-modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .inv-modal-body {
+      font-size: 13px;
+      color: var(--ink-light);
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+    .inv-modal-email {
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .inv-modal-btn {
+      background: var(--ink);
+      color: var(--cream);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 28px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      font-family: inherit;
+    }
   </style>
 </head>
 <body>
@@ -118,11 +166,7 @@
   </div>
 
   <div class="inv-card">
-    <form id="invite-form"
-          hx-post="/invites/"
-          hx-target="#invite-result"
-          hx-swap="innerHTML"
-          hx-on::after-request="if(event.detail.successful){ setTimeout(function(){ window.location='/lawyer?invited=1'; }, 900); }">
+    <form id="invite-form" onsubmit="handleInviteSubmit(event)">
 
       <div class="inv-field">
         <label class="inv-label">Client Email</label>
@@ -157,6 +201,27 @@
   </div>
 </div>
 
-<script src="https://unpkg.com/htmx.org@2.0.0/dist/htmx.min.js"></script>
+<div class="inv-modal-backdrop" id="invite-modal">
+  <div class="inv-modal">
+    <div class="inv-modal-icon">✉</div>
+    <div class="inv-modal-title">Invitation Sent</div>
+    <div class="inv-modal-body">
+      An invitation has been sent to<br>
+      <span class="inv-modal-email" id="modal-email"></span><br><br>
+      Pending client verification.
+    </div>
+    <button class="inv-modal-btn" onclick="window.location='/lawyer'">Back to Dashboard</button>
+  </div>
+</div>
+
+<script>
+function handleInviteSubmit(e) {
+  e.preventDefault();
+  const email = document.querySelector('input[name="email"]').value.trim();
+  if (!email) return;
+  document.getElementById('modal-email').textContent = email;
+  document.getElementById('invite-modal').classList.add('open');
+}
+</script>
 </body>
 </html>

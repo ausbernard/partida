@@ -1,0 +1,52 @@
+<div id="overall-progress" class="card"
+     hx-get="/overall-progress"
+     hx-trigger="statusChanged from:body"
+     hx-swap="outerHTML">
+  <div class="overall-header">
+    <div>
+      <div class="serif" style="font-size:1rem; font-weight:500">Overall Progress</div>
+      <div class="overall-sub">
+        {{ overall.finished }} of {{ overall.total }} tasks complete across all members
+      </div>
+    </div>
+    <div>
+      <div class="overall-pct">
+        {{ overall.pct }}<span class="overall-pct-sub">%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="px-5 py-4">
+    <div class="progress-track mb-3" style="height:6px; display:flex; gap:2px; overflow:visible; background:transparent;">
+      <div style="width:{{ (overall.finished / overall.total * 100) if overall.total else 0 }}%;
+                  height:6px; border-radius:3px; background:var(--status-finished-dot);
+                  transition: width .4s ease;"></div>
+      <div style="width:{{ (overall.in_progress / overall.total * 100) if overall.total else 0 }}%;
+                  height:6px; border-radius:3px; background:var(--status-started-dot);
+                  transition: width .4s ease;"></div>
+      <div style="width:{{ (overall.blocked / overall.total * 100) if overall.total else 0 }}%;
+                  height:6px; border-radius:3px; background:var(--status-blocked-dot);
+                  transition: width .4s ease;"></div>
+      <div style="flex:1; height:6px; border-radius:3px; background:var(--status-not-started-dot);"></div>
+    </div>
+
+    <div class="legend-row">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--status-finished-dot)"></div>
+        {{ overall.finished }} Finished
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--status-started-dot)"></div>
+        {{ overall.in_progress }} In Progress
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--status-blocked-dot)"></div>
+        {{ overall.blocked }} Blocked
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--status-not-started-dot)"></div>
+        {{ overall.not_started }} Not Started
+      </div>
+    </div>
+  </div>
+</div>
