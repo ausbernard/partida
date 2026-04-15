@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Partida — Lawyer Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/lawyer.css?v=5">
+</head>
+<body>
+<div class="app">
+
+  {# ── Mobile backdrop — closes sidebar on tap ── #}
+  <div class="sb-backdrop" onclick="closeSidebar()"></div>
+
+  {# ── Sidebar ── #}
+  <aside class="sb">
+    <div class="sb-brand">
+      <div class="sb-brand-name">Partida</div>
+      <div class="sb-brand-sub">Law Office Portal</div>
+    </div>
+
+    <div class="sb-nav">
+      <div class="ni on" onclick="go('home')"><div class="ni-dot"></div>Home</div>
+      <div class="ni" onclick="go('clients')"><div class="ni-dot"></div>Clients</div>
+      <div class="ni" onclick="go('messages')">
+        <div class="ni-dot"></div>Messages
+        <span class="nb" id="sb-unread-badge" style="display:none"></span>
+      </div>
+      <div class="ni" onclick="go('rules')"><div class="ni-dot"></div>Ruleset</div>
+    </div>
+
+    <div class="sb-sec">Active cases</div>
+
+    <div class="sb-clients" id="lp-case-list"
+         hx-get="/lawyer/cases/list"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+    </div>
+
+    <div class="sb-foot">
+      <button class="sb-signout-btn" onclick="handleLogout()">
+        <span>→</span> Sign out
+      </button>
+    </div>
+  </aside>
+
+  {# ── Main ── #}
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" onclick="toggleSidebar()" aria-label="Toggle menu">
+          <span></span><span></span><span></span>
+        </button>
+        <span class="topbar-brand">Partida</span>
+        <div class="tb-left" id="tb-greeting">Welcome, <strong>{{ lawyer_name }}</strong></div>
+      </div>
+      <button class="btn-new" onclick="go('clients')">+ New client</button>
+    </div>
+
+    <div class="content">
+
+      {# ── Home ── #}
+      <div class="pg on" id="pg-home"
+           hx-get="/lawyer/pages/home"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+        <div style="color:#A8A59C;font-size:12px;padding:20px">Loading...</div>
+      </div>
+
+      {# ── Clients ── #}
+      <div class="pg" id="pg-clients"
+           hx-get="/lawyer/pages/clients"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+        <div style="color:#A8A59C;font-size:12px;padding:20px">Loading...</div>
+      </div>
+
+      {# ── Messages ── #}
+      <div class="pg" id="pg-messages"
+           hx-get="/lawyer/pages/messages"
+           hx-trigger="load"
+           hx-swap="innerHTML">
+        <div style="color:#A8A59C;font-size:12px;padding:20px">Loading...</div>
+      </div>
+
+      {# ── Ruleset (JS mock — no backend yet) ── #}
+      <div class="pg" id="pg-rules">
+        <div class="sec-title">Ruleset</div>
+        <div class="sec-sub">Configure automated notifications and communication rules for clients and your team. Toggle to enable, click Edit to modify.</div>
+        <div id="rules-container"></div>
+        <div style="margin-top:10px;padding:10px 14px;background:#F4F0E8;border-radius:8px;font-size:11px;color:#7A7870;font-weight:300;font-style:italic;border-left:2px solid #D4CFCA">
+          All client-facing notifications include a standard disclaimer: requirements vary by consulate and officer — always verify before your appointment.
+        </div>
+      </div>
+
+      {# ── Case panel (HTMX populated on case click) ── #}
+      <div class="pg" id="pg-case"></div>
+
+    </div>{# /content #}
+  </div>{# /main #}
+</div>{# /app #}
+
+{# ── Rule modal ── #}
+<div class="modal-overlay" id="rule-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Edit rule</div>
+    <div class="modal-sub">Changes apply immediately to all active clients.</div>
+    <div class="modal-field">
+      <label class="modal-label">Rule title</label>
+      <input class="modal-input" id="modal-rule-title" placeholder="e.g. FBI background check expiry warning"/>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Description</label>
+      <textarea class="modal-textarea" id="modal-rule-desc" placeholder="Describe when and how this rule triggers..."></textarea>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Who receives this notification?</label>
+      <select class="modal-select" id="modal-rule-audience">
+        <option value="both">Lawyer + client</option>
+        <option value="client">Client only</option>
+        <option value="lawyer">Lawyer only</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Category</label>
+      <select class="modal-select" id="modal-rule-cat">
+        <option value="Document expiry alerts">Document expiry alerts</option>
+        <option value="VFS appointment reminders">VFS appointment reminders</option>
+        <option value="Requirement change alerts">Requirement change alerts</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeRuleModal()">Cancel</button>
+      <button class="modal-save" onclick="saveRule()">Save rule</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/htmx.org@2.0.0/dist/htmx.min.js"></script>
+<script src="/static/js/lawyer.js"></script>
+<script>
+// ── Greeting ──────────────────────────────────────────────────────────────────
+(function() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const d = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+  const el = document.getElementById('tb-greeting');
+  if (el) el.innerHTML = g + ', <strong>{{ lawyer_name }}</strong> &nbsp;&middot;&nbsp; ' + d;
+})();
+
+// ── Ruleset mock data ─────────────────────────────────────────────────────────
+const RULE_CATS = ['Document expiry alerts','VFS appointment reminders','Requirement change alerts'];
+let rules = [
+  {id:1,cat:'Document expiry alerts',title:'FBI background check expiry warning',desc:'Alert lawyer and notify client when FBI check is within 30 days of expiry relative to VFS appointment date.',audience:'both',on:true},
+  {id:2,cat:'Document expiry alerts',title:'Passport validity warning',desc:'Notify client if passport expires within 12 months of the planned VFS appointment date.',audience:'client',on:true},
+  {id:3,cat:'Document expiry alerts',title:'Apostille expiry warning',desc:'Flag documents requiring apostille if they are older than 3 months at time of VFS appointment.',audience:'lawyer',on:false},
+  {id:4,cat:'VFS appointment reminders',title:'30-day appointment reminder',desc:'Send client a checklist review reminder 30 days before their VFS appointment.',audience:'client',on:true},
+  {id:5,cat:'VFS appointment reminders',title:'7-day final checklist reminder',desc:'Alert lawyer and send client a final document checklist 7 days before appointment.',audience:'both',on:true},
+  {id:6,cat:'VFS appointment reminders',title:'Same-day appointment reminder',desc:'Send client a message the morning of their VFS appointment with key reminders.',audience:'client',on:false},
+  {id:7,cat:'Requirement change alerts',title:'Consulate-specific rule change flag',desc:'Notify lawyer when a manual rule override is added for a consulate affecting an active client.',audience:'lawyer',on:true},
+  {id:8,cat:'Requirement change alerts',title:'Client notification on rule change',desc:'Automatically message client when a rule change affects their checklist. Includes disclaimer about consulate discretion.',audience:'client',on:false},
+];
+let nextRuleId = 9;
+let editingRuleId = null;
+
+const audienceLabel = {both:'Lawyer + client', client:'Client only', lawyer:'Lawyer only'};
+const audienceClass = {both:'rb-both', client:'rb-client', lawyer:'rb-lawyer'};
+
+function renderRules() {
+  const c = document.getElementById('rules-container');
+  if (!c) return;
+  let html = '';
+  RULE_CATS.forEach(cat => {
+    const catRules = rules.filter(r => r.cat === cat);
+    html += `<div class="rule-sec"><span>${cat}</span><button class="rule-sec-add" onclick="openRuleAdd('${cat}')">+ Add rule</button></div>`;
+    if (catRules.length) {
+      html += '<div class="card" style="margin-bottom:4px">';
+      catRules.forEach(r => {
+        html += `<div class="rule-row">
+          <div class="rule-toggle${r.on ? ' on' : ''}" onclick="toggleRule(${r.id})"></div>
+          <div class="rule-info">
+            <div class="rule-title">${r.title}</div>
+            <div class="rule-desc">${r.desc}</div>
+            <span class="rule-badge ${audienceClass[r.audience]}">${audienceLabel[r.audience]}</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;margin-left:10px">
+            <button class="rule-edit-btn" onclick="openRuleEdit(${r.id})">Edit</button>
+            <button class="rule-del-btn" onclick="deleteRule(${r.id})">Delete</button>
+          </div>
+        </div>`;
+      });
+      html += '</div>';
+    } else {
+      html += '<div style="font-size:11px;color:#A8A59C;font-weight:300;font-style:italic;padding:8px 0 4px">No rules in this category yet.</div>';
+    }
+  });
+  c.innerHTML = html;
+}
+
+function toggleRule(id) { const r = rules.find(r => r.id === id); if (r) r.on = !r.on; renderRules(); }
+
+function openRuleEdit(id) {
+  const r = rules.find(r => r.id === id);
+  if (!r) return;
+  editingRuleId = id;
+  document.getElementById('modal-title').textContent = 'Edit rule';
+  document.getElementById('modal-rule-title').value = r.title;
+  document.getElementById('modal-rule-desc').value = r.desc;
+  document.getElementById('modal-rule-audience').value = r.audience;
+  document.getElementById('modal-rule-cat').value = r.cat;
+  document.getElementById('rule-modal').classList.add('on');
+}
+
+function openRuleAdd(cat) {
+  editingRuleId = null;
+  document.getElementById('modal-title').textContent = 'New rule';
+  document.getElementById('modal-rule-title').value = '';
+  document.getElementById('modal-rule-desc').value = '';
+  document.getElementById('modal-rule-audience').value = 'both';
+  document.getElementById('modal-rule-cat').value = cat;
+  document.getElementById('rule-modal').classList.add('on');
+}
+
+function closeRuleModal() { document.getElementById('rule-modal').classList.remove('on'); }
+
+function saveRule() {
+  const title = document.getElementById('modal-rule-title').value.trim();
+  const desc  = document.getElementById('modal-rule-desc').value.trim();
+  const audience = document.getElementById('modal-rule-audience').value;
+  const cat = document.getElementById('modal-rule-cat').value;
+  if (!title) return;
+  if (editingRuleId) {
+    const r = rules.find(r => r.id === editingRuleId);
+    if (r) { r.title = title; r.desc = desc; r.audience = audience; r.cat = cat; }
+  } else {
+    rules.push({id: nextRuleId++, cat, title, desc, audience, on: true});
+  }
+  closeRuleModal();
+  renderRules();
+}
+
+function deleteRule(id) { rules = rules.filter(r => r.id !== id); renderRules(); }
+
+document.getElementById('rule-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeRuleModal();
+});
+
+// Render rules when rules page becomes visible (handled in lawyer.js go())
+// Also render on init so it's ready
+document.addEventListener('DOMContentLoaded', function() {
+  renderRules();
+});
+</script>
+</body>
+</html>

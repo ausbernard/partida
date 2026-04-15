@@ -354,7 +354,16 @@ document.addEventListener('DOMContentLoaded', function () {
         // Summary view — update dot colors in-place, no panel reload
         const statusCss = status.replace('not_started', 'notstarted').replace('in_progress', 'started');
         const tag = picker.querySelector('.doc-member-tag');
-        if (tag) tag.className = tag.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
+        if (tag) {
+          tag.className = tag.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
+          if (tag.dataset.shared === 'true') {
+            const labels = { not_started: 'Not Started', in_progress: 'In Progress', finished: 'Finished', blocked: 'Blocked' };
+            const dot = tag.querySelector('.doc-tag-dot');
+            tag.innerHTML = '';
+            if (dot) tag.appendChild(dot);
+            tag.appendChild(document.createTextNode(labels[status] || status));
+          }
+        }
 
         // Recalculate the row's left dot from all member tags in the row
         const row = picker.closest('.doc-row-v2');

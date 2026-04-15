@@ -59,56 +59,7 @@
 </div>
 
 {# ── OVERALL PROGRESS ── #}
-<div class="card">
-  <div class="overall-header">
-    <div>
-      <div class="serif" style="font-size:1rem; font-weight:500">Overall Progress</div>
-      <div class="overall-sub">
-        {{ overall.finished }} of {{ overall.total }} tasks complete across all members
-      </div>
-    </div>
-    <div>
-      <div class="overall-pct">
-        {{ overall.pct }}<span class="overall-pct-sub">%</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="px-5 py-4">
-    {# Segmented progress bar #}
-    <div class="progress-track mb-3" style="height:6px; display:flex; gap:2px; overflow:visible; background:transparent;">
-      <div style="width:{{ (overall.finished / overall.total * 100) if overall.total else 0 }}%;
-                  height:6px; border-radius:3px; background:var(--status-finished-dot);
-                  transition: width .4s ease;"></div>
-      <div style="width:{{ (overall.in_progress / overall.total * 100) if overall.total else 0 }}%;
-                  height:6px; border-radius:3px; background:var(--status-started-dot);
-                  transition: width .4s ease;"></div>
-      <div style="width:{{ (overall.blocked / overall.total * 100) if overall.total else 0 }}%;
-                  height:6px; border-radius:3px; background:var(--status-blocked-dot);
-                  transition: width .4s ease;"></div>
-      <div style="flex:1; height:6px; border-radius:3px; background:var(--status-not-started-dot);"></div>
-    </div>
-
-    <div class="legend-row">
-      <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-finished-dot)"></div>
-        {{ overall.finished }} Finished
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-started-dot)"></div>
-        {{ overall.in_progress }} In Progress
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-blocked-dot)"></div>
-        {{ overall.blocked }} Blocked
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-not-started-dot)"></div>
-        {{ overall.not_started }} Not Started
-      </div>
-    </div>
-  </div>
-</div>
+{% include "fragments/overall_progress.html" %}
 
 {# ── DOCUMENT LIST ── #}
 {% set ns = namespace(current_category=None, card_open=false) %}
@@ -167,7 +118,8 @@
         {% set member_name = members | selectattr("id", "equalto", member_id) | map(attribute="name") | first %}
         {% set this_doc_id = doc.member_doc_ids[member_id] if doc.member_doc_ids is defined and member_id in doc.member_doc_ids else doc.id %}
         <div class="status-picker" id="picker-{{ this_doc_id }}-{{ member_id }}">
-          <div class="doc-member-tag s-{{ status.value }}" onclick="togglePicker(this)">
+          <div class="doc-member-tag s-{{ status.value }}" onclick="togglePicker(this)"
+               {% if doc.shared %}data-shared="true"{% endif %}>
             <span class="doc-tag-dot"></span>
             {% if not doc.shared %}{{ member_name }}{% else %}{{ status.label }}{% endif %}
           </div>
@@ -177,6 +129,7 @@
                    hx-patch="/documents/{{ this_doc_id }}/status"
                    hx-vals='{"status": "{{ opt.raw }}", "family_member_id": "{{ member_id }}"}'
                    hx-swap="none"
+                   hx-on::after-request="htmx.trigger(document.body, 'statusChanged')"
                    onclick="closeAllPickers()">
                 <span class="status-badge s-{{ opt.value }}" style="pointer-events:none">
                   <span class="status-dot"></span>{{ opt.label }}

@@ -33,7 +33,7 @@ class Message(Base):
 
     id = Column(Integer, primary_key=True)
     household_id = Column(Integer, ForeignKey("households.id"), nullable=False)
-    sender_id = Column(Integer, nullable=False)
+    sender_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     body = Column(String, nullable=False)
     is_read = Column(Boolean, nullable=False)
     created_at = Column(SQLDateTime(timezone=True), nullable=False)

@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     
     # ── Database ──────────────────────────────────────────────────────────────
     database_url: str
+    resend_api_key: str = ""
+    app_base_url: str = "http://localhost:8000"
+    email_from: str = "onboarding@resend.dev"
     
      # ── App ───────────────────────────────────────────────────────────────────
     firebase_config: Optional[str] = None
@@ -36,6 +39,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore"
     )
+
 
     @property
     def is_production(self) -> bool:

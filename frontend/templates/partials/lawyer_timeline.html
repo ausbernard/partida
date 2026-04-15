@@ -1,0 +1,74 @@
+<div class="lp-timeline-scroll" style="flex:1; overflow-y:auto; padding:28px; background:var(--cream);">
+  <div class="lp-timeline-inner">
+
+    <div class="lp-timeline-head">
+      <div class="lp-timeline-title">Case Timeline</div>
+      <div class="lp-timeline-sub">{{ household.visa_type }} · {{ progress }}% complete</div>
+      <div class="lp-timeline-bar">
+        <div class="lp-timeline-fill" style="width:{{ progress }}%"></div>
+      </div>
+    </div>
+
+    <div class="lp-key-info">
+      <div class="lp-key-card">
+        <div class="lp-key-label">📅 Opened</div>
+        <div class="lp-key-val">
+          {% if household.created_at %}{{ household.created_at.strftime('%b %-d, %Y') }}{% else %}—{% endif %}
+        </div>
+      </div>
+      <div class="lp-key-card">
+        <div class="lp-key-label">⏰ Deadline</div>
+        <div class="lp-key-val">
+          {% if household.lawyer_deadline %}{{ household.lawyer_deadline.strftime('%b %-d, %Y') }}{% else %}TBD{% endif %}
+        </div>
+      </div>
+      <div class="lp-key-card">
+        <div class="lp-key-label">📋 Visa Type</div>
+        <div class="lp-key-val">{{ household.visa_type }}</div>
+      </div>
+    </div>
+
+    {% if steps %}
+    <div class="lp-milestones">
+      {% for step in steps %}
+      {% set done = step.status == CaseStepStatus.COMPLETE %}
+      <div class="lp-milestone-row">
+        <div class="lp-milestone-spine">
+          <div class="lp-milestone-dot {{ 'done' if done else '' }}">
+            {{ '✓' if done else '○' }}
+          </div>
+          {% if not loop.last %}
+          <div class="lp-milestone-line {{ 'done' if done else '' }}"></div>
+          {% endif %}
+        </div>
+        <div class="lp-milestone-content">
+          <div class="lp-milestone-label-row">
+            <span class="lp-milestone-label {{ 'done' if done else '' }}">{{ step.title }}</span>
+            {% if step.step_date %}
+            <span class="lp-milestone-date">{{ step.step_date.strftime('%b %-d') }}</span>
+            {% endif %}
+          </div>
+          {% if step.description %}
+          <div class="lp-milestone-note">{{ step.description }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="color:var(--ink-faint); font-size:13px; padding:24px 0;">
+      No milestones added yet.
+    </div>
+    {% endif %}
+
+    {% if client_email %}
+    <div class="lp-contact-card">
+      <div class="lp-contact-title">Client Contact</div>
+      <div class="lp-contact-row">
+        <div class="lp-contact-item">✉ {{ client_email }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>

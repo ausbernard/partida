@@ -131,16 +131,16 @@
 
     .or-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
     .or-line { flex: 1; height: 0.5px; background: #D0CBC3; }
-    .or-text { font-size: 11px; color: var(--faint); white-space: nowrap; }
+    .or-text { font-size: 13px; color: var(--ink); white-space: nowrap; }
 
     .field { margin-bottom: 14px; }
 
     .field label {
       display: block;
-      font-size: 10px;
+      font-size: 12px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--hint);
+      color: var(--ink);
       margin-bottom: 7px;
       font-weight: 400;
     }
@@ -166,8 +166,8 @@
     .field input.error { border-color: var(--error); }
 
     .forgot-row { display: flex; justify-content: flex-end; margin-top: -6px; margin-bottom: 20px; }
-    .forgot { font-size: 12px; color: var(--faint); text-decoration: none; font-weight: 300; }
-    .forgot:hover { color: var(--ink); }
+    .forgot { font-size: 13px; color: var(--ink); text-decoration: none; font-weight: 300; }
+    .forgot:hover { color: var(--ink-mid); }
 
     .btn-submit {
       width: 100%;
@@ -214,8 +214,8 @@
 
     .signup-txt {
       text-align: center;
-      font-size: 12px;
-      color: var(--faint);
+      font-size: 13px;
+      color: var(--ink);
       font-weight: 300;
       margin-bottom: 28px;
     }
@@ -365,36 +365,14 @@
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
 
-    // ── Redirect race guard ───────────────────────────────────────────────
-    // Set true while getRedirectResult is in flight so onAuthStateChanged
-    // doesn't jump to /dashboard before exchangeToken() has run.
-    let _handlingRedirect = true;
-    let _handlingExchange = false;
+    // Session-cookie flow: Firebase client is only used to get an ID token,
+    // then immediately signed out. The server-side HttpOnly cookie is the
+    // sole session store — no client-side Firebase persistence needed.
+    auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
 
-
-    auth.getRedirectResult()
-      .then(async (result) => {
-        console.log('redirect result:', result);
-        if (result && result.user) {
-          await exchangeToken(await result.user.getIdToken());
-        }
-      })
-      .catch((err) => {
-        console.log('redirect error code:', err.code);
-        console.log('redirect error message:', err.message);
-        console.log('redirect error full:', JSON.stringify(err));
-        if (err.code && err.code !== 'auth/no-auth-event') {
-          const msg = friendlyError(err.code);
-          if (msg) showError(msg);
-        }
-      })
-      .finally(() => {
-        _handlingRedirect = false;
-      });
-
-    // ── POST id_token → /auth/session → follow redirect ───────────────────
+    // ── POST id_token → /auth/session → sign out client → redirect ────────
+    // ── POST id_token → /auth/session → sign out client → redirect ────────
     async function exchangeToken(idToken) {
-      _handlingExchange = true; // block onAuthStateChanged
       setLoading(true);
       clearError();
 
@@ -413,9 +391,21 @@
         }
 
         const data = await res.json();
-        window.location.href = (data.new_user || !data.onboarding_complete) 
-            ? '/onboarding' 
+        await auth.signOut();
+
+        // Single delay + verification
+        for (let i = 0; i < 3; i++) {
+          await new Promise(r => setTimeout(r, 300));
+          const cookieCheck = await fetch('/auth/check');
+          if (cookieCheck.ok) break;
+        }
+        
+        const isLawyer = data.platform_role === 'lawyer';
+        const redirectUrl = (!isLawyer && (data.new_user || !data.onboarding_complete))
+            ? '/onboarding'
             : '/dashboard';
+        
+        window.location.href = redirectUrl;
 
       } catch (_) {
         showError('Network error — check your connection.');
@@ -431,14 +421,13 @@
       const provider = new firebase.auth.GoogleAuthProvider();
 
       try {
-        _handlingExchange = true; // block onAuthStateChanged before popup fires it
         const result = await auth.signInWithPopup(provider);
         await exchangeToken(await result.user.getIdToken());
       } catch (err) {
-        _handlingExchange = false;
         const msg = friendlyError(err.code);
         if (msg) showError(msg);
         document.getElementById('google-btn').disabled = false;
+        setLoading(false);
       }
     }
 
@@ -458,17 +447,6 @@
         setLoading(false);
       }
     }
-
-    // ── Skip login if already signed in ───────────────────────────────────
-    // Waits for getRedirectResult to settle before acting.
-    auth.onAuthStateChanged(async (user) => {
-      if (_handlingRedirect) return;
-      if (_handlingExchange) return;
-      if (user) {
-        const idToken = await user.getIdToken();
-        await exchangeToken(idToken);
-      }
-    });
 
     // ── UI helpers ─────────────────────────────────────────────────────────
     function setLoading(on) {

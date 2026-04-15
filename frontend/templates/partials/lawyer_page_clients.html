@@ -1,0 +1,36 @@
+<div class="sec-title">Clients</div>
+<div class="sec-sub">{{ total }} active case{{ 's' if total != 1 else '' }}</div>
+
+{% for c in clients %}
+<div class="cc"
+     hx-get="/lawyer/cases/{{ c.household_id }}/panel"
+     hx-target="#pg-case"
+     hx-swap="innerHTML"
+     hx-on::after-request="lpSetCaseActive(document.getElementById('ci-{{ c.household_id }}'))">
+  <div class="cc-top">
+    <div class="cc-av">{{ c.initial }}</div>
+    <div>
+      <div class="cc-name">{{ c.client_name }}</div>
+      <div class="cc-type">{{ c.visa_display }}</div>
+    </div>
+    <div class="pill {{ c.pill_cls }}" style="margin-left:auto">{{ c.badge_label }}</div>
+  </div>
+  <div class="cc-meta">
+    {% if c.last_contact %}
+    <div class="cc-mi">Last contact <strong>{{ c.last_contact }}</strong></div>
+    {% endif %}
+    {% if c.deadline %}
+    <div class="cc-mi">Deadline <strong>{{ c.deadline.strftime('%b %-d, %Y') }}</strong></div>
+    {% endif %}
+    <div class="cc-mi">Steps pending <strong>{{ c.docs_awaited }}</strong></div>
+  </div>
+  {% if c.last_message %}
+  <div class="cc-last">
+    <span class="cc-lm">"{{ c.last_message }}"</span>
+    <span>Open →</span>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div style="color:#A8A59C;font-size:12px;padding:20px 0;font-style:italic">No active cases.</div>
+{% endfor %}

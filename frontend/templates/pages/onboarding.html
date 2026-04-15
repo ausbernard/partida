@@ -113,7 +113,7 @@
 
     .card { background: var(--cream-card); border: 0.5px solid var(--border); border-radius: 20px; padding: 22px; margin-bottom: 14px; }
 
-    .card-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hint); margin-bottom: 12px; font-weight: 400; display: block; }
+    .card-label { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); margin-bottom: 12px; font-weight: 400; display: block; }
 
     .option-grid { display: grid; gap: 8px; }
     .option-grid.cols-2 { grid-template-columns: 1fr 1fr; }
@@ -145,7 +145,7 @@
 
     .field { margin-bottom: 13px; }
 
-    .field label { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hint); margin-bottom: 6px; font-weight: 400; }
+    .field label { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); margin-bottom: 6px; font-weight: 400; }
 
     .field input {
       width: 100%; padding: 12px 13px;
@@ -206,7 +206,7 @@
     .review-key { color: var(--muted); font-weight: 300; }
     .review-val { color: var(--ink); font-weight: 400; text-align: right; max-width: 60%; }
 
-    .review-note { font-size: 12px; color: var(--hint); font-weight: 300; line-height: 1.65; border-left: 1.5px solid var(--border-mid); padding-left: 14px; margin-top: 6px; }
+    .review-note { font-size: 13px; color: var(--ink); font-weight: 300; line-height: 1.65; border-left: 1.5px solid var(--border-mid); padding-left: 14px; margin-top: 6px; }
 
     .btn-row { display: flex; gap: 10px; }
 
@@ -397,10 +397,27 @@
 
       <div class="card">
         <span class="card-label">Target move date</span>
-        <div class="field" style="margin-bottom:4px;">
-          <input type="month" id="move-date" />
+        <div style="display:flex; gap:8px; margin-bottom:4px;">
+          <select id="move-month" style="flex:1; padding:12px 13px; font-family:inherit; font-size:14px; font-weight:300; color:var(--ink); background:var(--cream-input); border:0.5px solid var(--border-mid); border-radius:10px; outline:none; -webkit-appearance:none; appearance:none;">
+            <option value="">Month</option>
+            <option value="01">January</option>
+            <option value="02">February</option>
+            <option value="03">March</option>
+            <option value="04">April</option>
+            <option value="05">May</option>
+            <option value="06">June</option>
+            <option value="07">July</option>
+            <option value="08">August</option>
+            <option value="09">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+          <select id="move-year" style="width:110px; padding:12px 13px; font-family:inherit; font-size:14px; font-weight:300; color:var(--ink); background:var(--cream-input); border:0.5px solid var(--border-mid); border-radius:10px; outline:none; -webkit-appearance:none; appearance:none;">
+            <option value="">Year</option>
+          </select>
         </div>
-        <p style="font-size:11px;color:var(--hint);font-weight:300;padding-left:2px;">
+        <p style="font-size:13px;color:var(--ink);font-weight:300;padding-left:2px;">
           Optional — you can update this anytime.
         </p>
       </div>
@@ -794,12 +811,12 @@
       document.getElementById('rv-name').textContent      = state.full_name;
       document.getElementById('rv-urgency').textContent   = urgencyLabels[state.urgency] || '—';
 
-      const dateVal = document.getElementById('move-date').value;
-      if (dateVal) {
-        const [y, m] = dateVal.split('-');
-        const label  = new Date(y, m - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const mv = document.getElementById('move-month').value;
+      const yv = document.getElementById('move-year').value;
+      if (mv && yv) {
+        const label = new Date(yv, mv - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         document.getElementById('rv-date').textContent = label;
-        state.target_move_date = dateVal + '-01';
+        state.target_move_date = `${yv}-${mv}-01`;
       } else {
         document.getElementById('rv-date').textContent = 'Not set';
         state.target_move_date = null;
@@ -838,9 +855,6 @@
         children:         state.children
       };
 
-      console.log('submitting payload:', JSON.stringify(payload, null, 2)); // remove
-
-
       try {
         const res = await fetch('/onboarding/setup', {
           method:  'POST',
@@ -849,6 +863,11 @@
         });
 
         if (!res.ok) {
+          // 409 means already onboarded (e.g. double-submit) — just go to dashboard
+          if (res.status === 409) {
+            window.location.href = '/dashboard';
+            return;
+          }
           const data = await res.json().catch(() => ({}));
           err.textContent = data.detail || 'Something went wrong. Please try again.';
           btn.disabled = false;
@@ -889,6 +908,15 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      // ── Populate year dropdown first so hydration can set it ───────────
+      const _yearSel = document.getElementById('move-year');
+      const _today = new Date();
+      for (let y = _today.getFullYear(); y <= _today.getFullYear() + 5; y++) {
+        const opt = document.createElement('option');
+        opt.value = y; opt.textContent = y;
+        _yearSel.appendChild(opt);
+      }
+
       // ── Hydrate UI from saved state ────────────────────────────────────
       const visaOpt = document.querySelector(`.opt[data-value="${state.visa_type}"]`);
       if (visaOpt) {
@@ -908,7 +936,11 @@
       if (state.full_name)              document.getElementById('full-name').value        = state.full_name;
       if (state.partner?.full_name)     document.getElementById('partner-name').value     = state.partner.full_name;
       if (state.partner?.email)         document.getElementById('partner-email').value    = state.partner.email;
-      if (state.target_move_date)       document.getElementById('move-date').value        = state.target_move_date.slice(0, 7);
+      if (state.target_move_date) {
+        const parts = state.target_move_date.split('-');
+        document.getElementById('move-year').value  = parts[0];
+        document.getElementById('move-month').value = parts[1];
+      }
 
       // ── Resume navigation (no save) ────────────────────────────────────
       if (savedStep && savedStep > 1 && savedStep <= 4) {
@@ -919,27 +951,24 @@
       document.getElementById('full-name')?.addEventListener('input', renderMemberPreview);
       document.getElementById('full-name')?.addEventListener('blur', (e) => {
         state.full_name = e.target.value.trim();
-        saveCurrentStep(currentStep);
       });
       document.getElementById('partner-name')?.addEventListener('input', renderMemberPreview);
       document.getElementById('partner-name')?.addEventListener('blur', (e) => {
         if (!state.partner) state.partner = {};
         state.partner.full_name = e.target.value.trim();
-        saveCurrentStep(currentStep);
       });
       document.getElementById('partner-email')?.addEventListener('blur', (e) => {
         if (!state.partner) state.partner = {};
         state.partner.email = e.target.value.trim();
-        saveCurrentStep(currentStep);
       });
-      document.getElementById('move-date')?.addEventListener('change', (e) => {
-        state.target_move_date = e.target.value ? e.target.value + '-01' : null;
-        saveCurrentStep(currentStep);
-      });
+      function syncMoveDate() {
+        const m = document.getElementById('move-month').value;
+        const y = document.getElementById('move-year').value;
+        state.target_move_date = (m && y) ? `${y}-${m}-01` : null;
+      }
+      document.getElementById('move-month')?.addEventListener('change', syncMoveDate);
+      document.getElementById('move-year')?.addEventListener('change', syncMoveDate);
 
-      // ── Init ───────────────────────────────────────────────────────────
-      const today = new Date();
-      document.getElementById('move-date').min = today.toISOString().slice(0, 7);
       renderHouseholdStep();
     });
   </script>

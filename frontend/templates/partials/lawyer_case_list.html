@@ -1,0 +1,28 @@
+{# OOB: update Messages badge from case list total unread #}
+{% set total_unread = cases | sum(attribute='unread') %}
+{% if total_unread > 0 %}
+<span id="sb-unread-badge" class="nb" hx-swap-oob="true">{{ total_unread }}</span>
+{% else %}
+<span id="sb-unread-badge" class="nb" hx-swap-oob="true" style="display:none"></span>
+{% endif %}
+
+{% for case in cases %}
+<div class="ci" id="ci-{{ case.household_id }}"
+     hx-get="/lawyer/cases/{{ case.household_id }}/panel"
+     hx-target="#pg-case"
+     hx-swap="innerHTML"
+     hx-on::after-request="lpSetCaseActive(this)">
+  <div class="ci-av">{{ case.initial }}</div>
+  <div>
+    <div class="ci-name">{{ case.client_name }}</div>
+    <div class="ci-type">{{ case.visa_display }}</div>
+  </div>
+  {% if case.unread > 0 %}
+  <div class="ci-ud"></div>
+  {% endif %}
+</div>
+{% else %}
+<div style="padding:16px 10px;color:rgba(255,255,255,.3);font-size:11px;text-align:center;line-height:1.6;">
+  No active cases
+</div>
+{% endfor %}
