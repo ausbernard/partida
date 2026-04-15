@@ -3,10 +3,10 @@ import logging
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import User
-from app.models.user import PlatformRole, UserPermission
-from app.services.invite_service import accept_invite, create_invite
+from app.models.user import PlatformRole
 from app.services.email_service import send_invite_email
-from fastapi import APIRouter, Depends, Form, HTTPException, Response, BackgroundTasks
+from app.services.invite_service import accept_invite, create_invite
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/invites", tags=["invites"], redirect_slashes=False)

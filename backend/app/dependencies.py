@@ -3,17 +3,17 @@ import os
 from app.constants import ALL_STATUSES, STATUS_META
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
-from app.models import User, Household, UserPermission
+from app.models import Household, User
+from app.models.user import PlatformRole
 from app.services.user_service import (
     check_onboarding_status,
     get_user_by_firebase_uid,
     update_last_logged_in,
 )
-from app.models.user import PlatformRole
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # ============================================
 # Setting App Dirs

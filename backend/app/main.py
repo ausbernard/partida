@@ -7,9 +7,23 @@ import sqlalchemy as sa
 from app.core.config import settings
 from app.core.firebase import init_firebase
 from app.database import get_db, init_db
-from app.dependencies import get_current_user, get_current_user_or_none, require_lawyer, templates
+from app.dependencies import (
+    get_current_user,
+    get_current_user_or_none,
+    require_lawyer,
+    templates,
+)
 from app.models.user import User
-from app.routers import auth, documents, households, members, onboarding, pages, lawyers, messages
+from app.routers import (
+    auth,
+    documents,
+    households,
+    lawyers,
+    members,
+    messages,
+    onboarding,
+    pages,
+)
 from app.routers.settings import router as settings_router
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import HTTPException

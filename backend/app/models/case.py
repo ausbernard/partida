@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
+from enum import Enum as PythonEnum
 
 from app.models.base import Base
 from sqlalchemy import Boolean, Column, ForeignKey, Integer, String
 from sqlalchemy import DateTime as SQLDateTime
 from sqlalchemy import Enum as SQLEnum
-from enum import Enum as PythonEnum
 
 
 class CaseVisibility(PythonEnum):

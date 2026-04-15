@@ -1,24 +1,36 @@
 import logging
-from datetime import datetime, date as date_type, timedelta
-from fastapi import APIRouter, Depends, Form, Request
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import date as date_type
+from datetime import datetime, timedelta
 
 from app.database import get_db
 from app.dependencies import require_lawyer, templates
 from app.models import (
-    User, Household, Member, CaseStep,
-    CaseVisibility, CaseType, CaseStepStatus, HouseholdStatus,
+    CaseStep,
+    CaseStepStatus,
+    CaseType,
+    CaseVisibility,
+    HouseholdStatus,
+    Member,
+    User,
 )
 from app.models.member import MemberRole, MemberStatus
-from app.services.lawyer_service import get_all_cases, get_case_by_id, update_case
 from app.services.case_service import (
-    create_case_step, update_case_step, delete_case_step, get_steps_for_lawyer,
+    create_case_step,
+    delete_case_step,
+    get_steps_for_lawyer,
+    update_case_step,
 )
+from app.services.lawyer_service import get_all_cases, get_case_by_id, update_case
 from app.services.message_service import (
-    get_messages_cursor, mark_message_read, send_message, get_unread_count,
+    get_messages_cursor,
+    get_unread_count,
+    mark_message_read,
+    send_message,
 )
 from app.sse import broadcast
+from fastapi import APIRouter, Depends, Form, Request
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/lawyer", tags=["lawyer"], redirect_slashes=False)
 logger = logging.getLogger(__name__)

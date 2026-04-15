@@ -1,17 +1,19 @@
-import logging
-import json
-from fastapi import APIRouter, Depends, Form, Response, Query
-from fastapi.responses import StreamingResponse
-from sqlalchemy.ext.asyncio import AsyncSession
 import asyncio
-
+import json
+import logging
 
 from app.database import get_db
 from app.dependencies import get_current_user, household_guard
-from app.models import User, Household
+from app.models import Household, User
+from app.services.message_service import (
+    get_messages_cursor,
+    mark_message_read,
+    send_message,
+)
 from app.sse import broadcast, subscribe, unsubscribe
-from app.services.message_service import get_messages_cursor, mark_message_read, send_message
-
+from fastapi import APIRouter, Depends, Form, Query, Response
+from fastapi.responses import StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(redirect_slashes=False)
 logger = logging.getLogger(__name__)

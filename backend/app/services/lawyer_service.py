@@ -1,10 +1,11 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from fastapi import HTTPException
 import logging
 from datetime import datetime
 
-from app.models import Household, HouseholdStatus, Member, Message, CaseStep
+from app.models import CaseStep, Household, HouseholdStatus, Member
+from app.services.message_service import get_messages_cursor
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +100,7 @@ async def get_case_detail(
     )
     members = members_result.scalars().all()
 
-    messages_result = await get_recent_messages(db, household_id)
+    messages_result = await get_messages_cursor(db, household_id)
     messages = messages_result["messages"]
 
     steps_result = await db.execute(

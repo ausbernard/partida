@@ -1,19 +1,18 @@
 import json
 import logging
 from datetime import date
-from fastapi import APIRouter, BackgroundTasks, Depends, Form
-from fastapi.responses import Response
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.dependencies import get_current_user, household_guard
 from app.models.household import Household
 from app.models.user import User
-from app.services.event_service import on_appointment_confirmed
 from app.services.case_service import get_steps_for_client
+from app.services.event_service import on_appointment_confirmed
 from app.services.message_service import get_unread_count
-
+from fastapi import APIRouter, BackgroundTasks, Depends, Form
+from fastapi.responses import Response
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/household", tags=["household"], redirect_slashes=False)
 logger = logging.getLogger(__name__)

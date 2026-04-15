@@ -1,4 +1,8 @@
 from .base import Base
+from .case import CaseStep as CaseStep
+from .case import CaseStepStatus as CaseStepStatus
+from .case import CaseType as CaseType
+from .case import CaseVisibility as CaseVisibility
 from .document import DocumentStatus, FamilyDocument, PersonalDocument
 from .household import Household as Household
 from .household import HouseholdStatus as HouseholdStatus
@@ -14,10 +18,6 @@ from .user import User as User
 from .user import UserPermission as UserPermission
 from .user import UserRole as UserRole
 from .user import UserStatus as UserStatus
-from .case import CaseVisibility as CaseVisibility
-from .case import CaseType as CaseType
-from .case import CaseStep as CaseStep
-from .case import CaseStepStatus as CaseStepStatus
 
 __all__ = [
     "Base",

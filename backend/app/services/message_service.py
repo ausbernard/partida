@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone
 
 from app.models import Message
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
