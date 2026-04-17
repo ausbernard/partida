@@ -54,7 +54,7 @@ CASES = [
         "visa_type":        "D7",
         "moving_situation": "family",
         "case_status":      HouseholdStatus.ACTIVE,
-        "lawyer_deadline":  future(90),
+        "lawyer_deadline":  None,
         "client": {
             "name":         "Maria Santos",
             "firebase_uid": "seed_client_001",
@@ -80,7 +80,7 @@ CASES = [
         "visa_type":        "D8",
         "moving_situation": "me_and_partner",
         "case_status":      HouseholdStatus.PENDING,
-        "lawyer_deadline":  future(60),
+        "lawyer_deadline":  None,
         "client": {
             "name":         "Wei Zhang",
             "firebase_uid": "seed_client_002",
@@ -106,7 +106,7 @@ CASES = [
         "visa_type":        "D2",
         "moving_situation": "just_me",
         "case_status":      HouseholdStatus.ACTIVE,
-        "lawyer_deadline":  future(4),
+        "lawyer_deadline":  None,
         "client": {
             "name":         "Elena Popescu",
             "firebase_uid": "seed_client_003",

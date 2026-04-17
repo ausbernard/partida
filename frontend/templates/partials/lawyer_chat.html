@@ -28,14 +28,16 @@
       hx-swap="beforeend"
       hx-on::after-request="this.reset(); document.getElementById('lp-msg-input').style.height='auto'; (function(){ var m=document.getElementById('lp-chat-messages'); if(m) m.scrollTop=m.scrollHeight; })()">
   <input type="file" id="lp-file-input" multiple style="display:none">
-  <div class="lp-chat-input-row">
-    <button type="button" class="lp-attach-btn" title="Upload document"
-            onclick="document.getElementById('lp-file-input').click()">📎</button>
-    <textarea class="lp-msg-input" id="lp-msg-input" name="body"
-              rows="1" placeholder="Message client…"></textarea>
-    <button type="submit" class="lp-send-btn">Send</button>
+  <div style="border:1.5px solid #D4CFCA; border-radius:12px; padding:10px 14px; background:#fff;">
+    <div class="lp-chat-input-row">
+      <button type="button" class="lp-attach-btn" title="Upload document"
+              onclick="document.getElementById('lp-file-input').click()">📎</button>
+      <textarea class="lp-msg-input" id="lp-msg-input" name="body"
+                rows="1" placeholder="Message client…"></textarea>
+      <button type="submit" class="lp-send-btn">Send</button>
+    </div>
+    <div class="lp-chat-hint">Shift+Enter for new line · Enter to send</div>
   </div>
-  <div class="lp-chat-hint">Shift+Enter for new line · Enter to send</div>
 </form>
 
 <script>

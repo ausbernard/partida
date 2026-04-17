@@ -3,6 +3,7 @@ from .case import CaseStep as CaseStep
 from .case import CaseStepStatus as CaseStepStatus
 from .case import CaseType as CaseType
 from .case import CaseVisibility as CaseVisibility
+from .case_document import CaseDocument as CaseDocument
 from .document import DocumentStatus, FamilyDocument, PersonalDocument
 from .household import Household as Household
 from .household import HouseholdStatus as HouseholdStatus

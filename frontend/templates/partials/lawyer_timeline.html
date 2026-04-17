@@ -1,74 +1,96 @@
-<div class="lp-timeline-scroll" style="flex:1; overflow-y:auto; padding:28px; background:var(--cream);">
-  <div class="lp-timeline-inner">
+<div style="padding:24px 28px 28px; background:#fff; border-radius:12px; border:1px solid #E8E4DC;">
 
-    <div class="lp-timeline-head">
-      <div class="lp-timeline-title">Case Timeline</div>
-      <div class="lp-timeline-sub">{{ household.visa_type }} · {{ progress }}% complete</div>
-      <div class="lp-timeline-bar">
-        <div class="lp-timeline-fill" style="width:{{ progress }}%"></div>
-      </div>
+  {# ── Header ── #}
+  <div style="margin-bottom:20px;">
+    <div style="font-size:15px; font-weight:600; color:#1C1B18; margin-bottom:3px;">Client Timeline</div>
+    <div style="font-size:12.5px; color:#A8A59C;">
+      What the client sees · {{ published | length }} document{% if published | length != 1 %}s{% endif %} published
     </div>
-
-    <div class="lp-key-info">
-      <div class="lp-key-card">
-        <div class="lp-key-label">📅 Opened</div>
-        <div class="lp-key-val">
-          {% if household.created_at %}{{ household.created_at.strftime('%b %-d, %Y') }}{% else %}—{% endif %}
-        </div>
-      </div>
-      <div class="lp-key-card">
-        <div class="lp-key-label">⏰ Deadline</div>
-        <div class="lp-key-val">
-          {% if household.lawyer_deadline %}{{ household.lawyer_deadline.strftime('%b %-d, %Y') }}{% else %}TBD{% endif %}
-        </div>
-      </div>
-      <div class="lp-key-card">
-        <div class="lp-key-label">📋 Visa Type</div>
-        <div class="lp-key-val">{{ household.visa_type }}</div>
-      </div>
-    </div>
-
-    {% if steps %}
-    <div class="lp-milestones">
-      {% for step in steps %}
-      {% set done = step.status == CaseStepStatus.COMPLETE %}
-      <div class="lp-milestone-row">
-        <div class="lp-milestone-spine">
-          <div class="lp-milestone-dot {{ 'done' if done else '' }}">
-            {{ '✓' if done else '○' }}
-          </div>
-          {% if not loop.last %}
-          <div class="lp-milestone-line {{ 'done' if done else '' }}"></div>
-          {% endif %}
-        </div>
-        <div class="lp-milestone-content">
-          <div class="lp-milestone-label-row">
-            <span class="lp-milestone-label {{ 'done' if done else '' }}">{{ step.title }}</span>
-            {% if step.step_date %}
-            <span class="lp-milestone-date">{{ step.step_date.strftime('%b %-d') }}</span>
-            {% endif %}
-          </div>
-          {% if step.description %}
-          <div class="lp-milestone-note">{{ step.description }}</div>
-          {% endif %}
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div style="color:var(--ink-faint); font-size:13px; padding:24px 0;">
-      No milestones added yet.
-    </div>
-    {% endif %}
-
-    {% if client_email %}
-    <div class="lp-contact-card">
-      <div class="lp-contact-title">Client Contact</div>
-      <div class="lp-contact-row">
-        <div class="lp-contact-item">✉ {{ client_email }}</div>
-      </div>
-    </div>
-    {% endif %}
-
   </div>
+
+  {# ── Progress bar ── #}
+  {% if published %}
+  <div style="margin-bottom:24px;">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;">
+      <span style="font-size:12px; color:#7A7870; font-weight:500;">Overall progress</span>
+      <span style="font-size:12px; color:#7A7870;">{{ progress }}%</span>
+    </div>
+    <div style="height:5px; background:#E0DCD6; border-radius:99px; overflow:hidden;">
+      <div style="height:100%; width:{{ progress }}%; background:#4ea06e; border-radius:99px; transition:width .4s;"></div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Timeline items ── #}
+  {% if published %}
+  <div style="display:flex; flex-direction:column; gap:0;">
+    {% for doc in published %}
+    {% set done = doc.status == DocumentStatus.FINISHED %}
+    <div style="display:flex; gap:14px; position:relative;">
+
+      {# Spine #}
+      <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0; width:22px;">
+        <div style="width:20px; height:20px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700;
+          {% if done %}background:#4ea06e; color:#fff; border:none;
+          {% elif doc.status.value == 'in_progress' %}background:#E6F1FB; color:#0C447C; border:1.5px solid #85B7EB;
+          {% elif doc.status.value == 'blocked' %}background:#f9edef; color:#c0392b; border:1.5px solid #d48fa0;
+          {% else %}background:#fff; color:#A8A59C; border:1.5px solid #D4CFCA;{% endif %}">
+          {% if done %}✓{% else %}○{% endif %}
+        </div>
+        {% if not loop.last %}
+        <div style="width:1.5px; flex:1; min-height:20px; margin:3px 0;
+          {% if done %}background:#4ea06e;{% else %}background:#E0DCD6;{% endif %}">
+        </div>
+        {% endif %}
+      </div>
+
+      {# Content #}
+      <div style="padding-bottom:{% if not loop.last %}20px{% else %}0{% endif %}; flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:{% if doc.notes %}5px{% else %}0{% endif %};">
+          <span style="font-size:14px; font-weight:{% if done %}400{% else %}500{% endif %}; color:{% if done %}#A8A59C{% else %}#1C1B18{% endif %}; {% if done %}text-decoration:line-through;{% endif %}">
+            {{ doc.document_name }}
+          </span>
+          <span style="font-size:11px; font-weight:500; padding:2px 8px; border-radius:20px; white-space:nowrap;
+            {% if done %}background:#edf7f0; color:#2d5a3d; border:.5px solid #7ec49a;
+            {% elif doc.status.value == 'in_progress' %}background:#E6F1FB; color:#0C447C; border:.5px solid #85B7EB;
+            {% elif doc.status.value == 'blocked' %}background:#f9edef; color:#7a2d3e; border:.5px solid #d48fa0;
+            {% else %}background:#F4F0E8; color:#7A7870; border:.5px solid #D4CFCA;{% endif %}">
+            {% if doc.status.value == 'not_started' %}Not started
+            {% elif doc.status.value == 'in_progress' %}In progress
+            {% elif doc.status.value == 'blocked' %}Blocked
+            {% elif doc.status.value == 'finished' %}Finished
+            {% endif %}
+          </span>
+        </div>
+        {% if doc.notes %}
+        <div style="font-size:12.5px; color:#7A7870; font-weight:300; line-height:1.5;">{{ doc.notes }}</div>
+        {% endif %}
+        {% if done and doc.finished_at %}
+        <div style="font-size:11px; color:#A8A59C; margin-top:3px;">✓ {{ doc.finished_at.strftime('%b %-d, %Y') }}</div>
+        {% endif %}
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div style="background:#fff; border-radius:12px; border:1px solid #E8E4DC; padding:40px 24px; text-align:center;">
+    <div style="font-size:28px; opacity:.25; margin-bottom:10px;">📋</div>
+    <div style="font-size:13px; color:var(--ink); line-height:1.6;">
+      No documents published yet.<br>
+      Go to <strong>Documents</strong> and click <strong>→ Timeline</strong> on any item to make it visible to the client.
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Client contact ── #}
+  {% if client_email %}
+  <div style="margin-top:24px; padding-top:24px; border-top:1px solid #E0DCD6;"></div>
+  <div style="background:#fff; border-radius:12px; border:1px solid #E8E4DC; padding:16px 20px;">
+    <div style="font-size:11px; color:#A8A59C; letter-spacing:.06em; text-transform:uppercase; margin-bottom:6px;">Client contact</div>
+    <div style="font-size:13px; color:var(--ink);">✉ {{ client_email }}</div>
+  </div>
+  {% endif %}
+
 </div>

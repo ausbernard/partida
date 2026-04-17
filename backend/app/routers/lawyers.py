@@ -1,6 +1,6 @@
 import logging
 from datetime import date as date_type
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.database import get_db
 from app.dependencies import require_lawyer, templates
@@ -13,7 +13,16 @@ from app.models import (
     Member,
     User,
 )
+from app.models.case_document import CaseDocument
+from app.models.document import DocumentStatus
 from app.models.member import MemberRole, MemberStatus
+from app.services.case_document_service import (
+    create_case_document,
+    delete_case_document,
+    get_case_documents,
+    get_published_documents,
+    update_case_document,
+)
 from app.services.case_service import (
     create_case_step,
     delete_case_step,
@@ -28,7 +37,8 @@ from app.services.message_service import (
     send_message,
 )
 from app.sse import broadcast
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -175,6 +185,13 @@ async def lawyer_case_panel_partial(
         if days_left < 7:
             badge_label, pill_cls = "Urgent", "p-urg"
 
+    # Expiry alert: override pill if any doc expires within 60 days
+    if pill_cls != "p-urg":
+        docs = await get_case_documents(db, household_id)
+        soon = date_type.today() + timedelta(days=60)
+        if any(d.expiry_date and d.expiry_date <= soon for d in docs):
+            badge_label, pill_cls = "Expires soon", "p-urg"
+
     logger.debug(f"Case panel partial | household_id={household_id} lawyer_id={lawyer.id}")
     return templates.TemplateResponse(request, "partials/lawyer_case_panel.html", {
         "request":      request,
@@ -186,6 +203,56 @@ async def lawyer_case_panel_partial(
         "badge_label":  badge_label,
         "pill_cls":     pill_cls,
         "deadline":     household.lawyer_deadline,
+        "case_opened":  household.created_at,
+    })
+
+
+# ============================================
+# PATCH /lawyer/cases/{household_id}/deadline
+# ============================================
+@router.patch("/cases/{household_id}/deadline")
+async def lawyer_case_set_deadline(
+    household_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    form = await request.form()
+    raw = form.get("lawyer_deadline", "")
+    new_deadline = datetime.fromisoformat(raw) if raw else None
+
+    household = await get_case_by_id(db, lawyer.id, household_id)
+    household.lawyer_deadline = new_deadline
+    await db.commit()
+    await db.refresh(household)
+
+    client_name = await _primary_name(db, household_id)
+    badge_cls, badge_label = _STATUS_BADGE.get(household.case_status, ("lp-badge-pending", "Pending"))
+    pill_cls = _PILL_CLS.get(badge_cls, "p-ok")
+
+    if household.lawyer_deadline:
+        days_left = (household.lawyer_deadline.date() - date_type.today()).days
+        if days_left < 7:
+            badge_label, pill_cls = "Urgent", "p-urg"
+
+    if pill_cls != "p-urg":
+        docs = await get_case_documents(db, household_id)
+        soon = date_type.today() + timedelta(days=60)
+        if any(d.expiry_date and d.expiry_date <= soon for d in docs):
+            badge_label, pill_cls = "Expires soon", "p-urg"
+
+    logger.info(f"Case deadline updated | household_id={household_id} lawyer_id={lawyer.id} deadline={new_deadline}")
+    return templates.TemplateResponse(request, "partials/lawyer_case_panel.html", {
+        "request":      request,
+        "household_id": household_id,
+        "client_name":  client_name,
+        "initial":      _get_initials(client_name),
+        "visa_display": _VISA_DISPLAY.get(household.visa_type, household.visa_type),
+        "badge_cls":    badge_cls,
+        "badge_label":  badge_label,
+        "pill_cls":     pill_cls,
+        "deadline":     household.lawyer_deadline,
+        "case_opened":  household.created_at,
     })
 
 
@@ -324,14 +391,13 @@ async def lawyer_timeline_partial(
     db: AsyncSession = Depends(get_db),
     lawyer: User = Depends(require_lawyer),
 ):
-    household = await get_case_by_id(db, lawyer.id, household_id)
-    steps     = await get_steps_for_lawyer(db, household_id)
+    household     = await get_case_by_id(db, lawyer.id, household_id)
+    published     = await get_published_documents(db, household_id)
 
-    total    = len(steps)
-    done_cnt = sum(1 for s in steps if s.status == CaseStepStatus.COMPLETE)
+    total    = len(published)
+    done_cnt = sum(1 for d in published if d.status == DocumentStatus.FINISHED)
     progress = int((done_cnt / total) * 100) if total else 0
 
-    # Client contact via primary member → user
     m_res  = await db.execute(
         select(Member)
         .where(Member.household_id == household_id)
@@ -351,10 +417,10 @@ async def lawyer_timeline_partial(
     return templates.TemplateResponse(request, "partials/lawyer_timeline.html", {
         "request":        request,
         "household":      household,
-        "steps":          steps,
+        "published":      published,
         "progress":       progress,
         "client_email":   client_email,
-        "CaseStepStatus": CaseStepStatus,
+        "DocumentStatus": DocumentStatus,
     })
 
 
@@ -368,9 +434,163 @@ async def lawyer_docs_partial(
     db: AsyncSession = Depends(get_db),
     lawyer: User = Depends(require_lawyer),
 ):
+    docs = await get_case_documents(db, household_id)
     return templates.TemplateResponse(request, "partials/lawyer_docs.html", {
-        "request":      request,
-        "household_id": household_id,
+        "request":        request,
+        "household_id":   household_id,
+        "docs":           docs,
+        "status_options": list(DocumentStatus),
+        "today":          date_type.today(),
+    })
+
+
+# ============================================
+# POST /lawyer/cases/{household_id}/docs
+# ============================================
+@router.post("/cases/{household_id}/docs")
+async def lawyer_docs_create(
+    household_id: int,
+    request: Request,
+    document_name: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    await create_case_document(db, household_id, document_name=document_name)
+    docs = await get_case_documents(db, household_id)
+    return templates.TemplateResponse(request, "partials/lawyer_docs.html", {
+        "request":        request,
+        "household_id":   household_id,
+        "docs":           docs,
+        "status_options": list(DocumentStatus),
+        "today":          date_type.today(),
+    })
+
+
+# ============================================
+# PATCH /lawyer/cases/{household_id}/docs/{doc_id}
+# Handles status, due_date, and expiry_date — all optional so each
+# form only needs to send its own field.
+# ============================================
+@router.patch("/cases/{household_id}/docs/{doc_id}")
+async def lawyer_docs_update(
+    household_id: int,
+    doc_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    form = await request.form()
+    field      = form.get("field", "")
+    status     = form.get("status", "")
+    due_date   = form.get("due_date", "")
+    expiry_date = form.get("expiry_date", "")
+    result = await db.execute(
+        select(CaseDocument)
+        .where(CaseDocument.id == doc_id)
+        .where(CaseDocument.household_id == household_id)
+        .where(CaseDocument.deleted_at == None)  # noqa: E711
+    )
+    doc = result.scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if field == "status" and status:
+        doc.status = DocumentStatus(status)
+        if doc.status == DocumentStatus.FINISHED:
+            doc.finished_at = datetime.now(timezone.utc)
+        else:
+            doc.finished_at = None
+    elif field == "due_date":
+        doc.due_date = date_type.fromisoformat(due_date) if due_date else None
+    elif field == "expiry_date":
+        doc.expiry_date = date_type.fromisoformat(expiry_date) if expiry_date else None
+    await db.commit()
+    docs = await get_case_documents(db, household_id)
+    return templates.TemplateResponse(request, "partials/lawyer_docs.html", {
+        "request":        request,
+        "household_id":   household_id,
+        "docs":           docs,
+        "status_options": list(DocumentStatus),
+        "today":          date_type.today(),
+    })
+
+
+# ============================================
+# PATCH /lawyer/cases/{household_id}/docs/{doc_id}/notes
+# ============================================
+@router.patch("/cases/{household_id}/docs/{doc_id}/notes")
+async def lawyer_docs_update_notes(
+    household_id: int,
+    doc_id: int,
+    notes: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    doc = await update_case_document(db, doc_id, household_id, notes=notes)
+    return HTMLResponse(
+        content=f'<textarea id="notes-{doc.id}" name="notes" rows="1" '
+        f'placeholder="Add a note…" '
+        f'hx-patch="/lawyer/cases/{household_id}/docs/{doc.id}/notes" '
+        f'hx-trigger="blur" hx-target="#notes-{doc.id}" hx-swap="outerHTML" '
+        f'hx-include="#notes-{doc.id}" '
+        f'style="display:block; width:100%; margin-top:7px; font-size:11.5px; color:#7A7870; font-family:inherit; background:transparent; border:none; border-bottom:1px solid transparent; outline:none; resize:none; padding:0; line-height:1.5; transition:border-color .15s;" '
+        f'onfocus="this.style.borderBottomColor=\'#D4CFCA\'" '
+        f'onblur="this.style.borderBottomColor=\'transparent\'" '
+        f'oninput="this.style.height=\'auto\'; this.style.height=this.scrollHeight+\'px\'"'
+        f'>{doc.notes or ""}</textarea>'
+    )
+
+
+
+# ============================================================
+# PATCH /lawyer/cases/{household_id}/docs/{doc_id}/publish
+# ============================================================
+@router.patch("/cases/{household_id}/docs/{doc_id}/publish")
+async def lawyer_docs_toggle_publish(
+    household_id: int,
+    doc_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    result = await db.execute(
+        select(CaseDocument)
+        .where(CaseDocument.id == doc_id)
+        .where(CaseDocument.household_id == household_id)
+    )
+    doc = result.scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    await update_case_document(db, doc_id, household_id, is_published=not doc.is_published)
+    docs = await get_case_documents(db, household_id)
+    return templates.TemplateResponse(request, "partials/lawyer_docs.html", {
+        "request":        request,
+        "household_id":   household_id,
+        "docs":           docs,
+        "status_options": list(DocumentStatus),
+        "today":          date_type.today(),
+    })
+
+
+# ============================================
+# DELETE /lawyer/cases/{household_id}/docs/{doc_id}
+# ============================================
+@router.delete("/cases/{household_id}/docs/{doc_id}")
+async def lawyer_docs_delete(
+    household_id: int,
+    doc_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    await delete_case_document(db, doc_id, household_id)
+    docs = await get_case_documents(db, household_id)
+    return templates.TemplateResponse(request, "partials/lawyer_docs.html", {
+        "request":        request,
+        "household_id":   household_id,
+        "docs":           docs,
+        "status_options": list(DocumentStatus),
+        "today":          date_type.today(),
     })
 
 
@@ -432,10 +652,15 @@ async def lawyer_page_home(
     total_clients = len(households)
     total_unread = 0
     unread_cases = 0
-    total_pending = 0
+    total_incomplete = 0
     upcoming_deadlines = []
     recent_messages = []
     urgent_notice = None
+    expiring_soon = []   # docs expiring within 30 days
+    blocked_docs = []    # docs with status == blocked
+
+    today = date_type.today()
+    expiry_threshold = today + timedelta(days=30)
 
     for h in households:
         client_name = await _primary_name(db, h.id)
@@ -444,17 +669,34 @@ async def lawyer_page_home(
         if unread > 0:
             unread_cases += 1
 
-        # Pending steps
-        steps = await get_steps_for_lawyer(db, h.id)
-        total_pending += sum(1 for s in steps if s.status != CaseStepStatus.COMPLETE)
+        # CaseDocument-based counts
+        docs = await get_case_documents(db, h.id)
+        for doc in docs:
+            if doc.status != DocumentStatus.FINISHED:
+                total_incomplete += 1
+            if doc.status == DocumentStatus.BLOCKED:
+                blocked_docs.append({
+                    "household_id": h.id,
+                    "client_name":  client_name,
+                    "doc_name":     doc.document_name,
+                })
+            if doc.expiry_date and doc.expiry_date <= expiry_threshold:
+                days_left = (doc.expiry_date - today).days
+                expiring_soon.append({
+                    "household_id": h.id,
+                    "client_name":  client_name,
+                    "doc_name":     doc.document_name,
+                    "expiry_date":  doc.expiry_date,
+                    "days_left":    days_left,
+                })
 
         # Upcoming deadline
         if h.lawyer_deadline:
-            days_left = (h.lawyer_deadline.date() - date_type.today()).days
+            days_left = (h.lawyer_deadline.date() - today).days
             upcoming_deadlines.append({
-                "date": h.lawyer_deadline,
+                "date":        h.lawyer_deadline,
                 "client_name": client_name,
-                "days_left": days_left,
+                "days_left":   days_left,
             })
             if days_left <= 7 and not urgent_notice:
                 urgent_notice = f"{client_name}'s deadline is in {days_left} day{'s' if days_left != 1 else ''}."
@@ -474,6 +716,7 @@ async def lawyer_page_home(
             })
 
     upcoming_deadlines.sort(key=lambda x: x["date"])
+    expiring_soon.sort(key=lambda x: x["expiry_date"])
     recent_messages.sort(key=lambda x: x.get("_raw_ts") or datetime.min, reverse=True)
 
     next_deadline = upcoming_deadlines[0] if upcoming_deadlines else None
@@ -484,11 +727,13 @@ async def lawyer_page_home(
         "total_clients":      total_clients,
         "total_unread":       total_unread,
         "unread_cases":       unread_cases,
-        "total_pending":      total_pending,
+        "total_incomplete":   total_incomplete,
         "next_deadline":      next_deadline,
         "urgent_notice":      urgent_notice,
         "recent_messages":    recent_messages[:4],
         "upcoming_deadlines": upcoming_deadlines[:4],
+        "expiring_soon":      expiring_soon[:4],
+        "blocked_docs":       blocked_docs[:4],
     })
 
 

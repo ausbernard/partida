@@ -64,7 +64,7 @@
       {# ── Home ── #}
       <div class="pg on" id="pg-home"
            hx-get="/lawyer/pages/home"
-           hx-trigger="load"
+           hx-trigger="load, refresh"
            hx-swap="innerHTML">
         <div style="color:#A8A59C;font-size:12px;padding:20px">Loading...</div>
       </div>
@@ -101,6 +101,20 @@
     </div>{# /content #}
   </div>{# /main #}
 </div>{# /app #}
+
+{# ── Doc delete confirm modal ── #}
+<div class="modal-overlay" id="doc-delete-modal">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-title" style="font-size:15px;">Remove document?</div>
+    <div class="modal-sub" style="margin-bottom:20px;">This will permanently remove the document and its notes from the checklist.</div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="cancelDocDelete()">Keep it</button>
+      <button class="modal-save" id="doc-delete-confirm-btn"
+        style="background:#c0392b; border-color:#c0392b;"
+        onclick="confirmDocDelete()">Remove</button>
+    </div>
+  </div>
+</div>
 
 {# ── Rule modal ── #}
 <div class="modal-overlay" id="rule-modal">

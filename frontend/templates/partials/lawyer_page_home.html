@@ -5,34 +5,7 @@
 <span id="sb-unread-badge" class="nb" hx-swap-oob="true" style="display:none"></span>
 {% endif %}
 
-<div class="stat-grid">
-  <div class="sc">
-    <div class="sc-lbl">Active clients</div>
-    <div class="sc-val">{{ total_clients }}</div>
-    <div class="sc-sub">{{ total_unread }} unread message{{ 's' if total_unread != 1 else '' }}</div>
-  </div>
-  <div class="sc">
-    <div class="sc-lbl">Unread messages</div>
-    <div class="sc-val">{{ total_unread }}</div>
-    <div class="sc-sub">Across {{ unread_cases }} client{{ 's' if unread_cases != 1 else '' }}</div>
-  </div>
-  <div class="sc">
-    <div class="sc-lbl">Steps pending</div>
-    <div class="sc-val">{{ total_pending }}</div>
-    <div class="sc-sub">Across all cases</div>
-  </div>
-  <div class="sc">
-    <div class="sc-lbl">Next deadline</div>
-    {% if next_deadline %}
-    <div class="sc-val" style="font-size:15px;margin-top:2px">{{ next_deadline.date.strftime('%b %-d') }}</div>
-    <div class="sc-sub sc-warn">{{ next_deadline.client_name }} — {{ next_deadline.days_left }} day{{ 's' if next_deadline.days_left != 1 else '' }}</div>
-    {% else %}
-    <div class="sc-val" style="font-size:15px;margin-top:2px">—</div>
-    <div class="sc-sub">No upcoming deadlines</div>
-    {% endif %}
-  </div>
-</div>
-
+{# ── Urgent notice ── #}
 {% if urgent_notice %}
 <div class="notice">
   <div class="nd"></div>
@@ -40,6 +13,80 @@
 </div>
 {% endif %}
 
+{# ── Stat cards ── #}
+<div class="stat-grid">
+  <div class="sc">
+    <div class="sc-lbl">Active clients</div>
+    <div class="sc-val">{{ total_clients }}</div>
+    <div class="sc-sub">{{ unread_cases }} with unread messages</div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Unread messages</div>
+    <div class="sc-val">{{ total_unread }}</div>
+    <div class="sc-sub">Across {{ unread_cases }} client{{ 's' if unread_cases != 1 else '' }}</div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Docs incomplete</div>
+    <div class="sc-val">{{ total_incomplete }}</div>
+    <div class="sc-sub">Across all cases</div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Next deadline</div>
+    {% if next_deadline %}
+    <div class="sc-val" style="font-size:15px; margin-top:2px;">{{ next_deadline.date.strftime('%b %-d') }}</div>
+    <div class="sc-sub sc-warn">{{ next_deadline.client_name }} — {{ next_deadline.days_left }}d</div>
+    {% else %}
+    <div class="sc-val" style="font-size:15px; margin-top:2px;">—</div>
+    <div class="sc-sub">No upcoming deadlines</div>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Alert rows: blocked + expiring ── #}
+{% if blocked_docs or expiring_soon %}
+<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
+
+  {% for doc in blocked_docs %}
+  <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; background:#fdf0f0; border-radius:10px; border:1px solid #e8a0ab; cursor:pointer;"
+       hx-get="/lawyer/cases/{{ doc.household_id }}/panel"
+       hx-target="#pg-case"
+       hx-swap="innerHTML"
+       hx-on::after-request="lpSetCaseActive(document.getElementById('ci-{{ doc.household_id }}'))">
+    <span style="font-size:13px;">🚫</span>
+    <div style="flex:1; min-width:0;">
+      <span style="font-size:12.5px; font-weight:500; color:#9b2335;">{{ doc.doc_name }}</span>
+      <span style="font-size:12px; color:#c0606e;"> · {{ doc.client_name }}</span>
+    </div>
+    <span style="font-size:11px; font-weight:500; padding:2px 8px; border-radius:99px; background:#f9edef; color:#7a2d3e; border:1px solid #d48fa0; white-space:nowrap;">Blocked</span>
+  </div>
+  {% endfor %}
+
+  {% for doc in expiring_soon %}
+  {% if doc.days_left <= 7 %}
+    {% set exp_bg = '#f9edef' %}{% set exp_color = '#7a2d3e' %}{% set exp_border = '#d48fa0' %}{% set exp_icon = '🔴' %}
+  {% else %}
+    {% set exp_bg = '#FAEEDA' %}{% set exp_color = '#633806' %}{% set exp_border = '#EF9F27' %}{% set exp_icon = '🟡' %}
+  {% endif %}
+  <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; background:{{ exp_bg }}; border-radius:10px; border:1px solid {{ exp_border }}; cursor:pointer;"
+       hx-get="/lawyer/cases/{{ doc.household_id }}/panel"
+       hx-target="#pg-case"
+       hx-swap="innerHTML"
+       hx-on::after-request="lpSetCaseActive(document.getElementById('ci-{{ doc.household_id }}'))">
+    <span style="font-size:13px;">{{ exp_icon }}</span>
+    <div style="flex:1; min-width:0;">
+      <span style="font-size:12.5px; font-weight:500; color:{{ exp_color }};">{{ doc.doc_name }}</span>
+      <span style="font-size:12px; color:{{ exp_color }}; opacity:.75;"> · {{ doc.client_name }}</span>
+    </div>
+    <span style="font-size:11px; font-weight:500; padding:2px 8px; border-radius:99px; background:#fff; color:{{ exp_color }}; border:1px solid {{ exp_border }}; white-space:nowrap;">
+      Expires {{ doc.expiry_date.strftime('%b %-d') }}{% if doc.days_left <= 0 %} (past){% endif %}
+    </span>
+  </div>
+  {% endfor %}
+
+</div>
+{% endif %}
+
+{# ── Two-col: messages + deadlines ── #}
 <div class="two-col">
   <div class="card card-last">
     <div class="ct">Recent messages</div>
@@ -61,7 +108,7 @@
       <div class="m-time">{{ msg.ts }}</div>
     </div>
     {% else %}
-    <div style="font-size:12px;color:#A8A59C;font-weight:300;font-style:italic;padding:8px 0">No messages yet.</div>
+    <div style="font-size:12px; color:#A8A59C; font-weight:300; font-style:italic; padding:8px 0;">No messages yet.</div>
     {% endfor %}
   </div>
 
@@ -80,7 +127,7 @@
       <div class="pill {{ pill }}">{{ dl.days_left }}d</div>
     </div>
     {% else %}
-    <div style="font-size:12px;color:#A8A59C;font-weight:300;font-style:italic;padding:8px 0">No upcoming deadlines.</div>
+    <div style="font-size:12px; color:#A8A59C; font-weight:300; font-style:italic; padding:8px 0;">No upcoming deadlines.</div>
     {% endfor %}
   </div>
 </div>
