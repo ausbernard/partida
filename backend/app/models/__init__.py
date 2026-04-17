@@ -1,5 +1,6 @@
 from .base import Base
 from .case import CaseStep as CaseStep
+from .case_document import CaseDocument as CaseDocument
 from .case import CaseStepStatus as CaseStepStatus
 from .case import CaseType as CaseType
 from .case import CaseVisibility as CaseVisibility

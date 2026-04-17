@@ -351,23 +351,22 @@
 .lp-attach-btn:hover { background: var(--border); }
 .lp-msg-input {
   flex: 1;
-  padding: 9px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 0;
   font-size: 14px;
   outline: none;
-  background: var(--cream-input);
+  background: transparent;
   font-family: inherit;
   font-weight: 300;
   color: var(--ink);
-  transition: border-color 0.15s;
   resize: none;
   min-height: 38px;
   max-height: 140px;
   overflow-y: auto;
   line-height: 1.5;
 }
-.lp-msg-input:focus { border-color: var(--ink-mid); background: var(--cream); }
+.lp-msg-input:focus { background: transparent; }
 .lp-send-btn {
   background: var(--ink);
   color: var(--cream);
@@ -773,6 +772,36 @@
 /* ── Two-column layout ── */
 .two-col { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:12px; margin-bottom:12px; }
 
+/* ── Case panel tabs ── */
+.case-tab-bar {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 14px;
+  background: #E8E4DC;
+  border-radius: 10px;
+  padding: 3px;
+}
+.case-tab-btn {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  padding: 7px 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #7A7870;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.case-tab-btn.on {
+  background: #fff;
+  color: #1C1B18;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+.case-tab-panel { display: none; }
+.case-tab-panel.on { display: block; }
+
 /* ── Cards ── */
 .card { background:#F4F0E8; border:.5px solid #D4CFCA; border-radius:12px; padding:14px 16px; margin-bottom:12px; }
 .card-last { margin-bottom:0; }
@@ -983,4 +1012,6 @@
 
   /* Case header stacks on very small */
   .case-hdr { flex-wrap: wrap; gap: 6px; }
+
+
 }

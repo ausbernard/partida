@@ -1,34 +1,223 @@
 <div class="back-btn" onclick="go('clients')">← Clients</div>
 
-<div class="case-hdr">
-  <div class="cc-av">{{ initial }}</div>
-  <div class="sec-title" style="margin-bottom:0">{{ client_name }}</div>
-  <div class="pill {{ pill_cls }}">{{ badge_label }}</div>
-</div>
+{# ── Case header ── #}
+<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px;">
 
-<div class="sec-sub" style="margin-bottom:12px">
-  {{ visa_display }}{% if deadline %} &nbsp;·&nbsp; VFS {{ deadline.strftime('%b %-d, %Y') }}{% endif %}
-</div>
+  {# Left: name + pills #}
+  <div style="min-width:0;">
+    <div style="font-size:20px; font-weight:700; color:#1C1B18; line-height:1.2; margin-bottom:8px; word-break:break-word;">{{ client_name }}</div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
 
-<div class="two-col">
+      {# Visa type pill #}
+      <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; padding:3px 10px; border-radius:99px; background:#E6F1FB; color:#0C447C; border:1px solid #85B7EB; white-space:nowrap;">
+        {{ visa_display }}
+      </span>
 
-  {# ── Chat column ── #}
-  <div class="card card-last chat-card">
-    <div class="ct" style="padding:14px 16px 0;flex-shrink:0;">Chat</div>
-    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;"
-         hx-get="/lawyer/cases/{{ household_id }}/chat"
-         hx-trigger="load"
-         hx-swap="innerHTML">
-      <div style="margin:auto;color:#A8A59C;font-size:12px;padding:20px;">Loading chat...</div>
+      {# Case opened pill #}
+      {% if case_opened %}
+      <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; padding:3px 10px; border-radius:99px; background:#E6F1FB; color:#0C447C; border:1px solid #85B7EB; white-space:nowrap;">
+        Case opened {{ case_opened.strftime('%b %Y') }}
+      </span>
+      {% endif %}
+
+      {# VFS deadline — inline editable date #}
+      <form hx-patch="/lawyer/cases/{{ household_id }}/deadline"
+            hx-target="#pg-case"
+            hx-swap="innerHTML"
+            hx-trigger="change"
+            style="display:inline-flex; align-items:center; gap:5px;">
+        <label style="font-size:11.5px; font-weight:500; color:{% if deadline %}#633806{% else %}#A8A59C{% endif %}; white-space:nowrap;">VFS</label>
+        <input type="date" name="lawyer_deadline"
+          value="{{ deadline.strftime('%Y-%m-%d') if deadline else '' }}"
+          style="font-size:11.5px; font-weight:500; padding:3px 8px; border-radius:99px; border:1px solid {% if deadline %}#EF9F27{% else %}#D4CFCA{% endif %}; background:{% if deadline %}#FAEEDA{% else %}#fff{% endif %}; color:{% if deadline %}#633806{% else %}#A8A59C{% endif %}; outline:none; cursor:pointer; font-family:inherit;">
+      </form>
+
+      {# Urgent/alert pill — shown when status is urgent #}
+      {% if pill_cls == 'p-urg' %}
+      <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; padding:3px 10px; border-radius:99px; background:#FAEEDA; color:#633806; border:1px solid #EF9F27; white-space:nowrap;">
+        ▲ {{ badge_label }}
+      </span>
+      {% endif %}
+
     </div>
   </div>
 
-  {# ── Checklist column ── #}
-  <div class="case-right-col"
-       hx-get="/lawyer/cases/{{ household_id }}/checklist"
-       hx-trigger="load"
-       hx-swap="innerHTML">
-    <div style="color:#A8A59C;font-size:12px;padding:20px;">Loading checklist...</div>
+  {# Right: action button #}
+  <div style="flex-shrink:0; padding-top:2px;">
+    <button style="font-size:12px; font-weight:500; padding:6px 13px; border-radius:7px; border:1px solid #D4CFCA; background:#fff; color:#7A7870; cursor:pointer; white-space:nowrap;">
+      👤 Client view
+    </button>
   </div>
 
+</div>
+
+{# ── Tab bar ── #}
+<div class="case-tab-bar">
+  <button class="case-tab-btn on" onclick="caseTab(this, 'ctab-chat')">Chat</button>
+  <button class="case-tab-btn"    onclick="caseTab(this, 'ctab-docs')">Checklist</button>
+  <button class="case-tab-btn"    onclick="caseTab(this, 'ctab-files')">Documents</button>
+  <button class="case-tab-btn"    onclick="caseTab(this, 'ctab-timeline')">Timeline</button>
+</div>
+
+{# ── Chat tab ── #}
+<div id="ctab-chat" class="case-tab-panel on">
+  <div class="card card-last chat-card"
+       style="height: calc(100vh - 240px); min-height: 380px;">
+    <div class="ct" style="padding:14px 16px 0; flex-shrink:0;">Chat</div>
+    <div style="flex:1; display:flex; flex-direction:column; overflow:hidden;"
+         hx-get="/lawyer/cases/{{ household_id }}/chat"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+      <div style="margin:auto; color:#A8A59C; font-size:12px; padding:20px;">Loading chat...</div>
+    </div>
+  </div>
+</div>
+
+{# ── Documents tab ── #}
+<div id="ctab-docs" class="case-tab-panel">
+  <div hx-get="/lawyer/cases/{{ household_id }}/docs"
+       hx-trigger="load"
+       hx-swap="innerHTML"
+       style="background:#fff; border-radius:12px; border:1px solid #E8E4DC;">
+    <div style="color:#A8A59C; font-size:12px; padding:20px;">Loading documents...</div>
+  </div>
+</div>
+
+{# ── Files tab (frontend-only mock) ── #}
+<div id="ctab-files" class="case-tab-panel">
+  <div id="case-files-root" style="background:#fff; border-radius:12px; border:1px solid #E8E4DC; padding:20px 28px 28px;">
+
+    {# Header #}
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:18px; gap:12px;">
+      <div>
+        <div style="font-size:15px; font-weight:600; color:#1C1B18;">Case Documents</div>
+        <div id="files-summary" style="font-size:12.5px; color:#A8A59C; margin-top:2px;"></div>
+      </div>
+      <button onclick="document.getElementById('file-input-{{ household_id }}').click()"
+        style="font-size:12.5px; font-weight:500; padding:6px 13px; border-radius:7px; border:1px solid #85B7EB; background:#fff; color:#0C447C; cursor:pointer; white-space:nowrap; flex-shrink:0;">
+        + Upload Document
+      </button>
+      <input id="file-input-{{ household_id }}" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+        style="display:none;" onchange="handleFileSelect_{{ household_id }}(this)"/>
+    </div>
+
+    {# Drop zone #}
+    <div id="drop-zone-{{ household_id }}"
+      style="background:#fff; border:1.5px dashed #C8C4BC; border-radius:10px; padding:32px 16px; text-align:center; margin-bottom:18px; cursor:pointer; transition:background .15s;"
+      onclick="document.getElementById('file-input-{{ household_id }}').click()"
+      ondragover="event.preventDefault(); this.style.background='#EDE9E0';"
+      ondragleave="this.style.background='#fff';"
+      ondrop="handleDrop_{{ household_id }}(event)">
+      <div style="font-size:28px; margin-bottom:8px; opacity:.5;">🗂</div>
+      <div style="font-size:13px; color:var(--ink); line-height:1.6;">Drag & drop or click to upload documents</div>
+    </div>
+
+    {# File list #}
+    <div id="file-list-{{ household_id }}" style="display:flex; flex-direction:column;"></div>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  const hid = {{ household_id }};
+  const STORAGE_KEY = 'case_files_' + hid;
+
+  const STATUS_STYLES = {
+    verified: { label: '✓ Verified',  bg: '#edf7f0', color: '#2d5a3d', border: '#7ec49a' },
+    review:   { label: '⚑ Review',    bg: '#FAEEDA', color: '#633806', border: '#EF9F27' },
+    missing:  { label: '✕ Missing',   bg: '#f9edef', color: '#7a2d3e', border: '#d48fa0' },
+  };
+
+  function loadFiles() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function saveFiles(files) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+  }
+
+  function formatSize(bytes) {
+    if (!bytes) return '—';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function renderFiles() {
+    const files = loadFiles();
+    const list = document.getElementById('file-list-' + hid);
+    const summary = document.getElementById('files-summary');
+    if (!list) return;
+
+    const verified = files.filter(f => f.status === 'verified').length;
+    const missing  = files.filter(f => f.status === 'missing').length;
+    const parts = [];
+    if (verified) parts.push(verified + ' verified');
+    if (missing)  parts.push(missing + ' missing');
+    summary.textContent = parts.length ? parts.join(' · ') : (files.length ? files.length + ' document' + (files.length !== 1 ? 's' : '') : '');
+
+    list.innerHTML = files.map((f, i) => {
+      const s = STATUS_STYLES[f.status] || STATUS_STYLES.verified;
+      const isLast = i === files.length - 1;
+      return `
+        <div style="display:flex; align-items:center; gap:12px; padding:14px 0; ${isLast ? '' : 'border-bottom:1px solid #F0EDE6;'}">
+          <div style="font-size:22px; flex-shrink:0; opacity:.6;">📄</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13.5px; font-weight:500; color:#1C1B18; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.name}</div>
+            <div style="font-size:11.5px; color:#A8A59C; margin-top:2px;">${formatSize(f.size)} · Uploaded ${formatDate(f.uploaded_at)}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
+            <span style="font-size:11.5px; font-weight:500; padding:3px 10px; border-radius:99px; background:${s.bg}; color:${s.color}; border:1px solid ${s.border}; white-space:nowrap;">${s.label}</span>
+            <button onclick="removeFile_${hid}(${i})"
+              style="background:transparent; border:none; cursor:pointer; color:#C0BAB0; font-size:13px; padding:2px 4px; line-height:1;" title="Remove">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  window['handleFileSelect_' + hid] = function(input) {
+    const files = loadFiles();
+    Array.from(input.files).forEach(f => {
+      files.push({ name: f.name, size: f.size, status: 'review', uploaded_at: new Date().toISOString() });
+    });
+    saveFiles(files);
+    renderFiles();
+    input.value = '';
+  };
+
+  window['handleDrop_' + hid] = function(event) {
+    event.preventDefault();
+    document.getElementById('drop-zone-' + hid).style.background = '';
+    const files = loadFiles();
+    Array.from(event.dataTransfer.files).forEach(f => {
+      files.push({ name: f.name, size: f.size, status: 'review', uploaded_at: new Date().toISOString() });
+    });
+    saveFiles(files);
+    renderFiles();
+  };
+
+  window['removeFile_' + hid] = function(index) {
+    const files = loadFiles();
+    files.splice(index, 1);
+    saveFiles(files);
+    renderFiles();
+  };
+
+  renderFiles();
+})();
+</script>
+
+{# ── Timeline tab ── #}
+<div id="ctab-timeline" class="case-tab-panel">
+  <div hx-get="/lawyer/cases/{{ household_id }}/timeline"
+       hx-trigger="load, refresh"
+       hx-swap="innerHTML">
+    <div style="color:#A8A59C; font-size:12px; padding:20px;">Loading timeline...</div>
+  </div>
 </div>
