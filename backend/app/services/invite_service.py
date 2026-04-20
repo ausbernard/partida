@@ -119,9 +119,11 @@ async def accept_invite(
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
     
-    # Step 3 — mark accepted + link household
+    # Step 3 — mark accepted + link household + mark onboarding done
+    # (lawyer already set up the household — client skips the onboarding flow)
     invite.accepted = True
     user.household_id = invite.household_id
+    user.onboarding_complete = True
 
     # Step 4 — link member if scoped
     if invite.member_id:

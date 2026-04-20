@@ -429,8 +429,13 @@
           return;
         }
         const data = await res.json();
-        // New signup always goes to onboarding
-        window.location.href = data.new_user ? '/onboarding' : '/dashboard';
+        // If coming from an invite link, go back to it to complete acceptance
+        const nextUrl = new URLSearchParams(window.location.search).get('next');
+        if (nextUrl && nextUrl.startsWith('/invite/')) {
+          window.location.href = nextUrl;
+        } else {
+          window.location.href = data.new_user ? '/onboarding' : '/dashboard';
+        }
 
       } catch (_) {
         showError('Network error — check your connection.');

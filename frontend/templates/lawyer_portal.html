@@ -56,7 +56,7 @@
         <span class="topbar-brand">Partida</span>
         <div class="tb-left" id="tb-greeting">Welcome, <strong>{{ lawyer_name }}</strong></div>
       </div>
-      <button class="btn-new" onclick="go('clients')">+ New client</button>
+      <button class="btn-new" onclick="openNewClientModal()">+ New client</button>
     </div>
 
     <div class="content">
@@ -101,6 +101,76 @@
     </div>{# /content #}
   </div>{# /main #}
 </div>{# /app #}
+
+{# ── New client modal ── #}
+<div class="nc-overlay" id="new-client-modal">
+  <div class="nc-modal">
+    <div id="new-client-modal-body">
+
+      <div class="nc-header">
+        <div class="nc-eyebrow">Client Intake</div>
+        <div class="nc-title">New Client</div>
+        <div class="nc-subtitle">Create a case and send your client an invite to join Partida.</div>
+      </div>
+
+      <div class="nc-body">
+        <form hx-post="/lawyer/cases"
+              hx-target="#new-client-modal-body"
+              hx-swap="innerHTML">
+
+          <div class="nc-field">
+            <label class="nc-label">Client Full Name</label>
+            <input class="nc-input" name="client_name" placeholder="e.g. Maria Santos" required autocomplete="off"/>
+          </div>
+
+          <div class="nc-field">
+            <label class="nc-label">Client Email</label>
+            <input class="nc-input" type="email" name="client_email" placeholder="client@example.com" required autocomplete="off"/>
+          </div>
+
+          <div class="nc-field-row nc-field">
+            <div>
+              <label class="nc-label">Visa Type</label>
+              <select class="nc-select" name="visa_type">
+                <option value="D7">Passive Income (D7)</option>
+                <option value="D8">Digital Nomad (D8)</option>
+                <option value="D2">Freelancer (D2)</option>
+                <option value="golden_visa">Golden Visa</option>
+                <option value="H1B">H-1B Petition</option>
+                <option value="EB2">EB-2 Green Card</option>
+                <option value="O1A">O-1A Petition</option>
+              </select>
+            </div>
+            <div>
+              <label class="nc-label">Moving Situation</label>
+              <select class="nc-select" name="moving_situation">
+                <option value="just_me">Just me</option>
+                <option value="me_and_partner">Me and my partner</option>
+                <option value="family">Family</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="nc-field">
+            <label class="nc-label">Personal Message <span style="text-transform:none; letter-spacing:0; font-weight:300;">(optional)</span></label>
+            <textarea class="nc-textarea" name="invite_message" placeholder="Add a personal note to include in the invite email…"></textarea>
+          </div>
+
+          <div class="nc-divider"></div>
+
+          <div class="nc-actions">
+            <button type="button" class="nc-btn-cancel" onclick="closeNewClientModal()">Cancel</button>
+            <button type="submit" class="nc-btn-send">Send invite →</button>
+          </div>
+
+          <div class="nc-footnote">An email invitation will be sent to your client.</div>
+
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
 
 {# ── Doc delete confirm modal ── #}
 <div class="modal-overlay" id="doc-delete-modal">

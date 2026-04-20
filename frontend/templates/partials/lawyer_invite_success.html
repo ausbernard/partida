@@ -1,0 +1,37 @@
+{# OOB: refresh sidebar case list #}
+<div id="lp-case-list"
+     hx-swap-oob="true"
+     hx-get="/lawyer/cases/list"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+</div>
+
+{# Success state — replaces modal body #}
+<div class="nc-header" style="padding-bottom:0;">
+  <div class="nc-eyebrow">Invite sent</div>
+  <div class="nc-title">{{ client_name }}</div>
+  <div class="nc-subtitle">{{ client_email }}</div>
+</div>
+
+<div class="nc-body">
+
+  <div class="nc-field">
+    <div class="nc-label">Invite link</div>
+    <div style="display:flex; align-items:center; gap:8px; background:#fff; border:0.5px solid #D4CFCA; border-radius:5px; padding:8px 10px;">
+      <input id="invite-link-input" type="text" readonly value="{{ invite_link }}"
+        style="flex:1; font-size:11.5px; color:#1C1B18; background:transparent; border:none; outline:none; font-family:monospace; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+      <button onclick="navigator.clipboard.writeText('{{ invite_link }}'); this.textContent='Copied!';"
+        style="font-size:11px; font-weight:500; padding:4px 10px; border-radius:5px; border:0.5px solid #D4CFCA; background:#F4F0E8; color:#1C1B18; cursor:pointer; white-space:nowrap; flex-shrink:0; font-family:inherit;">
+        Copy
+      </button>
+    </div>
+  </div>
+
+  <div class="nc-divider"></div>
+
+  <div class="nc-actions">
+    <div class="nc-footnote" style="margin:0; text-align:left; flex:1;">Link expires in 7 days.</div>
+    <button onclick="closeNewClientModal()" class="nc-btn-send" style="flex:none; padding:8px 20px;">Done</button>
+  </div>
+
+</div>

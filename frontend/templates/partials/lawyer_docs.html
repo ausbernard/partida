@@ -63,7 +63,7 @@
       </div>
 
       {# ── Primary row: status + expand ── #}
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
 
         {# Status dropdown #}
         <form hx-patch="/lawyer/cases/{{ household_id }}/docs/{{ doc.id }}"

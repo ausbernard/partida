@@ -130,6 +130,35 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
+// ── New client modal ──────────────────────────────────────────────────────────
+var _newClientFormHTML = null;
+
+document.addEventListener('DOMContentLoaded', function () {
+  const body = document.getElementById('new-client-modal-body');
+  if (body) _newClientFormHTML = body.innerHTML;
+
+  const overlay = document.getElementById('new-client-modal');
+  if (overlay) {
+    overlay.addEventListener('click', function (e) {
+      if (e.target === this) closeNewClientModal();
+    });
+  }
+});
+
+function openNewClientModal() {
+  const body = document.getElementById('new-client-modal-body');
+  // Restore form if it was replaced by a success state
+  if (body && _newClientFormHTML && !body.querySelector('form')) {
+    body.innerHTML = _newClientFormHTML;
+    htmx.process(body); // re-attach HTMX bindings
+  }
+  document.getElementById('new-client-modal').classList.add('on');
+}
+
+function closeNewClientModal() {
+  document.getElementById('new-client-modal').classList.remove('on');
+}
+
 // ── Logout ─────────────────────────────────────────────────────────────────────
 async function handleLogout() {
   await fetch('/auth/logout', { method: 'POST' });

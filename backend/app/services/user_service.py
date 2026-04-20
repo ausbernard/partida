@@ -32,23 +32,36 @@ async def upsert_user_from_token(
     )
     
     user = result.scalar_one_or_none()
-    
+
     if user:
         logger.debug(f"Existing user found | user_id={user.id} firebase_uid={firebase_uid}")
         return user, False
-    
+
+    # Not found by firebase_uid — check if email already exists (e.g. Firebase account was deleted and recreated)
+    if email:
+        result2 = await db.execute(
+            select(models.User).where(models.User.email == email)
+        )
+        existing = result2.scalar_one_or_none()
+        if existing:
+            existing.firebase_uid = firebase_uid
+            await db.commit()
+            await db.refresh(existing)
+            logger.info(f"Reconnected user {existing.id} to new firebase_uid after account recreation")
+            return existing, False
+
     # Create new user
     user = models.User(
         firebase_uid = firebase_uid,
         email = email,
     )
-    
+
     db.add(user)
     await db.commit()
     await db.refresh(user)
-    
+
     logger.info(f"Created new user {user.id} from Firebase UID {firebase_uid}")
-    
+
     return user, True
 
 # ============================================

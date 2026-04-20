@@ -9,6 +9,7 @@ from app.core.firebase import init_firebase
 from app.database import get_db, init_db
 from app.dependencies import (
     get_current_user,
+    get_current_user_no_onboarding_check,
     get_current_user_or_none,
     require_lawyer,
     templates,
@@ -162,6 +163,60 @@ async def lawyer_portal(request: Request, lawyer: User = Depends(require_lawyer)
         "request":     request,
         "lawyer_name": lawyer_name,
     })
+
+# ── Invite redemption ────────────────────────────────────────────────────────
+@app.get("/invite/{token}")
+async def invite_landing(
+    token: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User | None = Depends(get_current_user_no_onboarding_check),
+):
+    from app.services.invite_service import accept_invite, get_invite_by_token
+
+    # Logged-in user
+    if current_user:
+        from app.models.user import PlatformRole
+        # Lawyers shouldn't be accepting client invites
+        if current_user.platform_role == PlatformRole.LAWYER:
+            return RedirectResponse(url="/lawyer", status_code=302)
+        try:
+            await accept_invite(db, token, current_user.id)
+        except Exception:
+            pass  # already accepted or expired — still send them to dashboard
+        return RedirectResponse(url="/dashboard", status_code=302)
+
+    # Validate token before showing the landing page
+    try:
+        invite = await get_invite_by_token(db, token)
+    except HTTPException as exc:
+        return templates.TemplateResponse(request, "pages/invite_invalid.html", {
+            "request": request,
+            "detail":  exc.detail,
+        })
+
+    # Look up the inviting lawyer's name
+    from sqlalchemy import select as sa_select
+    invited_by_name = "Your immigration lawyer"
+    if invite.invited_by:
+        result = await db.execute(sa_select(User).where(User.id == invite.invited_by))
+        inviter = result.scalar_one_or_none()
+        if inviter:
+            invited_by_name = inviter.full_name or inviter.email
+
+    return templates.TemplateResponse(request, "pages/invite.html", {
+        "request":          request,
+        "token":            token,
+        "invited_by_name":  invited_by_name,
+        "client_email":     invite.email or "",
+        "firebase_api_key":            settings.firebase_api_key,
+        "firebase_auth_domain":        settings.firebase_auth_domain,
+        "firebase_project_id":         settings.firebase_project_id,
+        "firebase_storage_bucket":     settings.firebase_storage_bucket,
+        "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+        "firebase_app_id":             settings.firebase_app_id,
+    })
+
 
 # ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/health")

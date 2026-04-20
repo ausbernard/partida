@@ -4,18 +4,23 @@ from datetime import datetime, timedelta, timezone
 
 from app.database import get_db
 from app.dependencies import require_lawyer, templates
+from app.core.config import settings
 from app.models import (
     CaseStep,
     CaseStepStatus,
     CaseType,
     CaseVisibility,
+    Household,
     HouseholdStatus,
+    Invite,
     Member,
+    MemberPermission,
+    MemberRole,
+    MemberStatus,
     User,
 )
 from app.models.case_document import CaseDocument
 from app.models.document import DocumentStatus
-from app.models.member import MemberRole, MemberStatus
 from app.services.case_document_service import (
     create_case_document,
     delete_case_document,
@@ -36,8 +41,10 @@ from app.services.message_service import (
     mark_message_read,
     send_message,
 )
+from app.services.email_service import send_invite_email
+from app.services.invite_service import create_invite
 from app.sse import broadcast
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -118,7 +125,84 @@ async def _progress(db: AsyncSession, household_id: int) -> int:
 
 
 # ── HTML partial routes ────────────────────────────────────────────────────────
-# NOTE: /cases/list MUST be registered before /cases/{id} to avoid shadowing.
+# NOTE: /cases/list and /cases/new MUST be registered before /cases/{id} to avoid shadowing.
+
+# ============================================
+# POST /lawyer/cases
+# Creates household + member + invite, sends email
+# ============================================
+@router.post("/cases")
+async def lawyer_create_case(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+    lawyer: User = Depends(require_lawyer),
+):
+    form = await request.form()
+    client_name    = (form.get("client_name", "") or "").strip()
+    client_email   = (form.get("client_email", "") or "").strip()
+    visa_type      = form.get("visa_type", "D7") or "D7"
+    moving_situation = form.get("moving_situation", "just_me") or "just_me"
+    invite_message = (form.get("invite_message", "") or "").strip()
+
+    if not client_name or not client_email:
+        return HTMLResponse(
+            '<div style="color:#9b2335;font-size:12.5px;padding:8px 0;">Please fill in both name and email.</div>',
+            status_code=422,
+        )
+
+    # 1 — Household
+    household = Household(
+        visa_type=visa_type,
+        moving_situation=moving_situation,
+        lawyer_id=lawyer.id,
+        case_status=HouseholdStatus.NOT_STARTED,
+    )
+    db.add(household)
+    await db.flush()
+
+    # 2 — Primary member (pending until invite accepted)
+    member = Member(
+        household_id=household.id,
+        name=client_name,
+        role=MemberRole.ADULT,
+        permission=MemberPermission.ADMIN,
+        status=MemberStatus.ACTIVE,
+    )
+    db.add(member)
+    await db.flush()
+
+    # 3 — Invite token
+    invite, token = await create_invite(
+        db,
+        household_id=household.id,
+        invited_by=lawyer.id,
+        email=client_email,
+        member_id=member.id,
+    )
+
+    await db.commit()
+
+    # 4 — Email (background so response is instant)
+    lawyer_name = lawyer.full_name or lawyer.email
+    background_tasks.add_task(
+        send_invite_email,
+        to_email=client_email,
+        token=token,
+        invited_by_name=lawyer_name,
+        personal_message=invite_message,
+    )
+
+    invite_link = f"{settings.app_base_url}/invite/{token}"
+
+    logger.info(f"Case created | household_id={household.id} lawyer_id={lawyer.id} client={client_email}")
+    return templates.TemplateResponse(request, "partials/lawyer_invite_success.html", {
+        "request":      request,
+        "client_name":  client_name,
+        "client_email": client_email,
+        "invite_link":  invite_link,
+    })
+
 
 # ============================================
 # GET /lawyer/cases/list
@@ -145,16 +229,23 @@ async def lawyer_case_list_partial(
                 urgency = "urgent"
                 badge_cls, badge_label = "lp-badge-urgent", "▲ Urgent"
 
+        # Check if client hasn't accepted their invite yet
+        invite_result = await db.execute(
+            select(Invite).where(Invite.household_id == h.id).where(Invite.accepted == False)
+        )
+        invite_pending = invite_result.scalar_one_or_none() is not None
+
         cases.append({
-            "household_id": h.id,
-            "client_name":  client_name,
-            "initial":      client_name[0].upper() if client_name else "?",
-            "visa_display": _VISA_DISPLAY.get(h.visa_type, h.visa_type),
-            "unread":       unread,
-            "progress":     prog,
-            "urgency":      urgency,
-            "badge_cls":    badge_cls,
-            "badge_label":  badge_label,
+            "household_id":   h.id,
+            "client_name":    client_name,
+            "initial":        client_name[0].upper() if client_name else "?",
+            "visa_display":   _VISA_DISPLAY.get(h.visa_type, h.visa_type),
+            "unread":         unread,
+            "progress":       prog,
+            "urgency":        urgency,
+            "badge_cls":      badge_cls,
+            "badge_label":    badge_label,
+            "invite_pending": invite_pending,
         })
 
     logger.debug(f"Case list partial | lawyer_id={lawyer.id} count={len(cases)}")
