@@ -92,9 +92,16 @@
       </div>
       <div class="stg-field">
         <label class="stg-field-label">Consulate location</label>
-        <input class="stg-input" type="text" name="consulate_location"
-               placeholder="e.g. San Francisco · VFS Global"
-               value="{{ household.consulate_location or '' }}">
+        <select class="stg-input" name="consulate_location">
+          <option value="">Select a consulate</option>
+          {% for country, cities in CONSULATE_LOCATIONS.items() %}
+          <optgroup label="{{ country }}">
+            {% for city in cities %}
+            <option value="{{ city }}" {% if household.consulate_location == city %}selected{% endif %}>{{ city }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
       </div>
       <div class="stg-form-actions">
         <button type="submit" class="stg-save-btn">Save changes</button>

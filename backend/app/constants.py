@@ -22,6 +22,16 @@ VALIDITY_WINDOWS = {
     # passport and travel_insurance use metadata-aware logic in timing.py
 }
 
+CONSULATE_LOCATIONS = {
+    "🇺🇸 United States": [
+        "San Francisco",
+        "Houston",
+        "Washington D.C.",
+        "Miami",
+        "New York",
+    ],
+}
+
 LEAD_TIMES = {
     "fbi_apostilled":       28,   # 4 weeks apostille processing (background check itself is near-instant)
     "nif":                  28,   # 4 weeks

@@ -117,13 +117,16 @@
     >
 
     <label class="appt-modal-label" for="appt-loc-input">Consulate location</label>
-    <input
-      type="text"
-      id="appt-loc-input"
-      class="appt-modal-input"
-      placeholder="e.g. Washington D.C. · VFS Global"
-      value="{{ household.consulate_location or '' }}"
-    >
+    <select id="appt-loc-input" class="appt-modal-input" onchange="apptUpdatePreview()">
+      <option value="">Select a consulate</option>
+      {% for country, cities in CONSULATE_LOCATIONS.items() %}
+      <optgroup label="{{ country }}">
+        {% for city in cities %}
+        <option value="{{ city }}" {% if household.consulate_location == city %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
 
     {# Live preview #}
     <div class="appt-modal-preview" id="appt-preview">
@@ -177,7 +180,7 @@
     const fmt   = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
     document.getElementById('appt-preview-date').textContent = fmt;
-    document.getElementById('appt-preview-loc').textContent  = loc || '';
+    document.getElementById('appt-preview-loc').textContent  = loc ? '🇺🇸 ' + loc : '';
     document.getElementById('appt-preview-days').textContent = days > 0 ? days : '—';
     preview.classList.add('show');
   }
