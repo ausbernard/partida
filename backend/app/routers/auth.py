@@ -2,11 +2,14 @@ import logging
 
 from app.core.config import settings
 from app.database import get_db
+from app.models.invite import HouseholdInvite
 from app.services.user_service import upsert_user_from_token
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse
 from firebase_admin import auth as firebase_auth
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -80,6 +83,21 @@ async def create_session(
     # Step 2: check if user exists in our DB
     user, is_new_user = await upsert_user_from_token(db, firebase_uid, email)
 
+    # Check for a pending invite for this email
+    pending_invite_token = None
+    if email:
+        now = datetime.now(timezone.utc)
+        result = await db.execute(
+            select(HouseholdInvite).where(
+                HouseholdInvite.email == email,
+                HouseholdInvite.accepted == False,
+                HouseholdInvite.expires_at > now,
+            )
+        )
+        pending_invite = result.scalar_one_or_none()
+        if pending_invite:
+            pending_invite_token = pending_invite.token
+
     # Step 3: exchange ID token for long-lived session cookie
     try:
         expires_in = 60 * 60 * 24 * 14  # 2 weeks in seconds
@@ -96,7 +114,8 @@ async def create_session(
     json_response = JSONResponse(content={
         "status": "ok",
         "new_user": is_new_user,
-        "email": email
+        "email": email,
+        "pending_invite_token": pending_invite_token,
     })
     
     json_response.set_cookie(

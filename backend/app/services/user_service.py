@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from app import models
 from fastapi import HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import select, update  # noqa: F401 (update used in upsert + update_last_logged_in)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -36,19 +36,36 @@ async def upsert_user_from_token(
     if user:
         logger.debug(f"Existing user found | user_id={user.id} firebase_uid={firebase_uid}")
         return user, False
-    
+
+    # No match by firebase_uid — check by email (handles invited partner signing up for the first time)
+    if email:
+        email_result = await db.execute(
+            select(models.User).where(models.User.email == email)
+        )
+        user = email_result.scalar_one_or_none()
+        if user:
+            await db.execute(
+                update(models.User)
+                .where(models.User.id == user.id)
+                .values(firebase_uid=firebase_uid)
+            )
+            await db.commit()
+            await db.refresh(user)
+            logger.info(f"Linked new Firebase UID to existing user | user_id={user.id} email={email}")
+            return user, False
+
     # Create new user
     user = models.User(
         firebase_uid = firebase_uid,
         email = email,
     )
-    
+
     db.add(user)
     await db.commit()
     await db.refresh(user)
-    
+
     logger.info(f"Created new user {user.id} from Firebase UID {firebase_uid}")
-    
+
     return user, True
 
 # ============================================

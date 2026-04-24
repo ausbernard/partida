@@ -30,7 +30,7 @@ _TITLE_TO_DOC_KEY: dict[str, str] = {
     "Two Passport Photos":               "passport_photos",
     "Official Forms":                    "official_forms",
     "FBI Background Check":              "fbi_background_check",
-    "FBI Background Check Apostilled":   "fbi_background_check_apostilled",
+    "FBI Background Check Apostilled":   "fbi_apostilled",
     "Portuguese Tax Number (NIF)":       "nif",
     "Drivers License Color Copy":        "drivers_license",
     "Flight Tickets":                    "flight_tickets",
@@ -41,11 +41,15 @@ _TITLE_TO_DOC_KEY: dict[str, str] = {
     "Tax Return":                        "tax_return",
     "Personal Statement":                "personal_statement",
     "Travel Insurance":                  "travel_insurance",
+    "Marriage Certificate":              "marriage_certificate",
+    "Marriage Certificate Apostilled":   "marriage_certificate_apostilled",
+    "Birth Certificate":                 "birth_certificate",
+    "Birth Certificate Apostilled":      "birth_certificate_apostilled",
     # ── Underscore format (seed_phase1.py legacy) ────────────────────────────
     "Two_Passport_Photos":                        "passport_photos",
     "Official_Forms":                             "official_forms",
     "FBI_Background_Check":                       "fbi_background_check",
-    "Copies_FBI_Background_Check_Apostilled":     "fbi_background_check_apostilled",
+    "Copies_FBI_Background_Check_Apostilled":     "fbi_apostilled",
     "Portuguese_Tax_Number_NIF":                  "nif",
     "Drivers_License_Color_Copy":                 "drivers_license",
     "Flight_Tickets":                             "flight_tickets",
@@ -74,6 +78,11 @@ _CHILD_PERSONAL_DOCS = [
     "Two Passport Photos",
     "Official Forms",
     "Flight Tickets",
+    "Birth Certificate",
+]
+
+_SPOUSE_PERSONAL_DOCS = [
+    "Marriage Certificate",
 ]
 
 _FAMILY_DOCS = [
@@ -105,15 +114,26 @@ async def seed_household_documents(
     household_id: int,
     adult_member_ids: list[int],
     child_member_ids: list[int],
+    spouse_member_ids: list[int] | None = None,
 ) -> None:
     """Create the standard document set for a newly onboarded household.
+    spouse_member_ids — subset of adult_member_ids who are partners/spouses;
+                        they get marriage_certificate + apostilled on top of adult docs.
     Must be called within an open transaction — caller commits."""
+    spouse_member_ids = spouse_member_ids or []
     all_member_ids = adult_member_ids + child_member_ids
 
     # Personal docs
     personal_docs = []
     for member_id in adult_member_ids:
         for title in _ADULT_PERSONAL_DOCS:
+            personal_docs.append(PersonalDocument(
+                title=title, member_id=member_id,
+                doc_key=_TITLE_TO_DOC_KEY.get(title),
+                status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
+            ))
+    for member_id in spouse_member_ids:
+        for title in _SPOUSE_PERSONAL_DOCS:
             personal_docs.append(PersonalDocument(
                 title=title, member_id=member_id,
                 doc_key=_TITLE_TO_DOC_KEY.get(title),
@@ -127,10 +147,12 @@ async def seed_household_documents(
                 status=DocumentStatus.NOT_STARTED, depends_on_ids=[],
             ))
     db.add_all(personal_docs)
-    await db.flush()  # need IDs for apostille deps
+    await db.flush()  # need IDs for dependency links
 
-    # FBI Apostilled — adults only, depends on their FBI Background Check
+    # Apostilled docs — depend on their base doc
     apostille_docs = []
+
+    # FBI Apostilled — adults only
     for member_id in adult_member_ids:
         fbi_result = await db.execute(
             select(PersonalDocument).where(
@@ -146,6 +168,41 @@ async def seed_household_documents(
             status=DocumentStatus.NOT_STARTED,
             depends_on_ids=[fbi_doc.id],
         ))
+
+    # Marriage Certificate Apostilled — spouse members only
+    for member_id in spouse_member_ids:
+        mc_result = await db.execute(
+            select(PersonalDocument).where(
+                PersonalDocument.member_id == member_id,
+                PersonalDocument.title == "Marriage Certificate",
+            )
+        )
+        mc_doc = mc_result.scalar_one()
+        apostille_docs.append(PersonalDocument(
+            title="Marriage Certificate Apostilled",
+            member_id=member_id,
+            doc_key=_TITLE_TO_DOC_KEY.get("Marriage Certificate Apostilled"),
+            status=DocumentStatus.NOT_STARTED,
+            depends_on_ids=[mc_doc.id],
+        ))
+
+    # Birth Certificate Apostilled — children only
+    for member_id in child_member_ids:
+        bc_result = await db.execute(
+            select(PersonalDocument).where(
+                PersonalDocument.member_id == member_id,
+                PersonalDocument.title == "Birth Certificate",
+            )
+        )
+        bc_doc = bc_result.scalar_one()
+        apostille_docs.append(PersonalDocument(
+            title="Birth Certificate Apostilled",
+            member_id=member_id,
+            doc_key=_TITLE_TO_DOC_KEY.get("Birth Certificate Apostilled"),
+            status=DocumentStatus.NOT_STARTED,
+            depends_on_ids=[bc_doc.id],
+        ))
+
     db.add_all(apostille_docs)
 
     # Family docs shared across all members

@@ -354,7 +354,16 @@ document.addEventListener('DOMContentLoaded', function () {
         // Summary view — update dot colors in-place, no panel reload
         const statusCss = status.replace('not_started', 'notstarted').replace('in_progress', 'started');
         const tag = picker.querySelector('.doc-member-tag');
-        if (tag) tag.className = tag.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
+        if (tag) {
+          tag.className = tag.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
+          // For shared docs the tag text IS the status label — update it
+          const card = picker.closest('.doc-section-card');
+          if (card && card.dataset.shared === '1') {
+            const label = status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            const textNode = Array.from(tag.childNodes).find(n => n.nodeType === 3 && n.textContent.trim());
+            if (textNode) textNode.textContent = label;
+          }
+        }
 
         // Recalculate the row's left dot from all member tags in the row
         const row = picker.closest('.doc-row-v2');
@@ -367,8 +376,13 @@ document.addEventListener('DOMContentLoaded', function () {
           else if (statuses.includes('blocked'))           dotCls = 's-blocked';
           else if (statuses.includes('started'))           dotCls = 's-started';
           if (dot) dot.className = dot.className.replace(/\bs-\w+\b/, dotCls);
+          // Apply / remove strikethrough on the title
+          const title = row.querySelector('.doc-title-v2');
+          if (title) title.classList.toggle('finished-title', dotCls === 's-finished');
         }
-        return; // no panel reload needed
+        // Reload stats section (member cards + overall progress)
+        htmx.ajax('GET', '/summary/stats', {target: '#summary-stats-section', swap: 'innerHTML'});
+        return;
       }
 
       closePicker(true); // member docs view — reload to update stats/title strikethrough

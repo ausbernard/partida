@@ -413,9 +413,13 @@
         }
 
         const data = await res.json();
-        window.location.href = (data.new_user || !data.onboarding_complete) 
-            ? '/onboarding' 
-            : '/dashboard';
+        if (data.pending_invite_token) {
+          window.location.href = '/invites/' + data.pending_invite_token;
+        } else if (data.new_user || !data.onboarding_complete) {
+          window.location.href = '/onboarding';
+        } else {
+          window.location.href = '/dashboard';
+        }
 
       } catch (_) {
         showError('Network error — check your connection.');

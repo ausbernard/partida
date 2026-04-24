@@ -17,6 +17,7 @@
 {% include "components/appt_banner.html" %}
 
 {# ── MEMBER CARDS ── #}
+<div id="summary-stats-section">
 <div class="grid grid-cols-2 gap-3">
   {% for member in members %}
 
@@ -91,7 +92,7 @@
 </div>
 
 {# ── OVERALL PROGRESS ── #}
-<div class="card">
+<div class="card" style="margin-top:12px">
   <div class="overall-header">
     <div>
       <div class="serif" style="font-size:1rem; font-weight:500">Overall Progress</div>
@@ -133,6 +134,7 @@
     </div>
   </div>
 </div>
+</div>{# end #summary-stats-section #}
 
 {# ── DOCUMENT LIST ── #}
 {% set ns = namespace(current_category=None, card_open=false) %}
@@ -148,7 +150,7 @@
     <div class="doc-section-label">
       {% if doc.shared %}Shared · Family Documents{% else %}{{ doc.category }}{% endif %}
     </div>
-    <div class="card overflow-hidden">
+    <div class="card doc-section-card overflow-hidden"{% if doc.shared %} data-shared="1"{% endif %}>
   {% endif %}
 
   {# Determine overall row status dot #}
@@ -165,11 +167,11 @@
 
   {% set doc_issues = validation_issues | selectattr("doc", "equalto", doc.title) | list %}
 
-  <div class="doc-row-v2">
+  <div class="doc-row-v2" data-doc-num="{{ doc.num }}" {% if row_dot_class == 's-notstarted' %}data-all-not-started="1"{% endif %}>
 
-    {# Left: number + status dot #}
-    <div class="doc-num-v2">{{ doc.num }}</div>
+    {# Left: dot + number #}
     <div class="doc-left-dot {{ row_dot_class }}"></div>
+    <div class="doc-num-v2">{{ doc.num }}</div>
 
     {# Middle: title + note #}
     <div class="doc-content-v2">
@@ -219,3 +221,45 @@
 {% endfor %}
 
 {% if ns.card_open %}</div>{% endif %}
+
+<script>
+(function () {
+  document.querySelectorAll('.doc-section-card').forEach(function (card) {
+    const THRESHOLD = card.dataset.shared ? 2 : 5;
+    const rows = Array.from(card.querySelectorAll('.doc-row-v2'));
+    let shown = 0;
+    const toCollapse = [];
+
+    rows.forEach(function (row) {
+      if (shown < THRESHOLD || !row.dataset.allNotStarted) {
+        shown++;
+      } else {
+        toCollapse.push(row);
+      }
+    });
+
+    if (!toCollapse.length) return;
+
+    // Move collapsed rows to end of card so the trigger always sits at the bottom
+    toCollapse.forEach(function (r) {
+      r.style.display = 'none';
+      card.appendChild(r);
+    });
+
+    const nums = toCollapse.map(function (r) { return parseInt(r.dataset.docNum, 10); }).sort(function (a, b) { return a - b; });
+    const trigger = document.createElement('div');
+    trigger.className = 'doc-collapsed-trigger';
+    trigger.innerHTML =
+      '<div></div>' +
+      '<div class="doc-collapsed-dot"></div>' +
+      '<span class="doc-collapsed-text">' + toCollapse.length + ' more not started</span>' +
+      '<span class="doc-collapsed-badge">items ' + nums[0] + '\u2013' + nums[nums.length - 1] + '</span>' +
+      '<div class="doc-chevron"></div>';
+    trigger.addEventListener('click', function () {
+      toCollapse.forEach(function (r) { r.style.display = ''; });
+      trigger.style.display = 'none';
+    });
+    card.appendChild(trigger);
+  });
+})();
+</script>

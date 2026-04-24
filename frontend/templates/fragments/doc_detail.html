@@ -45,17 +45,32 @@
 {% set category = _cat_map.get(doc.doc_key, '') %}
 
 {% set _hints = {
-  'passport':                        'Must be valid for at least 6 months beyond your intended stay. For D7, aim for 18+ months remaining at entry.',
-  'fbi_background_check':            'Allow 8–12 weeks. Start as early as possible — this is the longest lead-time document.',
-  'fbi_background_check_apostilled': 'Must be apostilled after obtaining the FBI check. Factor in additional processing time.',
+  'passport':                        'Valid for 3 months after the duration of the stay. Also, take notarized color copies of the biographic pages. The passport cannot have been issued more than 10 years ago).',
+
+  'passport_photos':                 'Recent color photographs (35mm x 45mm), up-to-date and of sufficient quality to clearly identify the applicants.',
+
+  'fbi_background_check':            'Valid for 90 days. See for more information:  https://www.fbi.gov/how-we-can-help-you/more-fbi-services-and-information/identity-history-summary-checks',
+
+  'fbi_background_check_apostilled': 'Must be apostilled after obtaining the FBI check. Factor in additional processing time.\nTo request the apostille, you can use the following service:\n
+https://www.expressapostilledocumentservices.com/',
+
   'official_forms':                  'Official SEF application forms — download from the Portuguese immigration authority portal.',
-  'nif':                             'Portuguese tax identification number. Required for banking and residency registration.',
-  'bank_statement':                  'Must show the last 3 months of activity with sufficient passive income or savings.',
-  'proof_of_subsistence':            '3 months of bank statements or an official pension/income letter demonstrating ongoing income.',
-  'proof_of_accommodation':          'Lease agreement, property deed, or confirmed hotel/Airbnb booking for your arrival.',
+
+  'nif':                             'Both pages of the NIF document need to be printed out.',
+
+  'bank_statement':                  'This is not set in stone it is always variable to change. Roughly with an amount of 12,000€, plus 50% for accompanying family members and 30% for each child.',
+
+  'portuguese_bank_account':         'With an amount of 12,000€, plus 50% for accompanying family members and 30% for each child.',
+
+  'proof_of_subsistence':            'Proof of means of subsistence as required by law: bank statements for the last 4 months (electronic printouts are accepted, must include full statements for each month), along with documentation of all sources of income and any properties owned. It is extremely important to provide proof of financial capacity, especially passive income, as it forms the basis for the D7 visa approval. The more you show, the better.',
+
+  'proof_of_accommodation':          'Documents of your property (Deed or Lease Agreement signed and notarized, for a minimum of 12 months). In the case of a lease agreement, additional documents are required: Registry of the lease with the tax authority and an electronic rental receipt. In the case of a deed, additional documents needed include a Land Registry certificate (Certidão Permanente) and a Tax Registry certificate (Registo Predial).',
+
   'drivers_license':                 'A color photocopy is required — black and white copies are not accepted.',
-  'personal_statement':              'A letter in English or Portuguese explaining your reason for applying for the D7 visa.',
-  'travel_insurance':                'Must cover medical expenses and repatriation for your full intended stay duration.',
+
+  'personal_statement':              'This statement is made by the undersigned applicants, specifying the reasons for settling in Portugal, the intended area of residency, the means of subsistence, and the type of accommodation (rental, purchase of private property, or family home). Additionally, an index is provided outlining all financial means and the list of documents to be presented during the appointment. Upon completion, this document must be signed by all applicants.',
+
+  'travel_insurance':                'Allowing medical coverage, including medical emergencies and repatriation, with a minimum coverage of 30,000€ and valid for 12 months.',
 } %}
 {% set hint = _hints.get(doc.doc_key, '') %}
 
@@ -204,17 +219,6 @@
     </div>{# /detail-fields #}
     {% endif %}
 
-    {# ── Timing strip ── #}
-    {% if timing and timing.start_by %}
-    <div class="detail-timing-strip">
-      {% if timing.days_remaining > 0 %}
-        <strong>Start by {{ timing.start_by.strftime('%b %-d') }}</strong>
-        — {{ timing.days_remaining }} days until your appointment.
-      {% else %}
-        <strong>Past start date.</strong> Begin this document immediately.
-      {% endif %}
-    </div>
-    {% endif %}
 
   </div>{# /detail-main #}
 
