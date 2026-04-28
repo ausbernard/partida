@@ -7,7 +7,11 @@ from app.dependencies import get_current_user_no_onboarding_check, templates
 from app.models.invite import HouseholdInvite
 from app.models.user import User
 from app.services.email_service import send_invite_email
-from app.services.invite_service import accept_invite, get_invite_by_token, regenerate_invite
+from app.services.invite_service import (
+    accept_invite,
+    get_invite_by_token,
+    regenerate_invite,
+)
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select

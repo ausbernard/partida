@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 
 from app.core.config import settings
 from app.database import get_db
@@ -6,12 +7,11 @@ from app.dependencies import get_current_user
 from app.models.invite import HouseholdInvite
 from app.models.user import User
 from app.services.user_service import upsert_user_from_token
-from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from firebase_admin import auth as firebase_auth
 from pydantic import BaseModel
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)

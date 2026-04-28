@@ -1,5 +1,11 @@
 from .base import Base
-from .document import DocumentStatus, DocumentType, FamilyDocument, PersonalDocument, RequiredFor
+from .document import (
+    DocumentStatus,
+    DocumentType,
+    FamilyDocument,
+    PersonalDocument,
+    RequiredFor,
+)
 from .household import Household as Household
 from .invite import HouseholdInvite as HouseholdInvite
 from .learning import LearningVerbs

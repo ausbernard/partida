@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from enum import Enum as PythonEnum
 
 from app.models.base import Base
-from sqlalchemy import JSON, Column, ForeignKey, Index, Integer, String
+from sqlalchemy import JSON, Column, ForeignKey, Integer, String
 from sqlalchemy import DateTime as SQLDateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import ARRAY

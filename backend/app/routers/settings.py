@@ -1,8 +1,6 @@
 import logging
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Optional
-
-from datetime import datetime, timezone
 
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates

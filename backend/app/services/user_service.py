@@ -7,7 +7,10 @@ from datetime import datetime, timezone
 
 from app import models
 from fastapi import HTTPException, status
-from sqlalchemy import select, update  # noqa: F401 (update used in upsert + update_last_logged_in)
+from sqlalchemy import (  # noqa: F401 (update used in upsert + update_last_logged_in)
+    select,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
