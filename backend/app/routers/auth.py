@@ -2,14 +2,16 @@ import logging
 
 from app.core.config import settings
 from app.database import get_db
+from app.dependencies import get_current_user
 from app.models.invite import HouseholdInvite
+from app.models.user import User
 from app.services.user_service import upsert_user_from_token
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from firebase_admin import auth as firebase_auth
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -115,6 +117,8 @@ async def create_session(
         "status": "ok",
         "new_user": is_new_user,
         "email": email,
+        "onboarding_complete": user.onboarding_complete,
+        "terms_accepted": user.terms_accepted,
         "pending_invite_token": pending_invite_token,
     })
     
@@ -130,6 +134,37 @@ async def create_session(
     logger.info(f"Session established | firebase_uid={firebase_uid} email={email} new_user={is_new_user}")
 
     return json_response
+
+# ============================================
+# POST /auth/terms/accept
+# ============================================
+@router.post("/terms/accept")
+async def accept_terms(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Re-fetch the user inside this session to avoid stale-state issues
+    # from update_last_logged_in's intermediate commit in get_current_user.
+    result = await db.execute(select(User).where(User.id == current_user.id))
+    user = result.scalar_one()
+    user.terms_accepted = True
+    user.terms_accepted_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(user)
+    logger.info(f"Terms accepted | user_id={user.id} terms_accepted={user.terms_accepted}")
+    return RedirectResponse(url="/dashboard", status_code=302)
+
+
+# ============================================
+# POST /auth/terms/decline
+# ============================================
+@router.post("/terms/decline")
+async def decline_terms(response: Response):
+    logger.info("Terms declined — signing out")
+    redirect = RedirectResponse(url="/?terms=declined", status_code=302)
+    redirect.delete_cookie(key="session", httponly=True, samesite="lax")
+    return redirect
+
 
 # ============================================
 # POST /auth/logout

@@ -99,17 +99,26 @@ async def register(
         "firebase_app_id":              settings.firebase_app_id,
     })
 
+# ── Terms ─────────────────────────────────────────────────────────────────────
+@app.get("/terms")
+async def terms_page(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.terms_accepted:
+        return RedirectResponse(url="/dashboard", status_code=302)
+    return templates.TemplateResponse(request, "pages/terms.html", {"request": request})
+
+
 # ── Dashboard — household home ────────────────────────────────────────────────
 @app.get("/dashboard")
 async def dashboard(
     request: Request,
     current_user: User = Depends(get_current_user),
 ):
-    """
-    Household home. Requires a valid session.
-    get_current_user raises on failure → FastAPI returns 401,
-    which auth.py catches and redirects to /.
-    """
+    if not current_user.terms_accepted:
+        return RedirectResponse(url="/terms", status_code=302)
+
     return templates.TemplateResponse(
         request,
         "base.html",

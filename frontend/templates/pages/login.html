@@ -417,6 +417,8 @@
           window.location.href = '/invites/' + data.pending_invite_token;
         } else if (data.new_user || !data.onboarding_complete) {
           window.location.href = '/onboarding';
+        } else if (!data.terms_accepted) {
+          window.location.href = '/terms';
         } else {
           window.location.href = '/dashboard';
         }
@@ -490,9 +492,12 @@
     }
 
     // ── Show success banner if redirected from signup ───────────────────────
-    if (new URLSearchParams(window.location.search).get('registered') === 'true') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('registered') === 'true') {
       document.getElementById('error-msg').textContent = 'Account created — sign in to get started.';
       document.getElementById('error-msg').style.color = 'var(--green)';
+    } else if (params.get('terms') === 'declined') {
+      document.getElementById('error-msg').textContent = 'You must accept the terms to use Partida. Sign in again when you\'re ready.';
     }
 
     function friendlyError(code) {
