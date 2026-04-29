@@ -498,6 +498,11 @@
       document.getElementById('error-msg').style.color = 'var(--green)';
     } else if (params.get('terms') === 'declined') {
       document.getElementById('error-msg').textContent = 'You must accept the terms to use Partida. Sign in again when you\'re ready.';
+    } else if (params.get('deleted') === 'true') {
+      _handlingExchange = true; // prevent onAuthStateChanged from auto-redirecting
+      auth.signOut().catch(() => {});
+      document.getElementById('error-msg').textContent = 'Your account has been permanently deleted.';
+      document.getElementById('error-msg').style.color = 'var(--green)';
     }
 
     function friendlyError(code) {

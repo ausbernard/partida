@@ -229,14 +229,38 @@
       </div>
       <div class="stg-danger-row">
         <div>
-          <div class="stg-danger-label">Delete household</div>
-          <div class="stg-danger-sub">Permanently remove all data</div>
+          <div class="stg-danger-label">Delete account</div>
+          <div class="stg-danger-sub">
+            {% if is_admin %}Anonymizes all personal data and revokes access for everyone in this household{% else %}Only admins can delete the household{% endif %}
+          </div>
         </div>
-        <button class="stg-danger-btn">Delete</button>
+        {% if is_admin %}
+        <button class="stg-danger-btn" onclick="showDeleteModal()">Delete</button>
+        {% endif %}
       </div>
     </div>
   </div>
 
+</div>
+
+{# ── Delete confirmation modal ── #}
+<div id="delete-modal"
+     style="display:none;position:fixed;inset:0;background:rgba(28,27,24,0.5);z-index:900;align-items:center;justify-content:center;padding:24px">
+  <div style="background:var(--cream-card);border:0.5px solid var(--border);border-radius:20px;padding:28px 24px;max-width:380px;width:100%;text-align:center">
+    <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--hint);margin-bottom:12px">Permanent action</div>
+    <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:400;color:var(--ink);margin-bottom:12px">Delete account?</div>
+    <div style="font-size:13px;line-height:1.7;color:var(--muted);margin-bottom:8px">
+      This will permanently remove all personal data for <strong>every member</strong> of your household and revoke login access.
+    </div>
+    <div style="font-size:12px;line-height:1.6;color:var(--hint);border-left:1.5px solid var(--border-mid);padding-left:12px;text-align:left;margin:16px 0 24px">
+      Document progress and anonymized records are retained for system integrity. No personal information will remain.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="stg-cancel-btn" onclick="hideDeleteModal()">Cancel</button>
+      <button class="stg-danger-btn" id="delete-confirm-btn" onclick="confirmDelete()">Yes, delete everything</button>
+    </div>
+    <div id="delete-error" style="font-size:12px;color:#C0392B;margin-top:12px;display:none">Something went wrong — please try again.</div>
+  </div>
 </div>
 
 <script>
@@ -296,6 +320,34 @@ function copyInviteLink(token, inviteId) {
     }).catch(() => window.prompt('Copy this invite link:', link));
   } else {
     window.prompt('Copy this invite link:', link);
+  }
+}
+
+function showDeleteModal() {
+  document.getElementById('delete-modal').style.display = 'flex';
+}
+
+function hideDeleteModal() {
+  document.getElementById('delete-modal').style.display = 'none';
+}
+
+async function confirmDelete() {
+  const btn = document.getElementById('delete-confirm-btn');
+  const err = document.getElementById('delete-error');
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+  err.style.display = 'none';
+  try {
+    const res = await fetch('/auth/account', { method: 'DELETE', redirect: 'follow' });
+    if (res.ok || res.redirected) {
+      window.location.href = '/?deleted=true';
+    } else {
+      throw new Error(res.status);
+    }
+  } catch (_) {
+    btn.disabled = false;
+    btn.textContent = 'Yes, delete everything';
+    err.style.display = 'block';
   }
 }
 
