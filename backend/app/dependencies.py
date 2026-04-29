@@ -1,6 +1,6 @@
 import os
 
-from app.constants import ALL_STATUSES, STATUS_META
+from app.constants import ALL_STATUSES, CONSULATE_LOCATIONS, STATUS_META
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
 from app.models import User
@@ -28,12 +28,14 @@ REPO_ROOT    = os.path.dirname(BACKEND_DIR)
 templates = Jinja2Templates(directory=os.path.join(REPO_ROOT, "frontend", "templates"))
 templates.env.globals["STATUS_META"] = STATUS_META
 templates.env.globals["ALL_STATUSES"] = ALL_STATUSES
+templates.env.globals["CONSULATE_LOCATIONS"] = CONSULATE_LOCATIONS
 
 def base_context(request: Request) -> dict:
     return {
         "request": request,
         "STATUS_META": STATUS_META,
         "ALL_STATUSES": ALL_STATUSES,
+        "CONSULATE_LOCATIONS": CONSULATE_LOCATIONS,
     }
 
 # ============================================

@@ -1,112 +1,332 @@
 {#
   fragments/settings.html
   ───────────────────────
-  Fragment — loaded into #main-content.
-  Context: household, members, is_admin
+  Context: household, members (enriched dicts), is_admin, today, days_away,
+           appt_pace, visa_label, situation_label, current_member_id
 #}
 
-<div class="settings-wrap">
+<div class="stg-wrap">
 
-  {# ── Household section ── #}
-  <div class="settings-section-header">
-    <span class="settings-section-title">Household</span>
+  <div class="stg-page-title serif">Settings</div>
+  <div class="stg-page-sub">Manage your household and application details</div>
+
+  {# ── HOUSEHOLD ── #}
+  <div class="stg-section">
+    <div class="stg-section-header">
+      <span class="stg-section-title">Household</span>
+      {% if is_admin %}
+      <button class="stg-action-btn" onclick="stgToggle('hh-view', 'hh-form')">Edit</button>
+      {% endif %}
+    </div>
+
+    {# View mode #}
+    <div class="stg-card" id="hh-view">
+
+      <div class="stg-row">
+        <span class="stg-label">Visa type</span>
+        <span class="stg-pill stg-pill--visa">{{ visa_label }}</span>
+      </div>
+
+      <div class="stg-row">
+        <span class="stg-label">Situation</span>
+        <span class="stg-pill stg-pill--situation">{{ situation_label }}</span>
+      </div>
+
+      <div class="stg-row">
+        <span class="stg-label">Consulate appointment</span>
+        {% if household.consulate_appointment_date %}
+          <div class="stg-date-val">
+            <div class="stg-date-main">{{ household.consulate_appointment_date.strftime("%b %-d, %Y") }}</div>
+            {% if days_away is not none %}
+              <div class="stg-date-sub {% if appt_pace in ['at risk','past due','behind pace'] %}stg-date-sub--urgent{% endif %}">
+                {{ days_away }} days away{% if appt_pace %} · {{ appt_pace }}{% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% else %}
+          <span class="stg-val-empty">Not set</span>
+        {% endif %}
+      </div>
+
+      <div class="stg-row">
+        <span class="stg-label">Target move date</span>
+        {% if household.target_move_date %}
+          <div class="stg-date-val">
+            <div class="stg-date-main">{{ household.target_move_date.strftime("%b %-d, %Y") }}</div>
+            {% if household.consulate_appointment_date %}
+              {% set gap = (household.target_move_date - household.consulate_appointment_date).days %}
+              <div class="stg-date-sub">{{ gap }} days after appointment</div>
+            {% endif %}
+          </div>
+        {% else %}
+          <span class="stg-val-empty">Not set</span>
+        {% endif %}
+      </div>
+
+      <div class="stg-row">
+        <span class="stg-label">Consulate location</span>
+        {% if household.consulate_location %}
+          <span class="stg-loc-val">🇺🇸 {{ household.consulate_location }}</span>
+        {% else %}
+          <span class="stg-val-empty">Not set</span>
+        {% endif %}
+      </div>
+
+    </div>
+
+    {# Edit form (admin only) #}
     {% if is_admin %}
-    <button class="settings-edit-btn" onclick="settingsToggle('household-view', 'household-form')">Edit</button>
+    <form class="stg-card stg-edit-form" id="hh-form" style="display:none"
+          hx-patch="/household/settings"
+          hx-target="#main-content"
+          hx-swap="innerHTML">
+      <div class="stg-field">
+        <label class="stg-field-label">Appointment date</label>
+        <input class="stg-input" type="date" name="consulate_appointment_date"
+               value="{{ household.consulate_appointment_date.isoformat() if household.consulate_appointment_date else '' }}">
+      </div>
+      <div class="stg-field">
+        <label class="stg-field-label">Target move date</label>
+        <input class="stg-input" type="date" name="target_move_date"
+               value="{{ household.target_move_date.isoformat() if household.target_move_date else '' }}">
+      </div>
+      <div class="stg-field">
+        <label class="stg-field-label">Consulate location</label>
+        <select class="stg-input" name="consulate_location">
+          <option value="">Select a consulate</option>
+          {% for country, cities in CONSULATE_LOCATIONS.items() %}
+          <optgroup label="{{ country }}">
+            {% for city in cities %}
+            <option value="{{ city }}" {% if household.consulate_location == city %}selected{% endif %}>{{ city }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="stg-form-actions">
+        <button type="submit" class="stg-save-btn">Save changes</button>
+        <button type="button" class="stg-cancel-btn"
+                onclick="stgToggle('hh-form', 'hh-view')">Cancel</button>
+      </div>
+    </form>
     {% endif %}
   </div>
 
-  {# View mode #}
-  <div class="card settings-card" id="household-view">
-    <div class="settings-row">
-      <span class="settings-label">Visa</span>
-      <span class="settings-value">{{ household.visa_type | upper }}</span>
+  {# ── MEMBERS ── #}
+  <div class="stg-section">
+    <div class="stg-section-header">
+      <span class="stg-section-title">Members</span>
     </div>
-    <div class="settings-row">
-      <span class="settings-label">Situation</span>
-      <span class="settings-value">{{ household.moving_situation.replace('_', ' ').title() }}</span>
-    </div>
-    <div class="settings-row">
-      <span class="settings-label">Target move</span>
-      <span class="settings-value">{{ household.target_move_date.strftime('%b %-d, %Y') if household.target_move_date else '—' }}</span>
-    </div>
-    <div class="settings-row">
-      <span class="settings-label">Appointment</span>
-      <span class="settings-value">{{ household.consulate_appointment_date.strftime('%b %-d, %Y') if household.consulate_appointment_date else '—' }}</span>
-    </div>
-    <div class="settings-row">
-      <span class="settings-label">Location</span>
-      <span class="settings-value">{{ household.consulate_location or '—' }}</span>
-    </div>
-  </div>
 
-  {# Edit form (admin only) #}
-  {% if is_admin %}
-  <form class="card settings-card" id="household-form" style="display:none"
-        hx-patch="/household/settings"
-        hx-target="#main-content"
-        hx-swap="innerHTML">
-    <div class="settings-field">
-      <label class="detail-section-label">TARGET MOVE DATE</label>
-      <input class="detail-input" type="date" name="target_move_date"
-             value="{{ household.target_move_date.isoformat() if household.target_move_date else '' }}">
-    </div>
-    <div class="settings-field">
-      <label class="detail-section-label">APPOINTMENT DATE</label>
-      <input class="detail-input" type="date" name="consulate_appointment_date"
-             value="{{ household.consulate_appointment_date.isoformat() if household.consulate_appointment_date else '' }}">
-    </div>
-    <div class="settings-field">
-      <label class="detail-section-label">CONSULATE LOCATION</label>
-      <input class="detail-input" type="text" name="consulate_location"
-             placeholder="e.g. Lisbon"
-             value="{{ household.consulate_location or '' }}">
-    </div>
-    <div class="settings-form-actions">
-      <button type="submit" class="settings-save-btn">Save changes</button>
-      <button type="button" class="settings-cancel-btn"
-              onclick="settingsToggle('household-form', 'household-view')">Cancel</button>
-    </div>
-  </form>
-  {% endif %}
+    <div class="stg-card stg-members-card">
+      {% for m in members %}
+      {% if m.status != 'removed' %}
+      <div class="stg-member-row" id="stg-member-{{ m.id }}">
 
-  {# ── Members section ── #}
-  <div class="settings-section-header" style="margin-top:28px">
-    <span class="settings-section-title">Members</span>
-  </div>
-  <div class="card overflow-hidden">
-    {% for m in members %}
-    <div class="settings-member-row" id="settings-member-{{ m.id }}">
+        {# View state #}
+        <div id="stg-mview-{{ m.id }}" class="stg-member-view">
+          <div class="stg-avatar" style="background:{{ m.color }}">{{ m.name[0] | upper }}</div>
+          <div class="stg-member-info">
+            <div class="stg-member-name">{{ m.name }}</div>
+            <div class="stg-member-meta">
+              {% if m.permission == 'admin' %}<span class="stg-role-pill stg-role--admin">Admin</span>{% endif %}
+              <span class="stg-role-pill stg-role--{{ m.role }}">{{ m.role | title }}</span>
+              {% if m.status != 'active' %}<span class="stg-role-pill stg-role--pending">Pending</span>{% endif %}
+            </div>
+            {% if m.status == 'active' %}
+            <div class="stg-member-bar-wrap">
+              <div class="stg-member-track">
+                <div class="stg-member-fill" style="width:{{ m.pct }}%"></div>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+          <div class="stg-member-right">
+            {% if m.status == 'active' %}<div class="stg-member-pct serif">{{ m.pct }}%</div>{% endif %}
+            {% if is_admin %}
+            <button class="stg-edit-btn" id="stg-mbtn-{{ m.id }}"
+                    onclick="stgToggle('stg-mview-{{ m.id }}', 'stg-medit-{{ m.id }}'); this.style.display='none'">Edit</button>
+            {% endif %}
+          </div>
+        </div>
 
-      {# View state #}
-      <div class="settings-member-info" id="settings-member-view-{{ m.id }}">
-        <div class="settings-member-name">{{ m.name }}</div>
-        <div class="settings-member-meta">{{ m.role.value | title }} · {{ m.permission.value | title }}</div>
+        {# Edit state #}
+        {% if is_admin %}
+        <div id="stg-medit-{{ m.id }}" style="display:none; flex:1; min-width:0">
+          <input class="stg-input stg-name-input" type="text"
+                 id="stg-nameinput-{{ m.id }}"
+                 value="{{ m.name }}" maxlength="40">
+          <div class="stg-member-edit-actions">
+            <button class="stg-save-btn stg-save-btn--sm"
+                    onclick="saveMemberName({{ m.id }})">Save</button>
+            <button class="stg-cancel-btn stg-cancel-btn--sm"
+                    onclick="stgToggle('stg-medit-{{ m.id }}', 'stg-mview-{{ m.id }}'); document.getElementById('stg-mbtn-{{ m.id }}').style.display=''">Cancel</button>
+          </div>
+        </div>
+        {% endif %}
+
       </div>
+      {% endif %}
+      {% endfor %}
 
-      {# Inline edit (admin only) #}
+      {# Add member row #}
       {% if is_admin %}
-      <div class="settings-member-edit" id="settings-member-edit-{{ m.id }}" style="display:none">
-        <input class="detail-input settings-name-input" type="text"
-               id="settings-name-input-{{ m.id }}"
-               value="{{ m.name }}"
-               maxlength="40">
-        <div class="settings-member-edit-actions">
-          <button class="settings-save-btn settings-save-btn--sm"
-                  onclick="saveMemberName({{ m.id }})">Save</button>
-          <button class="settings-cancel-btn settings-cancel-btn--sm"
-                  onclick="settingsToggle('settings-member-edit-{{ m.id }}', 'settings-member-view-{{ m.id }}'); settingsShowBtn('settings-member-btn-{{ m.id }}')">Cancel</button>
+      <div class="stg-add-row" onclick="alert('Add member coming soon')">
+        <div class="stg-add-icon">+</div>
+        <span class="stg-add-label">Add a member</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ── PENDING INVITES ── #}
+  {% if is_admin and pending_invites %}
+  <div class="stg-section">
+    <div class="stg-section-header">
+      <span class="stg-section-title">Pending Invitations</span>
+    </div>
+    <div class="stg-card">
+      {% for inv in pending_invites %}
+      <div class="stg-danger-row" id="stg-invite-{{ inv.id }}">
+        <div>
+          <div class="stg-danger-label" style="color:var(--ink)">{{ inv.email or 'Invited member' }}</div>
+          <div class="stg-danger-sub" id="stg-invite-exp-{{ inv.id }}">Expires {{ inv.expires_at.strftime('%b %-d') }} · Not yet accepted</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+          <button class="stg-action-btn"
+                  id="stg-copy-{{ inv.id }}"
+                  onclick="copyInviteLink('{{ inv.token }}', {{ inv.id }})">Copy link</button>
+          <button class="stg-action-btn"
+                  id="stg-resend-{{ inv.id }}"
+                  onclick="resendInvite({{ inv.id }}, this)">Resend</button>
         </div>
       </div>
-
-      <button class="settings-edit-btn settings-edit-btn--sm"
-              id="settings-member-btn-{{ m.id }}"
-              onclick="settingsToggle('settings-member-view-{{ m.id }}', 'settings-member-edit-{{ m.id }}'); settingsHideBtn(this)">
-        Edit
-      </button>
-      {% endif %}
-
+      {% endfor %}
     </div>
-    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ── ACCOUNT / DANGER ZONE ── #}
+  <div class="stg-section stg-danger-section">
+    <div class="stg-section-header">
+      <span class="stg-section-title">Account</span>
+    </div>
+    <div class="stg-card">
+      {% if current_user_email %}
+      <div class="stg-danger-row" style="border-bottom:0.5px solid var(--border,#e0dbd4);padding-bottom:14px;margin-bottom:2px">
+        <div>
+          <div class="stg-danger-label" style="font-weight:400;color:var(--ink-mid,#666)">Signed in as</div>
+          <div class="stg-danger-sub" style="color:var(--ink,#1a1a1a);font-weight:500;margin-top:2px">{{ current_user_email }}</div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="stg-danger-row">
+        <div>
+          <div class="stg-danger-label">Reset progress</div>
+          <div class="stg-danger-sub">Clear all document statuses and start over</div>
+        </div>
+        <button class="stg-danger-btn">Reset</button>
+      </div>
+      <div class="stg-danger-row">
+        <div>
+          <div class="stg-danger-label">Delete household</div>
+          <div class="stg-danger-sub">Permanently remove all data</div>
+        </div>
+        <button class="stg-danger-btn">Delete</button>
+      </div>
+    </div>
   </div>
 
 </div>
+
+<script>
+function stgToggle(hideId, showId) {
+  const hide = document.getElementById(hideId);
+  const show = document.getElementById(showId);
+  if (hide) hide.style.display = 'none';
+  if (show) show.style.display = '';
+}
+
+function saveMemberName(memberId) {
+  const input = document.getElementById('stg-nameinput-' + memberId);
+  const name = input ? input.value.trim() : '';
+  if (!name) return;
+  fetch('/members/' + memberId + '/name', {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'name=' + encodeURIComponent(name),
+  }).then(r => {
+    if (r.ok) {
+      document.querySelector('#stg-mview-' + memberId + ' .stg-member-name').textContent = name;
+      stgToggle('stg-medit-' + memberId, 'stg-mview-' + memberId);
+      const btn = document.getElementById('stg-mbtn-' + memberId);
+      if (btn) btn.style.display = '';
+    }
+  });
+}
+
+function copyInviteLink(token, inviteId) {
+  const link = window.location.origin + '/invites/' + token;
+  const btn = document.getElementById('stg-copy-' + inviteId);
+
+  // Synchronous execCommand path — works with iOS Safari's user gesture requirement
+  const input = document.createElement('input');
+  input.value = link;
+  // font-size:16px prevents iOS from zooming on focus
+  input.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(input);
+  input.focus();
+  input.setSelectionRange(0, input.value.length);
+
+  let success = false;
+  try { success = document.execCommand('copy'); } catch (_) {}
+  document.body.removeChild(input);
+
+  if (success) {
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy link'; }, 2000);
+    return;
+  }
+
+  // Modern clipboard API fallback (Chrome, Firefox)
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(link).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy link'; }, 2000);
+    }).catch(() => window.prompt('Copy this invite link:', link));
+  } else {
+    window.prompt('Copy this invite link:', link);
+  }
+}
+
+async function resendInvite(inviteId, btn) {
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const res = await fetch('/invites/' + inviteId + '/resend', { method: 'POST' });
+    if (res.ok) {
+      const data = await res.json();
+      btn.textContent = 'Sent';
+      setTimeout(() => { btn.textContent = 'Resend'; btn.disabled = false; }, 3000);
+
+      // Update copy button and expiry label with the new token
+      if (data.token) {
+        const copyBtn = document.getElementById('stg-copy-' + inviteId);
+        if (copyBtn) copyBtn.onclick = () => copyInviteLink(data.token, inviteId);
+        const expEl = document.getElementById('stg-invite-exp-' + inviteId);
+        if (expEl) {
+          const exp = new Date();
+          exp.setDate(exp.getDate() + 3);
+          expEl.textContent = 'Expires ' + exp.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · Not yet accepted';
+        }
+      }
+    } else {
+      btn.textContent = 'Failed';
+      btn.disabled = false;
+    }
+  } catch (e) {
+    btn.textContent = 'Failed';
+    btn.disabled = false;
+  }
+}
+</script>

@@ -26,6 +26,13 @@ class DocumentType(PythonEnum):
     PROCESS = "PROCESS"
     SHARED = "SHARED"
 
+class RequiredFor(PythonEnum):
+    ALL       = "ALL"
+    ADULTS    = "ADULTS"
+    SPOUSE    = "SPOUSE"
+    CHILDREN  = "CHILDREN"
+    HOUSEHOLD = "HOUSEHOLD"
+
 
 # ============================================
 # SQLAlchemy MODELS
@@ -41,10 +48,10 @@ class PersonalDocument(Base):
     last_updated = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
     depends_on_ids = Column(ARRAY(Integer), default=list) # Store dependency IDs
     metadata_json = Column(JSON, default=dict, nullable=True)
-    doc_key = Column(String, nullable=True)
-    document_type= Column(SQLEnum(DocumentType), nullable=True)
+    doc_key       = Column(String, nullable=True, index=True)
+    document_type = Column(SQLEnum(DocumentType), nullable=True)
+    required_for  = Column(SQLEnum(RequiredFor), nullable=True)
 
-    
     def to_dict(self):
         """Convert SQLAlchemy model to dictionary for API responses"""
         return {
@@ -57,7 +64,8 @@ class PersonalDocument(Base):
             "last_updated": self.last_updated if self.last_updated else None,
             "metadata_json": self.metadata_json,
             "doc_key": self.doc_key,
-            "document_type": self.document_type.value if self.document_type else None
+            "document_type": self.document_type.value if self.document_type else None,
+            "required_for": self.required_for.value if self.required_for else None,
         }
 
 class FamilyDocument(Base):
@@ -72,9 +80,10 @@ class FamilyDocument(Base):
     member_ids = Column(ARRAY(Integer), nullable=False)    # Store family members as array of enums
     depends_on_ids = Column(ARRAY(Integer), default=list)                 # Store dependency IDs
     metadata_json = Column(JSON, default=dict)
-    doc_key = Column(String, nullable=True)
-    document_type= Column(SQLEnum(DocumentType), nullable=True)
-    
+    doc_key       = Column(String, nullable=True, index=True)
+    document_type = Column(SQLEnum(DocumentType), nullable=True)
+    required_for  = Column(SQLEnum(RequiredFor), nullable=True)
+
     def to_dict(self):
         return {
             "id": self.id,
@@ -87,5 +96,6 @@ class FamilyDocument(Base):
             "depends_on": self.depends_on_ids or [],
             "metadata_json": self.metadata_json,
             "doc_key": self.doc_key,
-            "document_type": self.document_type.value if self.document_type else None
-    }
+            "document_type": self.document_type.value if self.document_type else None,
+            "required_for": self.required_for.value if self.required_for else None,
+        }

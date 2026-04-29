@@ -56,6 +56,8 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     onboarding_metadata = Column(JSON, nullable=True)
     onboarding_complete = Column(Boolean, default=False, nullable=False)
+    terms_accepted = Column(Boolean, default=False, nullable=False)
+    terms_accepted_at = Column(SQLDateTime(timezone=True), nullable=True)
     created_at = Column(SQLDateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_logged_in = Column(SQLDateTime(timezone=True), nullable=True)    # None = never logged in = trigger wizard
     

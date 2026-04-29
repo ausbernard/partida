@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
     session_cookie_max_age: int = 1209600
 
+    # ── Email (Resend) ────────────────────────────────────────────────────────
+    resend_api_key: str = ""
+    app_base_url: str = "http://localhost:8000"
+    email_from: str = "onboarding@resend.dev"
+
     model_config = SettingsConfigDict(
         env_file=(".env.dev", ".env.prod"),
         env_file_encoding="utf-8",

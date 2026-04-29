@@ -6,6 +6,7 @@ from app.models import Household, HouseholdInvite, Member, User
 from app.models.member import MemberPermission, MemberRole, MemberStatus
 from app.schemas import OnboardingRequest
 from app.services.document_service import seed_household_documents
+from app.services.email_service import send_invite_email
 from fastapi import HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
@@ -92,6 +93,9 @@ async def create_household(
             db.add(invite)
             invite_sent = True
             logger.info(f"Partner invite created | member_id={partner_member.id} email={data.partner.email}")
+            # Send invite email after commit (fire-and-forget; don't block onboarding)
+            _invite_token = invite.token
+            _invite_email = data.partner.email
             
         # ── Step 5: Children ──────────────────────────────────────
         child_member_ids = []
@@ -120,19 +124,30 @@ async def create_household(
 
         # ── Step 6: Seed documents ────────────────────────────────
         adult_member_ids = [primary_member.id]
+        spouse_member_ids = []
         if data.partner:
             adult_member_ids.append(partner_member.id)
+            spouse_member_ids = [primary_member.id, partner_member.id]
         await seed_household_documents(
             db=db,
             household_id=household.id,
             adult_member_ids=adult_member_ids,
             child_member_ids=child_member_ids,
+            spouse_member_ids=spouse_member_ids,
         )
 
         # ── Step 7: Commit everything ─────────────────────────────
         await db.commit()
         logger.info(f"Onboarding complete | household_id={household.id} user_id={user.id}")
-        
+
+        # Send invite email after commit so token is persisted
+        if invite_sent:
+            await send_invite_email(
+                to_email=_invite_email,
+                token=_invite_token,
+                invited_by_name=data.full_name,
+            )
+
         return {
             "household_id": household.id,
             "member_id": primary_member.id,

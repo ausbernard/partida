@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Partida — Before you begin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:       #EAE6DE;
+      --cream-card:  #F4F0E8;
+      --cream-input: #E4E0D8;
+      --border:      #D4CFCA;
+      --border-mid:  #C8C4BB;
+      --ink:         #1C1B18;
+      --muted:       #7A7870;
+      --hint:        #A8A59C;
+      --faint:       #B0ADA6;
+      --green:       #5A7A5C;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--cream);
+      font-family: 'Instrument Sans', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+    }
+
+    .wrap { width: 100%; max-width: 480px; }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      display: block;
+      margin-bottom: 3px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--hint);
+      letter-spacing: 0.04em;
+      font-weight: 300;
+      margin-bottom: 28px;
+      display: block;
+    }
+
+    .card {
+      background: var(--cream-card);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 400;
+      line-height: 1.3;
+      margin-bottom: 20px;
+    }
+
+    .body {
+      font-size: .9rem;
+      line-height: 1.7;
+      color: var(--muted);
+      font-weight: 300;
+      margin-bottom: 12px;
+    }
+
+    .body strong { color: var(--ink); font-weight: 500; }
+
+    .highlight {
+      background: #F0EDE6;
+      border-left: 2px solid var(--border-mid);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin: 18px 0 24px;
+      font-size: .88rem;
+      line-height: 1.65;
+      color: var(--ink);
+      font-weight: 300;
+    }
+
+    .highlight strong { font-weight: 500; }
+
+    .actions { display: flex; flex-direction: column; gap: 10px; }
+
+    .btn-agree {
+      width: 100%;
+      padding: 13px;
+      background: #1C1B18;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: .95rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-agree:hover { opacity: 0.88; }
+
+    .btn-decline {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: .85rem;
+      font-weight: 300;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 4px 0;
+      display: block;
+      margin: 0 auto;
+      transition: color 0.15s;
+    }
+    .btn-decline:hover { color: var(--ink); }
+
+    .decline-note {
+      text-align: center;
+      font-size: .78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 300;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <span class="brand-name">Partida</span>
+  <span class="brand-sub">Your Move to Portugal</span>
+
+  <div class="card">
+    <p class="eyebrow">Before you begin</p>
+    <h1 class="title">A few things to know</h1>
+
+    <p class="body">
+      Partida is designed to help you stay organized and track the documents
+      you need for your Portugal visa application — across your whole household.
+    </p>
+
+    <div class="highlight">
+      <strong>Partida is a guide, not a guarantee.</strong><br>
+      Every visa situation is different. You may need more documents than listed,
+      fewer, or different ones entirely. If you're unsure about any requirement,
+      please consult an immigration attorney or reach out to a
+      <strong>Partida-sponsored lawyer</strong> who can review your specific case.
+    </div>
+
+    <p class="body">
+      By continuing, you acknowledge that Partida is a tracking and guidance tool
+      and that final responsibility for your visa application rests with you.
+    </p>
+
+    <div class="actions">
+      <form method="POST" action="/auth/terms/accept">
+        <button class="btn-agree" type="submit">I understand — let's go</button>
+      </form>
+      <p class="decline-note">Declining will sign you out. You can sign back in any time.</p>
+      <form method="POST" action="/auth/terms/decline" style="text-align:center;">
+        <button class="btn-decline" type="submit">Sign out instead</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

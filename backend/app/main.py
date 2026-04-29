@@ -9,7 +9,7 @@ from app.core.firebase import init_firebase
 from app.database import get_db, init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
-from app.routers import auth, documents, households, members, onboarding, pages
+from app.routers import auth, documents, households, invites, members, onboarding, pages
 from app.routers.settings import router as settings_router
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
@@ -52,6 +52,7 @@ app.include_router(documents.router)
 app.include_router(households.router)
 app.include_router(pages.router)
 app.include_router(settings_router)
+app.include_router(invites.router)
 
 # ── Root — login gate ─────────────────────────────────────────────────────────
 @app.get("/")
@@ -98,17 +99,26 @@ async def register(
         "firebase_app_id":              settings.firebase_app_id,
     })
 
+# ── Terms ─────────────────────────────────────────────────────────────────────
+@app.get("/terms")
+async def terms_page(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.terms_accepted:
+        return RedirectResponse(url="/dashboard", status_code=302)
+    return templates.TemplateResponse(request, "pages/terms.html", {"request": request})
+
+
 # ── Dashboard — household home ────────────────────────────────────────────────
 @app.get("/dashboard")
 async def dashboard(
     request: Request,
     current_user: User = Depends(get_current_user),
 ):
-    """
-    Household home. Requires a valid session.
-    get_current_user raises on failure → FastAPI returns 401,
-    which auth.py catches and redirects to /.
-    """
+    if not current_user.terms_accepted:
+        return RedirectResponse(url="/terms", status_code=302)
+
     return templates.TemplateResponse(
         request,
         "base.html",

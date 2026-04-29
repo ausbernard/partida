@@ -197,3 +197,32 @@ The localStorage fallback stays as a backup for cases where the API call fails.
 - **localStorage is the right call for draft form state** at MVP scale
 - **Never inject server data directly into `<script>` blocks** — use a data island instead
 - **Format mismatches bite you on hydration** — always check what format your inputs actually accept
+
+
+
+
+  "Why I stopped using React for internal tools"
+  The HTMX + FastAPI + Jinja2 stack is genuinely counter-cultural right now. The argument writes itself: full interactivity,
+  no build step, server-rendered, less code. The document checklist — status dropdowns, inline notes, publish toggles — all
+  working without a single line of frontend state management.
+
+  "The <details> trick and why HTMX outerHTML swaps break your events"
+  This is a genuine gotcha that people hit. The story arc is good: tried HTMX events → detached element problem →
+  MutationObserver. Short, technical, useful. Someone will Google "htmx afterSettle not firing outerHTML" and land on it.
+
+  "Building a lawyer CRM with FastAPI + HTMX from scratch"
+  More of a tutorial series. The whole arc — per-case document checklist, publish-to-timeline, expiry tracking, audit
+  timestamps — covers a real product being built incrementally. Shows how HTMX handles partial renders naturally.
+
+  "FastAPI Form() validation is lying to you"
+  The 422 Unprocessable Entity debugging story where Form() parameters silently failed and await request.form() fixed
+  everything. Short post, highly searchable.
+
+  The second one (HTMX events + MutationObserver) is probably the tightest and most shareable — specific problem, non-obvious
+  cause, clean solution. Want me to draft it?
+
+
+
+    1. Soft delete the DB user (is_active = False) — keeps audit history, messages, household links intact
+  2. Delete from Firebase — revokes auth
+  3. Clear the session cookie

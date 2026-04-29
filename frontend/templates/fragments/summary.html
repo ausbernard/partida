@@ -17,41 +17,74 @@
 {% include "components/appt_banner.html" %}
 
 {# ── MEMBER CARDS ── #}
-<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+<div id="summary-stats-section">
+<div class="grid grid-cols-2 gap-3">
   {% for member in members %}
-  <div class="card p-4 cursor-pointer hover:shadow-sm transition-shadow"
+
+  {# ── Per-member pace pill ── #}
+  {% if household.consulate_appointment_date and member.total > 0 %}
+    {% set days_away = (household.consulate_appointment_date - today).days %}
+    {% if days_away <= 0 %}
+      {% set mem_pace = "at_risk" %}{% set mem_pace_label = "Past due" %}
+    {% elif days_away < 14 %}
+      {% if member.pct < 60 %}{% set mem_pace = "at_risk" %}{% set mem_pace_label = "At risk" %}
+      {% elif member.pct < 85 %}{% set mem_pace = "behind" %}{% set mem_pace_label = "Behind" %}
+      {% else %}{% set mem_pace = "on_track" %}{% set mem_pace_label = "On track" %}{% endif %}
+    {% elif days_away < 30 %}
+      {% if member.pct < 30 %}{% set mem_pace = "at_risk" %}{% set mem_pace_label = "At risk" %}
+      {% elif member.pct < 65 %}{% set mem_pace = "behind" %}{% set mem_pace_label = "Behind" %}
+      {% else %}{% set mem_pace = "on_track" %}{% set mem_pace_label = "On track" %}{% endif %}
+    {% elif days_away < 60 %}
+      {% if member.pct < 10 %}{% set mem_pace = "at_risk" %}{% set mem_pace_label = "At risk" %}
+      {% elif member.pct < 40 %}{% set mem_pace = "behind" %}{% set mem_pace_label = "Behind" %}
+      {% else %}{% set mem_pace = "on_track" %}{% set mem_pace_label = "On track" %}{% endif %}
+    {% else %}
+      {% if member.pct < 5 %}{% set mem_pace = "at_risk" %}{% set mem_pace_label = "At risk" %}
+      {% elif member.pct < 15 %}{% set mem_pace = "behind" %}{% set mem_pace_label = "Behind" %}
+      {% else %}{% set mem_pace = "on_track" %}{% set mem_pace_label = "On track" %}{% endif %}
+    {% endif %}
+  {% else %}
+    {% set mem_pace = "" %}{% set mem_pace_label = "" %}
+  {% endif %}
+
+  {# ── Next up: first not_started doc for this member ── #}
+  {% set ns = namespace(next_up=None) %}
+  {% for doc in documents %}
+    {% if ns.next_up is none and member.id in doc.statuses %}
+      {% if doc.statuses[member.id].value == 'not_started' %}
+        {% set ns.next_up = doc.title %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+
+  <div class="mc"
        hx-get="/members/{{ member.id }}/documents"
        hx-target="#doc-panel"
        hx-swap="innerHTML"
        onclick="activateMemberTab({{ member.id }})">
 
-    <div class="member-card-label flex items-center justify-between">
-      <span>{{ member.name }}</span>
-      <span style="color:var(--ink-faint); font-size:.7rem">✏</span>
+    <div class="mc-top">
+      <span class="mc-name">{{ member.name }}</span>
+      {% if mem_pace %}<span class="mc-pace-pill mc-pace--{{ mem_pace }}">{{ mem_pace_label }}</span>{% endif %}
     </div>
 
-    <div class="member-card-pct">
-      {{ member.pct }}<span class="member-card-pct-sub">%</span>
-    </div>
+    <div class="mc-pct">{{ member.pct }}<span class="mc-pct-sub">%</span></div>
 
-    <div class="progress-track mt-2 mb-2">
-      <div class="progress-fill" style="width:{{ member.pct }}%"></div>
-    </div>
-
-    <div class="member-card-sub">
-      {{ member.done }}/{{ member.total }} done · {{ member.in_progress }} in progress
-    </div>
-
-    {# Validation warning badge — only if appointment set and issues exist for this member #}
-    {% if household.consulate_appointment_date %}
-      {% set member_issues = validation_issues | selectattr("member", "equalto", member.name) | list %}
-      {% if member_issues %}
-        <div style="display:inline-flex; align-items:center; gap:4px; margin-top:8px;
-                    font-size:.68rem; font-weight:700; color:var(--amber);
-                    background:var(--amber-pale); border-radius:6px; padding:3px 8px;">
-          ⚠ {{ member_issues|length }} doc{{ "s" if member_issues|length != 1 }} expiring
-        </div>
+    <div class="mc-bar">
+      {% if member.total > 0 %}
+      <div class="mc-bar-done"   style="width:{{ (member.done / member.total * 100) | round }}%"></div>
+      <div class="mc-bar-active" style="width:{{ (member.in_progress / member.total * 100) | round }}%"></div>
       {% endif %}
+    </div>
+
+    <div class="mc-stats">
+      {{ member.done }} of {{ member.total }} done{% if member.in_progress > 0 %} · {{ member.in_progress }} active{% endif %}
+    </div>
+
+    {% if ns.next_up %}
+    <div class="mc-divider"></div>
+    <div class="mc-next-label">Next Up</div>
+    <div class="mc-next-title">{{ ns.next_up }}</div>
     {% endif %}
 
   </div>
@@ -59,7 +92,7 @@
 </div>
 
 {# ── OVERALL PROGRESS ── #}
-<div class="card">
+<div class="card" style="margin-top:12px">
   <div class="overall-header">
     <div>
       <div class="serif" style="font-size:1rem; font-weight:500">Overall Progress</div>
@@ -76,39 +109,32 @@
 
   <div class="px-5 py-4">
     {# Segmented progress bar #}
-    <div class="progress-track mb-3" style="height:6px; display:flex; gap:2px; overflow:visible; background:transparent;">
-      <div style="width:{{ (overall.finished / overall.total * 100) if overall.total else 0 }}%;
-                  height:6px; border-radius:3px; background:var(--status-finished-dot);
-                  transition: width .4s ease;"></div>
-      <div style="width:{{ (overall.in_progress / overall.total * 100) if overall.total else 0 }}%;
-                  height:6px; border-radius:3px; background:var(--status-started-dot);
-                  transition: width .4s ease;"></div>
-      <div style="width:{{ (overall.blocked / overall.total * 100) if overall.total else 0 }}%;
-                  height:6px; border-radius:3px; background:var(--status-blocked-dot);
-                  transition: width .4s ease;"></div>
-      <div style="flex:1; height:6px; border-radius:3px; background:var(--status-not-started-dot);"></div>
+    <div class="progress-track mb-3">
+      <div class="mc-bar-done"   style="width:{{ (overall.finished    / overall.total * 100) if overall.total else 0 }}%"></div>
+      <div class="mc-bar-active" style="width:{{ (overall.in_progress / overall.total * 100) if overall.total else 0 }}%"></div>
     </div>
 
     <div class="legend-row">
       <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-finished-dot)"></div>
+        <div class="legend-dot" style="background:#6B3A1A"></div>
         {{ overall.finished }} Finished
       </div>
       <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-started-dot)"></div>
+        <div class="legend-dot" style="background:#c8922a"></div>
         {{ overall.in_progress }} In Progress
       </div>
       <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-blocked-dot)"></div>
+        <div class="legend-dot" style="background:#e8a0ab"></div>
         {{ overall.blocked }} Blocked
       </div>
       <div class="legend-item">
-        <div class="legend-dot" style="background:var(--status-not-started-dot)"></div>
+        <div class="legend-dot" style="background:#D4CFCA"></div>
         {{ overall.not_started }} Not Started
       </div>
     </div>
   </div>
 </div>
+</div>{# end #summary-stats-section #}
 
 {# ── DOCUMENT LIST ── #}
 {% set ns = namespace(current_category=None, card_open=false) %}
@@ -124,7 +150,7 @@
     <div class="doc-section-label">
       {% if doc.shared %}Shared · Family Documents{% else %}{{ doc.category }}{% endif %}
     </div>
-    <div class="card overflow-hidden">
+    <div class="card doc-section-card overflow-hidden"{% if doc.shared %} data-shared="1"{% endif %}>
   {% endif %}
 
   {# Determine overall row status dot #}
@@ -141,11 +167,11 @@
 
   {% set doc_issues = validation_issues | selectattr("doc", "equalto", doc.title) | list %}
 
-  <div class="doc-row-v2">
+  <div class="doc-row-v2" data-doc-num="{{ doc.num }}" {% if row_dot_class == 's-notstarted' %}data-all-not-started="1"{% endif %}>
 
-    {# Left: number + status dot #}
-    <div class="doc-num-v2">{{ doc.num }}</div>
+    {# Left: dot + number #}
     <div class="doc-left-dot {{ row_dot_class }}"></div>
+    <div class="doc-num-v2">{{ doc.num }}</div>
 
     {# Middle: title + note #}
     <div class="doc-content-v2">
@@ -195,3 +221,45 @@
 {% endfor %}
 
 {% if ns.card_open %}</div>{% endif %}
+
+<script>
+(function () {
+  document.querySelectorAll('.doc-section-card').forEach(function (card) {
+    const THRESHOLD = card.dataset.shared ? 2 : 5;
+    const rows = Array.from(card.querySelectorAll('.doc-row-v2'));
+    let shown = 0;
+    const toCollapse = [];
+
+    rows.forEach(function (row) {
+      if (shown < THRESHOLD || !row.dataset.allNotStarted) {
+        shown++;
+      } else {
+        toCollapse.push(row);
+      }
+    });
+
+    if (!toCollapse.length) return;
+
+    // Move collapsed rows to end of card so the trigger always sits at the bottom
+    toCollapse.forEach(function (r) {
+      r.style.display = 'none';
+      card.appendChild(r);
+    });
+
+    const nums = toCollapse.map(function (r) { return parseInt(r.dataset.docNum, 10); }).sort(function (a, b) { return a - b; });
+    const trigger = document.createElement('div');
+    trigger.className = 'doc-collapsed-trigger';
+    trigger.innerHTML =
+      '<div></div>' +
+      '<div class="doc-collapsed-dot"></div>' +
+      '<span class="doc-collapsed-text">' + toCollapse.length + ' more not started</span>' +
+      '<span class="doc-collapsed-badge">items ' + nums[0] + '\u2013' + nums[nums.length - 1] + '</span>' +
+      '<div class="doc-chevron"></div>';
+    trigger.addEventListener('click', function () {
+      toCollapse.forEach(function (r) { r.style.display = ''; });
+      trigger.style.display = 'none';
+    });
+    card.appendChild(trigger);
+  });
+})();
+</script>

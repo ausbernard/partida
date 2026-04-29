@@ -16,34 +16,47 @@
   {% set today = today %}
   {% set days_away = (appt - today).days %}
 
-  {% if days_away < 30 %}
-    {% set urgency_class = "appt-urgent" %}
+  {# ── Pace status logic ── #}
+  {# Thresholds: how much progress is expected based on days remaining #}
+  {% if days_away <= 0 %}
+    {% set pace = "at_risk" %}
+    {% set pace_label = "Past due" %}
+  {% elif overall.total == 0 %}
+    {% set pace = "on_track" %}
+    {% set pace_label = "No docs yet" %}
+  {% elif days_away < 14 %}
+    {% if overall.pct < 60 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif overall.pct < 85 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
+  {% elif days_away < 30 %}
+    {% if overall.pct < 30 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif overall.pct < 65 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
   {% elif days_away < 60 %}
-    {% set urgency_class = "appt-soon" %}
+    {% if overall.pct < 10 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif overall.pct < 40 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
   {% else %}
-    {% set urgency_class = "" %}
+    {% if overall.pct < 5 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif overall.pct < 15 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
   {% endif %}
 
-  <div class="appt-card {{ urgency_class }} fade-in"
+  <div class="appt-card appt-card--{{ pace }} fade-in"
        onclick="openApptModal()"
        role="button"
        aria-label="Edit consulate appointment">
-    <div class="flex items-center gap-4">
-      <div class="appt-card-icon">📅</div>
-      <div>
-        <div class="appt-eyebrow">Consulate Appointment</div>
-        <div class="appt-date-text">
-          {{ appt.strftime("%B %-d, %Y") }}
-        </div>
-        {% if household.consulate_location %}
-          <div class="appt-loc-text">{{ household.consulate_location }}</div>
-        {% endif %}
-      </div>
+    <div class="appt-card-eyebrow">
+      <span class="appt-card-dot"></span>
+      Consulate Appointment
     </div>
-    <div>
-      <div class="appt-countdown">{{ days_away }}</div>
-      <div class="appt-cd-sub">days away</div>
-      <div class="appt-edit-hint">tap to edit</div>
+    <div class="appt-card-date">{{ appt.strftime("%B %-d, %Y") }}</div>
+    <div class="appt-card-footer">
+      <div class="appt-card-countdown">
+        <span class="appt-card-num">{{ days_away }}</span>
+        <span class="appt-card-days-sub">days away</span>
+      </div>
+      <div class="appt-pace-pill">{{ pace_label }}</div>
     </div>
   </div>
 
@@ -104,13 +117,16 @@
     >
 
     <label class="appt-modal-label" for="appt-loc-input">Consulate location</label>
-    <input
-      type="text"
-      id="appt-loc-input"
-      class="appt-modal-input"
-      placeholder="e.g. Washington D.C. · VFS Global"
-      value="{{ household.consulate_location or '' }}"
-    >
+    <select id="appt-loc-input" class="appt-modal-input" onchange="apptUpdatePreview()">
+      <option value="">Select a consulate</option>
+      {% for country, cities in CONSULATE_LOCATIONS.items() %}
+      <optgroup label="{{ country }}">
+        {% for city in cities %}
+        <option value="{{ city }}" {% if household.consulate_location == city %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
 
     {# Live preview #}
     <div class="appt-modal-preview" id="appt-preview">
@@ -164,7 +180,7 @@
     const fmt   = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
     document.getElementById('appt-preview-date').textContent = fmt;
-    document.getElementById('appt-preview-loc').textContent  = loc || '';
+    document.getElementById('appt-preview-loc').textContent  = loc ? '🇺🇸 ' + loc : '';
     document.getElementById('appt-preview-days').textContent = days > 0 ? days : '—';
     preview.classList.add('show');
   }

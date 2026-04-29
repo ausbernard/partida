@@ -35,17 +35,18 @@ _DOC_KEY_TO_CATEGORY: dict[str, str] = {
 }
 
 _DOC_KEY_TO_HINT: dict[str, str] = {
-    "fbi_background_check":             "8–12 week lead time",
-    "fbi_background_check_apostilled":  "Must be apostilled after obtaining",
+    "fbi_background_check":             "Fingerprints taken from a FBI partnered facility",
+    "fbi_background_check_apostilled":  "Must be notirized and apostilled after obtaining",
     "official_forms":                   "SEF application forms",
     "nif":                              "Portuguese tax identification number",
-    "bank_statement":                   "Must show 3 months of statements",
-    "proof_of_subsistence":             "3 months statements or pension letter",
-    "proof_of_accommodation":           "Lease, deed, or hotel booking",
+    "bank_statement":                   " Roughly with an amount of 12,000€, plus 50% for accompanying family members and 30% for each child.",
+    "proof_of_subsistence":             "Must include recent bank statements, income sources, and any properties owned",
+    "proof_of_accommodation":           "Deed or Lease Agreement signed and notarized, for a minimum of 12 months",
     "drivers_license":                  "Color photocopy required",
-    "personal_statement":               "Letter explaining reason for D7",
-    "travel_insurance":                 "Must cover full stay duration",
-    "passport":                         "Must be valid for 6+ months after intended stay"
+    "personal_statement":               "A statement outlining the reason for settling in Portugal, intended residence, means of support, and accommodation type",
+    "travel_insurance":                 "Medical insurance covering emergencies and repatriation, with at least 30,000€ coverage, valid for 12 months",
+    "passport":                         "A valid passport with a minimum of six months' validity remaining",
+    "passport_photos":                  "Recent color photographs (35mm x 45mm)",
 }
 
 _CATEGORY_ORDER = [
@@ -199,6 +200,87 @@ async def summary(
         },
     )
 
+@router.get("/summary/stats")
+async def summary_stats(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Lightweight endpoint — returns only member cards + overall progress, not the full doc list."""
+    ctx = await get_summary_stats(db, current_user.household_id)
+
+    result = await db.execute(select(Household).where(Household.id == current_user.household_id))
+    household = result.scalar_one()
+
+    members = [
+        {
+            "id":          mid,
+            "name":        ctx["member_labels"][mid],
+            "total":       ctx["member_stats"][mid]["total"],
+            "done":        ctx["member_stats"][mid]["finished"],
+            "in_progress": ctx["member_stats"][mid]["inprog"],
+            "pct":         round(
+                               ctx["member_stats"][mid]["finished"] /
+                               ctx["member_stats"][mid]["total"] * 100
+                           ) if ctx["member_stats"][mid]["total"] else 0,
+        }
+        for mid in ctx["all_members"]
+    ]
+    overall = {
+        "total":       ctx["ov_total"],
+        "finished":    ctx["ov_finished"],
+        "in_progress": ctx["ov_inprog"],
+        "blocked":     ctx["ov_blocked"],
+        "not_started": ctx["ov_notstart"],
+        "pct":         ctx["ov_pct"],
+    }
+
+    return templates.TemplateResponse(
+        request,
+        "fragments/summary_stats.html",
+        {
+            **base_context(request),
+            "household": household,
+            "members":   members,
+            "overall":   overall,
+            "today":     date.today(),
+            "documents": [],
+            "validation_issues": [],
+        },
+    )
+
+_VISA_LABELS: dict[str, str] = {
+    "d7":     "Passive Income (D7)",
+    "D7":     "Passive Income (D7)",
+    "d8":     "Digital Nomad (D8)",
+    "D8":     "Digital Nomad (D8)",
+    "golden": "Golden Visa",
+}
+
+
+def _member_pace(pct: int, days_away: int | None) -> tuple[str, str]:
+    """Return (pace_css, pace_label) using the same thresholds as the summary view."""
+    if days_away is None:
+        return "", ""
+    if days_away <= 0:
+        return "at_risk", "Past due"
+    if days_away < 14:
+        if pct < 60:  return "at_risk", "At risk"
+        if pct < 85:  return "behind",  "Behind"
+        return "on_track", "On track"
+    if days_away < 30:
+        if pct < 30:  return "at_risk", "At risk"
+        if pct < 65:  return "behind",  "Behind"
+        return "on_track", "On track"
+    if days_away < 60:
+        if pct < 10:  return "at_risk", "At risk"
+        if pct < 40:  return "behind",  "Behind"
+        return "on_track", "On track"
+    if pct < 5:   return "at_risk", "At risk"
+    if pct < 15:  return "behind",  "Behind"
+    return "on_track", "On track"
+
+
 @router.get("/members/{member_id}/documents")
 async def member_documents(
     member_id: int,
@@ -208,6 +290,9 @@ async def member_documents(
 ):
     member_result = await db.execute(select(Member).where(Member.id == member_id))
     member = member_result.scalar_one()
+
+    hh_result = await db.execute(select(Household).where(Household.id == current_user.household_id))
+    household = hh_result.scalar_one()
 
     docs = await get_member_documents(
         db,
@@ -221,10 +306,16 @@ async def member_documents(
         doc["subtitle"] = _build_subtitle(doc)
 
     # Stats
+    today   = date.today()
     total   = len(docs)
     done    = sum(1 for d in docs if d["status"] == "finished")
     in_prog = sum(1 for d in docs if d["status"] == "in_progress")
+    left    = total - done - in_prog
     pct     = round(done / total * 100) if total else 0
+
+    # Pace
+    days_away = (household.consulate_appointment_date - today).days if household.consulate_appointment_date else None
+    pace, pace_label = _member_pace(pct, days_away)
 
     # Group by category
     grouped: dict[str, list] = defaultdict(list)
@@ -249,13 +340,17 @@ async def member_documents(
             "member_done":        done,
             "member_total":       total,
             "member_in_progress": in_prog,
+            "member_left":        left,
+            "visa_label":         _VISA_LABELS.get(household.visa_type, household.visa_type.upper()),
+            "pace":               pace,
+            "pace_label":         pace_label,
             "groups":             groups,
             "family_member_id":   member_id,
         },
     )
 
 
-# ── Smart Queue helpers ────────────────────────────────────────────────────
+# ── What's Next helpers ────────────────────────────────────────────────────
 
 _PRIORITY_ORDER = [Priority.URGENT, Priority.HIGH, Priority.MEDIUM, Priority.LOW]
 
@@ -323,7 +418,7 @@ async def _get_anchor(db: AsyncSession, household_id: int) -> tuple:
     return hh, anchor
 
 
-# ── Smart Queue routes ─────────────────────────────────────────────────────
+# ── What's Next routes ─────────────────────────────────────────────────────
 
 @router.get("/pages/smart-queue")
 async def smart_queue_page(
