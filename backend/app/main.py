@@ -99,6 +99,26 @@ async def register(
         "firebase_app_id":              settings.firebase_app_id,
     })
 
+# ── Forgot password ───────────────────────────────────────────────────────────
+@app.get("/auth/forgot-password")
+async def forgot_password(
+    request: Request,
+    current_user: User | None = Depends(get_current_user_or_none),
+):
+    if current_user is not None:
+        return RedirectResponse(url="/dashboard", status_code=302)
+
+    return templates.TemplateResponse(request, "pages/forgot_password.html", {
+        "request": request,
+        "firebase_api_key":             settings.firebase_api_key,
+        "firebase_auth_domain":         settings.firebase_auth_domain,
+        "firebase_project_id":          settings.firebase_project_id,
+        "firebase_storage_bucket":      settings.firebase_storage_bucket,
+        "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+        "firebase_app_id":              settings.firebase_app_id,
+    })
+
+
 # ── Terms ─────────────────────────────────────────────────────────────────────
 @app.get("/terms")
 async def terms_page(
