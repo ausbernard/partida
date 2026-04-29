@@ -198,7 +198,7 @@ async def delete_account(
 
     logger.info(f"Account deletion complete | household_id={current_user.household_id}")
 
-    redirect = RedirectResponse(url="/?deleted=true", status_code=302)
+    redirect = RedirectResponse(url="/?deleted=true", status_code=303)
     redirect.delete_cookie(key="session", httponly=True, samesite="lax")
     return redirect
 
