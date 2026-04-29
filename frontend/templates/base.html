@@ -67,5 +67,211 @@
   });
 </script>
 <script src="/static/js/app.js"></script>
+
+<!-- ── Feedback FAB ─────────────────────────────────────────────────────── -->
+<button id="feedback-fab" onclick="fbOpen()" style="
+  position:fixed; bottom:24px; right:20px; z-index:60;
+  display:flex; align-items:center; gap:8px;
+  background:var(--ink); color:var(--cream);
+  border:none; border-radius:28px; padding:11px 20px;
+  font-family:'Instrument Sans',sans-serif; font-size:13px; font-weight:400;
+  cursor:pointer; letter-spacing:0.01em;
+  box-shadow:0 4px 20px rgba(28,27,24,0.25);
+  transition:transform 0.2s, box-shadow 0.2s;
+" onmouseenter="this.style.transform='translateY(-1px)';this.style.boxShadow='0 6px 24px rgba(28,27,24,0.35)'"
+   onmouseleave="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(28,27,24,0.25)'">
+  <span style="width:7px;height:7px;border-radius:50%;background:#EF9F27;flex-shrink:0;animation:fb-pulse 2s infinite"></span>
+  Feedback
+</button>
+
+<!-- Backdrop -->
+<div id="feedback-backdrop" onclick="fbClose()" style="
+  display:none; position:fixed; inset:0;
+  background:rgba(28,27,24,0.45); backdrop-filter:blur(1px);
+  z-index:70; opacity:0; transition:opacity 0.25s;
+"></div>
+
+<!-- Bottom sheet -->
+<div id="feedback-sheet" style="
+  position:fixed; bottom:0; left:0; right:0; z-index:80;
+  background:#F4F0E8; border-radius:20px 20px 0 0;
+  transform:translateY(100%); transition:transform 0.35s cubic-bezier(0.32,0.72,0,1);
+  max-height:88vh; overflow-y:auto;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  font-family:'Instrument Sans',sans-serif;
+">
+  <!-- Handle -->
+  <div style="display:flex;justify-content:center;padding:12px 0 6px">
+    <div style="width:36px;height:4px;background:#D4CFCA;border-radius:2px"></div>
+  </div>
+
+  <!-- VIEW: main options -->
+  <div id="fv-main">
+    <div style="padding:4px 24px 20px">
+      <div style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#A8A59C;margin-bottom:6px">Beta</div>
+      <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:400;color:#1C1B18;margin-bottom:4px">How can we help?</div>
+      <div style="font-size:13px;color:#A8A59C;font-weight:300">We read every message personally.</div>
+    </div>
+    <div style="padding:0 16px 28px;display:flex;flex-direction:column;gap:10px">
+
+      <!-- Ask team -->
+      <div onclick="fbShow('fv-form','question')" style="
+        background:#fff; border:0.5px solid #E0DCD6; border-radius:14px;
+        padding:16px 18px; display:flex; align-items:center; gap:14px; cursor:pointer;
+        transition:border-color 0.15s;
+      " onmouseenter="this.style.borderColor='#B0ADA6'" onmouseleave="this.style.borderColor='#E0DCD6'">
+        <div style="width:42px;height:42px;border-radius:12px;background:#F0F4F9;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">💬</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:500;color:#1C1B18;margin-bottom:3px">Ask the Partida team</div>
+          <div style="font-size:12px;color:#A8A59C;font-weight:300;line-height:1.4">Send us a question — we reply within 24 hours</div>
+        </div>
+        <div style="color:#C8C4BC;font-size:18px">›</div>
+      </div>
+
+      <!-- Report bug -->
+      <div onclick="fbShow('fv-form','bug')" style="
+        background:#fff; border:0.5px solid #E0DCD6; border-radius:14px;
+        padding:16px 18px; display:flex; align-items:center; gap:14px; cursor:pointer;
+        transition:border-color 0.15s;
+      " onmouseenter="this.style.borderColor='#B0ADA6'" onmouseleave="this.style.borderColor='#E0DCD6'">
+        <div style="width:42px;height:42px;border-radius:12px;background:#FDF2F2;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🐛</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:500;color:#1C1B18;margin-bottom:3px">Report a bug</div>
+          <div style="font-size:12px;color:#A8A59C;font-weight:300;line-height:1.4">Something broken or not working right?</div>
+        </div>
+        <div style="color:#C8C4BC;font-size:18px">›</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- VIEW: form -->
+  <div id="fv-form" style="display:none">
+    <div style="padding:4px 24px 20px">
+      <button onclick="fbShow('fv-main',null)" style="
+        display:inline-flex;align-items:center;gap:4px;
+        font-size:12px;color:#A8A59C;background:none;border:none;
+        cursor:pointer;font-family:inherit;padding:0;margin-bottom:14px;
+        transition:color 0.15s;
+      " onmouseenter="this.style.color='#1C1B18'" onmouseleave="this.style.color='#A8A59C'">‹ Back</button>
+      <div id="fv-form-eyebrow" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#A8A59C;margin-bottom:6px"></div>
+      <div id="fv-form-title" style="font-family:'Playfair Display',serif;font-size:22px;font-weight:400;color:#1C1B18;margin-bottom:4px"></div>
+      <div id="fv-form-sub" style="font-size:13px;color:#A8A59C;font-weight:300"></div>
+    </div>
+    <div style="padding:0 16px 28px">
+      <textarea id="fb-message" placeholder="Tell us what's going on…" style="
+        width:100%; height:120px; padding:12px 14px;
+        border:0.5px solid #D4CFCA; border-radius:10px;
+        font-size:14px; font-family:'Instrument Sans',sans-serif; font-weight:300;
+        background:#fff; color:#1C1B18; outline:none; resize:none; line-height:1.6;
+        transition:border-color 0.15s;
+      " onfocus="this.style.borderColor='#1C1B18'" onblur="this.style.borderColor='#D4CFCA'"></textarea>
+      <div id="fb-error" style="font-size:12px;color:#C0392B;margin:8px 0 0;display:none">Please write a message before sending.</div>
+      <button onclick="fbSubmit()" id="fb-submit" style="
+        width:100%; margin-top:12px; padding:14px;
+        background:#1C1B18; color:#EAE6DE;
+        border:none; border-radius:10px;
+        font-family:'Instrument Sans',sans-serif; font-size:14px; font-weight:400;
+        cursor:pointer; letter-spacing:0.01em; transition:opacity 0.15s;
+      " onmouseenter="this.style.opacity='0.85'" onmouseleave="this.style.opacity='1'">Send message</button>
+      <div style="font-size:11px;color:#A8A59C;text-align:center;margin-top:10px;font-weight:300">We'll reply to your account email within 24 hours.</div>
+    </div>
+  </div>
+
+  <!-- VIEW: sent -->
+  <div id="fv-sent" style="display:none;padding:36px 24px 40px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">✓</div>
+    <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:400;color:#1C1B18;margin-bottom:10px">Message sent</div>
+    <div style="font-size:14px;color:#7A7870;font-weight:300;line-height:1.7;margin-bottom:28px">We'll get back to you within 24 hours.<br>During beta we usually reply the same day.</div>
+    <button onclick="fbClose()" style="
+      padding:13px 36px; background:#1C1B18; color:#EAE6DE;
+      border:none; border-radius:10px;
+      font-family:'Instrument Sans',sans-serif; font-size:14px;
+      cursor:pointer; transition:opacity 0.15s;
+    " onmouseenter="this.style.opacity='0.85'" onmouseleave="this.style.opacity='1'">Done</button>
+  </div>
+
+</div>
+
+<style>
+  @keyframes fb-pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+</style>
+
+<script>
+  let _fbType = 'question';
+
+  function fbOpen() {
+    document.getElementById('feedback-fab').style.display = 'none';
+    const bd = document.getElementById('feedback-backdrop');
+    bd.style.display = 'block';
+    requestAnimationFrame(() => { bd.style.opacity = '1'; });
+    document.getElementById('feedback-sheet').style.transform = 'translateY(0)';
+    fbShow('fv-main', null);
+  }
+
+  function fbClose() {
+    document.getElementById('feedback-backdrop').style.opacity = '0';
+    setTimeout(() => { document.getElementById('feedback-backdrop').style.display = 'none'; }, 250);
+    document.getElementById('feedback-sheet').style.transform = 'translateY(100%)';
+    document.getElementById('feedback-fab').style.display = 'flex';
+    setTimeout(() => {
+      fbShow('fv-main', null);
+      document.getElementById('fb-message').value = '';
+      document.getElementById('fb-error').style.display = 'none';
+    }, 370);
+  }
+
+  function fbShow(viewId, type) {
+    ['fv-main','fv-form','fv-sent'].forEach(id => {
+      document.getElementById(id).style.display = id === viewId ? 'block' : 'none';
+    });
+    if (type) {
+      _fbType = type;
+      const isBug = type === 'bug';
+      document.getElementById('fv-form-eyebrow').textContent = isBug ? 'Bug report' : 'Beta support';
+      document.getElementById('fv-form-title').textContent  = isBug ? 'Report a bug' : 'Ask the Partida team';
+      document.getElementById('fv-form-sub').textContent    = isBug
+        ? 'Tell us what happened and how to reproduce it.'
+        : 'We read every message and reply within 24 hours.';
+      document.getElementById('fb-message').placeholder = isBug
+        ? 'What went wrong? What were you doing when it happened?'
+        : 'What would you like to know or share?';
+      document.getElementById('fb-message').focus();
+    }
+  }
+
+  async function fbSubmit() {
+    const msg = document.getElementById('fb-message').value.trim();
+    const err = document.getElementById('fb-error');
+    const btn = document.getElementById('fb-submit');
+    if (!msg) { err.style.display = 'block'; return; }
+    err.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await fetch('/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: _fbType, message: msg }),
+      });
+      if (!res.ok) throw new Error(res.status);
+      fbShow('fv-sent', null);
+    } catch (_) {
+      err.textContent = 'Something went wrong — please try again.';
+      err.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Send message';
+    }
+  }
+
+  // Swipe down to close
+  let _fbStartY = 0;
+  const _fbSheet = document.getElementById('feedback-sheet');
+  _fbSheet.addEventListener('touchstart', e => { _fbStartY = e.touches[0].clientY; }, { passive: true });
+  _fbSheet.addEventListener('touchend', e => {
+    if (e.changedTouches[0].clientY - _fbStartY > 60) fbClose();
+  }, { passive: true });
+</script>
 </body>
 </html>
