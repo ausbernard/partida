@@ -225,7 +225,9 @@
           <div class="stg-danger-label">Reset progress</div>
           <div class="stg-danger-sub">Clear all document statuses and start over</div>
         </div>
-        <button class="stg-danger-btn">Reset</button>
+        {% if is_admin %}
+        <button class="stg-danger-btn" onclick="showResetModal()">Reset</button>
+        {% endif %}
       </div>
       <div class="stg-danger-row">
         <div>
@@ -241,6 +243,53 @@
     </div>
   </div>
 
+</div>
+
+{# ── Reset progress confirmation modal ── #}
+<div id="reset-modal"
+     style="display:none;position:fixed;inset:0;background:rgba(18,14,10,0.88);z-index:900;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(2px)">
+  <div style="background:#fff;border-radius:20px;overflow:hidden;max-width:400px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,0.4)">
+
+    <div style="background:#92400E;padding:20px 24px;text-align:center">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:6px">Irreversible action</div>
+      <div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:400;color:#fff">Reset progress?</div>
+    </div>
+
+    <div style="padding:24px;background:#fff">
+      <p style="font-size:13px;line-height:1.75;color:#2E2D29;margin-bottom:16px">
+        This will set <strong>every document status back to Not Started</strong> for all members in your household. <strong style="font-weight:700;color:#1a1a1a">This cannot be undone.</strong>
+      </p>
+      <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;margin-bottom:20px">
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#92400E;margin-bottom:8px;font-weight:500">What gets cleared</div>
+        <div style="font-size:12px;line-height:1.7;color:#78350F">All document statuses — personal and shared</div>
+      </div>
+      <div style="background:#F8F8F6;border-radius:10px;padding:12px 14px;margin-bottom:24px">
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#6B7280;margin-bottom:4px;font-weight:500">What's kept</div>
+        <div style="font-size:12px;line-height:1.7;color:#6B7280">Notes · Dates · Document numbers · All your metadata</div>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <label style="display:block;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#2E2D29;margin-bottom:8px;font-weight:500">
+          Type <strong>RESET</strong> to confirm
+        </label>
+        <input id="reset-confirm-input" type="text" autocomplete="off" placeholder="RESET"
+               oninput="onResetInput(this)"
+               style="width:100%;padding:11px 14px;font-size:14px;font-family:'Instrument Sans',sans-serif;border:1.5px solid #E5E7EB;border-radius:10px;outline:none;letter-spacing:0.05em;transition:border-color 0.15s">
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button onclick="hideResetModal()"
+                style="flex:1;padding:12px;background:transparent;border:0.5px solid #D1D5DB;border-radius:10px;font-family:'Instrument Sans',sans-serif;font-size:13px;color:#6B7280;cursor:pointer">
+          Cancel
+        </button>
+        <button id="reset-confirm-btn" onclick="confirmReset()" disabled
+                style="flex:1;padding:12px;background:#E5E7EB;border:none;border-radius:10px;font-family:'Instrument Sans',sans-serif;font-size:13px;color:#9CA3AF;cursor:not-allowed;transition:background 0.15s,color 0.15s">
+          Reset all statuses
+        </button>
+      </div>
+      <div id="reset-error" style="font-size:12px;color:#C0392B;margin-top:12px;text-align:center;display:none">Something went wrong — please try again.</div>
+    </div>
+  </div>
 </div>
 
 {# ── Delete confirmation modal ── #}
@@ -407,6 +456,64 @@ async function confirmDelete() {
     btn.disabled = false;
     btn.textContent = 'Delete everything';
     btn.style.background = '#C0392B';
+    err.style.display = 'block';
+  }
+}
+
+function showResetModal() {
+  const input = document.getElementById('reset-confirm-input');
+  const btn   = document.getElementById('reset-confirm-btn');
+  input.value = '';
+  btn.disabled = true;
+  btn.style.background = '#E5E7EB';
+  btn.style.color = '#9CA3AF';
+  btn.style.cursor = 'not-allowed';
+  document.getElementById('reset-error').style.display = 'none';
+  document.getElementById('reset-modal').style.display = 'flex';
+  setTimeout(() => input.focus(), 50);
+}
+
+function hideResetModal() {
+  document.getElementById('reset-modal').style.display = 'none';
+}
+
+function onResetInput(input) {
+  const btn = document.getElementById('reset-confirm-btn');
+  const ready = input.value.trim().toUpperCase() === 'RESET';
+  btn.disabled = !ready;
+  if (ready) {
+    btn.style.background = '#92400E';
+    btn.style.color = '#fff';
+    btn.style.cursor = 'pointer';
+    input.style.borderColor = '#92400E';
+  } else {
+    btn.style.background = '#E5E7EB';
+    btn.style.color = '#9CA3AF';
+    btn.style.cursor = 'not-allowed';
+    input.style.borderColor = '#E5E7EB';
+  }
+}
+
+async function confirmReset() {
+  const btn = document.getElementById('reset-confirm-btn');
+  const err = document.getElementById('reset-error');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = 'Resetting…';
+  btn.style.background = '#78350F';
+  err.style.display = 'none';
+  try {
+    const res = await fetch('/household/reset-progress', { method: 'POST' });
+    if (res.ok) {
+      const html = await res.text();
+      document.getElementById('main-content').innerHTML = html;
+    } else {
+      throw new Error(res.status);
+    }
+  } catch (_) {
+    btn.disabled = false;
+    btn.textContent = 'Reset all statuses';
+    btn.style.background = '#92400E';
     err.style.display = 'block';
   }
 }

@@ -82,6 +82,7 @@ async def accept_invite_route(
         raise HTTPException(status_code=410, detail="Invite expired")
 
     await accept_invite(db, invite, current_user)
+    logger.info(f"Invite accepted | invite_id={invite.id} user_id={current_user.id} household_id={invite.household_id}")
     return RedirectResponse(url="/dashboard", status_code=302)
 
 
@@ -117,4 +118,5 @@ async def resend_invite(
             invited_by_name=current_user.full_name or current_user.email,
         )
 
+    logger.info(f"Invite resent | invite_id={invite.id} to={invite.email} by=user_id={current_user.id}")
     return {"status": "ok", "token": invite.token}

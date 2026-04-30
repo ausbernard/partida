@@ -1,6 +1,12 @@
 import os
 
-from app.constants import ALL_STATUSES, CONSULATE_LOCATIONS, STATUS_META
+from app.constants import (
+    ALL_STATUSES,
+    CATEGORY_ORDER,
+    CONSULATE_LOCATIONS,
+    DOC_REGISTRY,
+    STATUS_META,
+)
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
 from app.models import User
@@ -29,6 +35,8 @@ templates = Jinja2Templates(directory=os.path.join(REPO_ROOT, "frontend", "templ
 templates.env.globals["STATUS_META"] = STATUS_META
 templates.env.globals["ALL_STATUSES"] = ALL_STATUSES
 templates.env.globals["CONSULATE_LOCATIONS"] = CONSULATE_LOCATIONS
+templates.env.globals["DOC_REGISTRY"] = DOC_REGISTRY
+templates.env.globals["CATEGORY_ORDER"] = CATEGORY_ORDER
 
 def base_context(request: Request) -> dict:
     return {
@@ -36,6 +44,8 @@ def base_context(request: Request) -> dict:
         "STATUS_META": STATUS_META,
         "ALL_STATUSES": ALL_STATUSES,
         "CONSULATE_LOCATIONS": CONSULATE_LOCATIONS,
+        "DOC_REGISTRY": DOC_REGISTRY,
+        "CATEGORY_ORDER": CATEGORY_ORDER,
     }
 
 # ============================================

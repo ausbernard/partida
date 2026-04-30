@@ -1,4 +1,3 @@
-# from app.routers import learnings
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -9,14 +8,24 @@ from app.core.firebase import init_firebase
 from app.database import get_db, init_db
 from app.dependencies import get_current_user, get_current_user_or_none, templates
 from app.models.user import User
-from app.routers import auth, documents, feedback, households, invites, members, onboarding, pages
+from app.routers import (
+    auth,
+    documents,
+    feedback,
+    households,
+    invites,
+    members,
+    onboarding,
+    pages,
+)
 from app.routers.settings import router as settings_router
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+logging.getLogger("app").setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 APP_DIR      = os.path.dirname(os.path.abspath(__file__))
@@ -38,12 +47,24 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Partida", lifespan=lifespan, redirect_slashes=False)
 
+def _500_ctx() -> dict:
+    return {"feedback_email": settings.feedback_email}
+
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
-    if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
+    wants_html = "text/html" in request.headers.get("accept", "")
+    if exc.status_code == 404 and wants_html:
         return templates.TemplateResponse(request, "pages/404.html", {}, status_code=404)
-    from fastapi.responses import JSONResponse
+    if exc.status_code >= 500 and wants_html:
+        return templates.TemplateResponse(request, "pages/500.html", _500_ctx(), status_code=exc.status_code)
     return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
+    if "text/html" in request.headers.get("accept", ""):
+        return templates.TemplateResponse(request, "pages/500.html", _500_ctx(), status_code=500)
+    return JSONResponse({"detail": "Internal server error"}, status_code=500)
 
 # ── Static files ──────────────────────────────────────────────────────────────
 app.mount(
@@ -194,4 +215,5 @@ async def clear_session():
     response = RedirectResponse(url="/", status_code=302)
     response.delete_cookie(key="session")
     return response
+
 

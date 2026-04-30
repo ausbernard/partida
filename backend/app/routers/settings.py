@@ -8,7 +8,7 @@ from app.models.household import Household
 from app.models.invite import HouseholdInvite
 from app.models.member import Member
 from app.models.user import User
-from app.services.document_service import get_summary_stats
+from app.services.document_service import get_summary_stats, reset_household_progress
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -178,6 +178,28 @@ async def update_household_settings(
 
     await db.commit()
     logger.info(f"Household settings updated | household_id={current_user.household_id}")
+
+    ctx = await _settings_context(db, current_user)
+    return templates.TemplateResponse(
+        request,
+        "fragments/settings.html",
+        {**base_context(request), **ctx},
+    )
+
+
+@router.post("/household/reset-progress")
+async def reset_progress(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    member_result = await db.execute(select(Member).where(Member.id == current_user.member_id))
+    member = member_result.scalar_one_or_none()
+    if not member or member.effective_permission != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    count = await reset_household_progress(db, current_user.household_id)
+    logger.info(f"Progress reset | household_id={current_user.household_id} docs_reset={count}")
 
     ctx = await _settings_context(db, current_user)
     return templates.TemplateResponse(
