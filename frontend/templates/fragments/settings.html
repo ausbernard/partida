@@ -143,7 +143,13 @@
           </div>
           <div class="stg-member-right">
             {% if m.status == 'active' %}<div class="stg-member-pct serif">{{ m.pct }}%</div>{% endif %}
-            {% if is_admin %}
+            {% if is_admin and m.status != 'active' %}
+            <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+              <button class="stg-action-btn"
+                      id="stg-mresend-{{ m.id }}"
+                      onclick="resendMemberInvite({{ m.id }}, this)">Resend</button>
+            </div>
+            {% elif is_admin and m.status == 'active' %}
             <button class="stg-edit-btn" id="stg-mbtn-{{ m.id }}"
                     onclick="stgToggle('stg-mview-{{ m.id }}', 'stg-medit-{{ m.id }}'); this.style.display='none'">Edit</button>
             {% endif %}
@@ -368,9 +374,9 @@ function saveMemberName(memberId) {
   });
 }
 
-function copyInviteLink(token, inviteId) {
+function copyInviteLink(token, btnOrId) {
   const link = window.location.origin + '/invites/' + token;
-  const btn = document.getElementById('stg-copy-' + inviteId);
+  const btn = typeof btnOrId === 'string' ? document.getElementById(btnOrId) : document.getElementById('stg-copy-' + btnOrId);
 
   // Synchronous execCommand path — works with iOS Safari's user gesture requirement
   const input = document.createElement('input');
@@ -515,6 +521,28 @@ async function confirmReset() {
     btn.textContent = 'Reset all statuses';
     btn.style.background = '#92400E';
     err.style.display = 'block';
+  }
+}
+
+async function resendMemberInvite(memberId, btn) {
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const res = await fetch('/members/' + memberId + '/resend-invite', { method: 'POST' });
+    if (res.ok) {
+      const data = await res.json();
+      btn.textContent = 'Sent ✓';
+      setTimeout(() => { btn.textContent = 'Resend'; btn.disabled = false; }, 3000);
+      if (data.link) {
+        window.prompt('New invite link (copy to share):', data.link);
+      }
+    } else {
+      btn.textContent = 'Failed';
+      btn.disabled = false;
+    }
+  } catch (_) {
+    btn.textContent = 'Failed';
+    btn.disabled = false;
   }
 }
 

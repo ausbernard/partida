@@ -103,16 +103,25 @@ async def _settings_context(db: AsyncSession, current_user: User) -> dict:
             "is_self":    m.id == current_user.member_id,
         })
 
-    # Pending invites (not yet accepted, not expired)
+    # All non-accepted invites — used for member row resend buttons (includes expired)
     now = datetime.now(timezone.utc)
-    invites_result = await db.execute(
+    all_invites_result = await db.execute(
         select(HouseholdInvite).where(
             HouseholdInvite.household_id == current_user.household_id,
             HouseholdInvite.accepted == False,
-            HouseholdInvite.expires_at > now,
         )
     )
-    pending_invites = invites_result.scalars().all()
+    all_pending = all_invites_result.scalars().all()
+
+    # Separate section only shows non-expired
+    pending_invites = [inv for inv in all_pending if inv.expires_at > now]
+
+    # Map member_id → invite (includes expired so the resend button always appears)
+    invite_by_member = {inv.member_id: inv for inv in all_pending}
+    for m in members:
+        inv = invite_by_member.get(m["id"])
+        m["invite_id"]    = inv.id    if inv else None
+        m["invite_token"] = inv.token if inv else None
 
     return {
         "household":          household,
