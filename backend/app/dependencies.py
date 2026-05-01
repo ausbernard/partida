@@ -7,6 +7,7 @@ from app.constants import (
     DOC_REGISTRY,
     STATUS_META,
 )
+from app.core.config import settings
 from app.core.security import get_session_cookie, verify_token_with_firebase
 from app.database import get_db
 from app.models import User
@@ -37,6 +38,7 @@ templates.env.globals["ALL_STATUSES"] = ALL_STATUSES
 templates.env.globals["CONSULATE_LOCATIONS"] = CONSULATE_LOCATIONS
 templates.env.globals["DOC_REGISTRY"] = DOC_REGISTRY
 templates.env.globals["CATEGORY_ORDER"] = CATEGORY_ORDER
+templates.env.globals["is_dev"] = settings.environment != "production"
 
 def base_context(request: Request) -> dict:
     return {

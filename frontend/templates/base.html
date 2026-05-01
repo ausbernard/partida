@@ -15,7 +15,10 @@
 <!-- Sticky header -->
 <header class="sticky-header px-6 py-4 flex items-center justify-between">
   <div style="min-width:0">
-    <h1 class="serif text-xl" style="font-weight:500; letter-spacing:-0.01em">Partida</h1>
+    <h1 class="serif text-xl" style="font-weight:500; letter-spacing:-0.01em; display:flex; align-items:baseline; gap:6px">
+      Partida
+      {% if is_dev %}<span style="font-family:'Instrument Sans',sans-serif; font-size:.6rem; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--cream); background:#92400e; border-radius:4px; padding:1px 6px; vertical-align:middle; line-height:1.6">dev</span>{% endif %}
+    </h1>
     <p style="font-size:.72rem; color:var(--ink-faint); margin-top:2px; letter-spacing:.04em">Your Move to Portugal</p>
   </div>
   <a href="#" onclick="handleLogout()" style="position:absolute; top:24px; right:24px; flex-shrink:0; font-size:11px; color:var(--ink-mid); text-decoration:none; border:0.5px solid var(--ink-mid); border-radius:20px; padding:4px 12px; letter-spacing:.04em;">Sign out</a>
