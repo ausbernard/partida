@@ -260,7 +260,10 @@
 
   <nav class="nav">
     <div>
-      <span class="brand-name">Partida</span>
+      <span class="brand-name" style="display:flex; align-items:baseline; gap:6px;">
+        Partida
+        {% if is_dev %}<span style="font-family:'Instrument Sans',sans-serif; font-size:.6rem; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:#EAE6DE; background:#92400e; border-radius:4px; padding:1px 6px; vertical-align:middle; line-height:1.6">dev</span>{% endif %}
+      </span>
       <span class="brand-sub">Portugal Visa Tracker</span>
     </div>
   </nav>
