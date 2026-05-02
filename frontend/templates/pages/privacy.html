@@ -85,6 +85,24 @@
       margin-bottom: 28px;
     }
 
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 300;
+      margin-bottom: 20px;
+      padding: 6px 0;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+      transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--ink); }
+
     .card {
       background: var(--cream-card);
       border: 0.5px solid var(--border);
@@ -148,12 +166,15 @@
   <nav class="nav">
     <div>
       <a href="/" class="brand-name">Partida</a>
-      <span class="brand-sub">Portugal Visa Tracker</span>
+      <span class="brand-sub">Your Move to Portugal</span>
     </div>
   </nav>
 
   <main>
     <div class="container">
+      <button class="back-btn" onclick="history.length > 1 ? history.back() : window.location.href='/'">
+        ← Back
+      </button>
       <p class="eyebrow">Legal</p>
       <h1 class="headline">Privacy Policy</h1>
       <p class="updated">Effective May 1, 2025 — Beta</p>

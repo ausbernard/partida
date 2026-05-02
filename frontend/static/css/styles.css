@@ -1573,6 +1573,25 @@ body { overflow-x: hidden; max-width: 100vw; }
 }
 .stg-danger-btn:hover { background: #f9edef; }
 
+/* Support & Legal link rows */
+.stg-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 0.5px solid #F0EDE8;
+  gap: 12px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.stg-link-row:last-child { border-bottom: none; }
+.stg-link-row:hover { background: #F0EDE6; }
+.stg-link-row:active { background: #E8E4DC; }
+.stg-link-label { font-size: .9rem; color: var(--ink); font-weight: 400; }
+.stg-link-sub { font-size: .75rem; color: var(--ink-light); font-weight: 300; margin-top: 3px; line-height: 1.4; }
+.stg-link-arrow { font-size: 1.3rem; color: var(--ink-faint); flex-shrink: 0; line-height: 1; }
+
 @media (max-width: 768px) {
   .doc-row { grid-template-columns: 24px 1fr; gap: 8px; }
   .doc-row > div:last-child { grid-column: 2; margin-top: 4px; }

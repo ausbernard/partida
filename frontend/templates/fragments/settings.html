@@ -143,13 +143,7 @@
           </div>
           <div class="stg-member-right">
             {% if m.status == 'active' %}<div class="stg-member-pct serif">{{ m.pct }}%</div>{% endif %}
-            {% if is_admin and m.status != 'active' %}
-            <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-              <button class="stg-action-btn"
-                      id="stg-mresend-{{ m.id }}"
-                      onclick="resendMemberInvite({{ m.id }}, this)">Resend</button>
-            </div>
-            {% elif is_admin and m.status == 'active' %}
+            {% if is_admin and m.status == 'active' %}
             <button class="stg-edit-btn" id="stg-mbtn-{{ m.id }}"
                     onclick="stgToggle('stg-mview-{{ m.id }}', 'stg-medit-{{ m.id }}'); this.style.display='none'">Edit</button>
             {% endif %}
@@ -211,6 +205,36 @@
     </div>
   </div>
   {% endif %}
+
+  {# ── SUPPORT & LEGAL ── #}
+  <div class="stg-section">
+    <div class="stg-section-header">
+      <span class="stg-section-title">Support &amp; Legal</span>
+    </div>
+    <div class="stg-card" style="padding:0">
+      <a href="/help" class="stg-link-row">
+        <div>
+          <div class="stg-link-label">Help &amp; FAQ</div>
+          <div class="stg-link-sub">Common questions and how to get in touch with us</div>
+        </div>
+        <span class="stg-link-arrow">›</span>
+      </a>
+      <a href="/privacy" class="stg-link-row">
+        <div>
+          <div class="stg-link-label">Privacy Policy</div>
+          <div class="stg-link-sub">How we collect, store, and protect your data</div>
+        </div>
+        <span class="stg-link-arrow">›</span>
+      </a>
+      <a href="/legal/terms" class="stg-link-row">
+        <div>
+          <div class="stg-link-label">Terms of Use</div>
+          <div class="stg-link-sub">Beta terms, limitations, and your rights</div>
+        </div>
+        <span class="stg-link-arrow">›</span>
+      </a>
+    </div>
+  </div>
 
   {# ── ACCOUNT / DANGER ZONE ── #}
   <div class="stg-section stg-danger-section">
@@ -521,28 +545,6 @@ async function confirmReset() {
     btn.textContent = 'Reset all statuses';
     btn.style.background = '#92400E';
     err.style.display = 'block';
-  }
-}
-
-async function resendMemberInvite(memberId, btn) {
-  btn.disabled = true;
-  btn.textContent = 'Sending…';
-  try {
-    const res = await fetch('/members/' + memberId + '/resend-invite', { method: 'POST' });
-    if (res.ok) {
-      const data = await res.json();
-      btn.textContent = 'Sent ✓';
-      setTimeout(() => { btn.textContent = 'Resend'; btn.disabled = false; }, 3000);
-      if (data.link) {
-        window.prompt('New invite link (copy to share):', data.link);
-      }
-    } else {
-      btn.textContent = 'Failed';
-      btn.disabled = false;
-    }
-  } catch (_) {
-    btn.textContent = 'Failed';
-    btn.disabled = false;
   }
 }
 
