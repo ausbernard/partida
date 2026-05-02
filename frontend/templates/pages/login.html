@@ -131,7 +131,7 @@
 
     .or-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
     .or-line { flex: 1; height: 0.5px; background: #D0CBC3; }
-    .or-text { font-size: 11px; color: var(--faint); white-space: nowrap; }
+    .or-text { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
     .field { margin-bottom: 14px; }
 
@@ -140,7 +140,7 @@
       font-size: 10px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--hint);
+      color: var(--muted);
       margin-bottom: 7px;
       font-weight: 400;
     }
@@ -166,7 +166,7 @@
     .field input.error { border-color: var(--error); }
 
     .forgot-row { display: flex; justify-content: flex-end; margin-top: -6px; margin-bottom: 20px; }
-    .forgot { font-size: 12px; color: var(--faint); text-decoration: none; font-weight: 300; }
+    .forgot { font-size: 12px; color: var(--muted); text-decoration: none; font-weight: 300; }
     .forgot:hover { color: var(--ink); }
 
     .btn-submit {
@@ -215,7 +215,7 @@
     .signup-txt {
       text-align: center;
       font-size: 12px;
-      color: var(--faint);
+      color: var(--muted);
       font-weight: 300;
       margin-bottom: 28px;
     }
@@ -226,7 +226,7 @@
 
     .hint {
       font-size: 11px;
-      color: var(--hint);
+      color: var(--muted);
       font-weight: 300;
       display: flex;
       align-items: center;
@@ -244,7 +244,7 @@
 
     footer { padding: 16px 24px 28px; display: flex; justify-content: space-between; align-items: center; }
     .footer-links { display: flex; gap: 18px; }
-    .footer-links a, .footer-note { font-size: 11px; color: var(--faint); text-decoration: none; font-weight: 300; }
+    .footer-links a, .footer-note { font-size: 11px; color: var(--hint); text-decoration: none; font-weight: 300; }
     .footer-links a:hover { color: var(--ink); }
 
     @media (max-width: 480px) {
@@ -264,7 +264,6 @@
         Partida
         {% if is_dev %}<span style="font-family:'Instrument Sans',sans-serif; font-size:.6rem; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:#EAE6DE; background:#92400e; border-radius:4px; padding:1px 6px; vertical-align:middle; line-height:1.6">dev</span>{% endif %}
       </span>
-      <span class="brand-sub">Portugal Visa Tracker</span>
     </div>
   </nav>
 
@@ -346,7 +345,7 @@
   <footer>
     <div class="footer-links">
       <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
+      <a href="/legal/terms">Terms</a>
       <a href="/help">Help</a>
     </div>
     <span class="footer-note">Encrypted · GDPR compliant</span>

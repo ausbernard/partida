@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partida — Terms of Use</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:       #EAE6DE;
+      --cream-card:  #F4F0E8;
+      --border:      #D4CFCA;
+      --border-mid:  #C8C4BB;
+      --ink:         #1C1B18;
+      --ink-mid:     #2E2D29;
+      --muted:       #7A7870;
+      --hint:        #A8A59C;
+      --faint:       #B0ADA6;
+      --green:       #5A7A5C;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--cream);
+      font-family: 'Instrument Sans', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 26px 24px;
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+      text-decoration: none;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .brand-sub { font-size: 11px; color: var(--hint); letter-spacing: 0.04em; font-weight: 300; }
+
+    main { flex: 1; display: flex; justify-content: center; padding: 12px 24px 64px; }
+
+    .container { width: 100%; max-width: 560px; }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 10px;
+      font-weight: 400;
+    }
+
+    .headline {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--ink);
+      letter-spacing: -0.4px;
+      margin-bottom: 6px;
+    }
+
+    .updated {
+      font-size: 11px;
+      color: var(--hint);
+      font-weight: 300;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--cream-card);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hint);
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+
+    .body {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .body strong { color: var(--ink); font-weight: 500; }
+
+    .body a { color: var(--ink); text-underline-offset: 2px; }
+
+    .highlight {
+      background: #F0EDE6;
+      border-left: 2px solid var(--border-mid);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .highlight strong { color: var(--ink); font-weight: 500; }
+
+    .divider { height: 0.5px; background: var(--border); }
+
+    footer { padding: 16px 24px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a, .footer-note { font-size: 11px; color: var(--hint); text-decoration: none; font-weight: 300; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 480px) {
+      .nav { padding: 20px; }
+      main { padding: 8px 16px 48px; }
+      .card { padding: 20px; }
+      footer { padding: 14px 20px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div>
+      <a href="/" class="brand-name">Partida</a>
+      <span class="brand-sub">Portugal Visa Tracker</span>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container">
+      <p class="eyebrow">Legal</p>
+      <h1 class="headline">Terms of Use</h1>
+      <p class="updated">Effective May 1, 2025 — Beta</p>
+
+      <div class="card">
+
+        <div class="highlight">
+          <strong>Beta notice.</strong> Partida is in private beta. Features, availability, and these terms may change. By using Partida during this period you agree to the terms below.
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <p class="section-title">What Partida is</p>
+          <p class="body">
+            Partida is a document tracking and household coordination tool to help you manage your Portugal visa application. It is a <strong>guide, not a legal service</strong>. Nothing in Partida constitutes legal advice. Your visa outcome depends on your specific circumstances and the Portuguese immigration authorities.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Your responsibility</p>
+          <p class="body">
+            You are responsible for the accuracy of information you enter. Partida's document lists are illustrative — your actual requirements may differ. When in doubt, consult a qualified immigration attorney.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Beta &amp; availability</p>
+          <p class="body">
+            Partida is provided <strong>as-is</strong> during the beta period with no guarantee of uptime or feature availability. We may modify, suspend, or discontinue the service at any time. We will make reasonable efforts to notify active users of significant changes.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Accounts</p>
+          <p class="body">
+            You may delete your account at any time from Settings. Upon deletion, your data is permanently removed within 30 days. We reserve the right to suspend accounts that violate these terms.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Limitation of liability</p>
+          <p class="body">
+            To the extent permitted by law, Partida is not liable for any visa denial, delay, or other immigration outcome. Our total liability is limited to the amount you have paid us in the past 12 months (which during beta is zero).
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Contact</p>
+          <p class="body">
+            Questions? Email us at <a href="mailto:{{ feedback_email }}">{{ feedback_email }}</a>.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="/privacy">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/help">Help</a>
+    </div>
+    <span class="footer-note">Encrypted · GDPR compliant</span>
+  </footer>
+
+</body>
+</html>

@@ -184,6 +184,28 @@ async def dashboard(
         },
     )
 
+# ── Public legal / help pages ────────────────────────────────────────────────
+@app.get("/privacy")
+async def privacy_page(request: Request):
+    return templates.TemplateResponse(request, "pages/privacy.html", {
+        "request": request,
+        "feedback_email": settings.feedback_email,
+    })
+
+@app.get("/legal/terms")
+async def legal_terms_page(request: Request):
+    return templates.TemplateResponse(request, "pages/legal_terms.html", {
+        "request": request,
+        "feedback_email": settings.feedback_email,
+    })
+
+@app.get("/help")
+async def help_page(request: Request):
+    return templates.TemplateResponse(request, "pages/help.html", {
+        "request": request,
+        "feedback_email": settings.feedback_email,
+    })
+
 # ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/health")
 async def health(db: AsyncSession = Depends(get_db)):
