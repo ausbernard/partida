@@ -36,7 +36,7 @@ async def send_feedback_email(from_user_email: str, feedback_type: str, message:
                     "Content-Type": "application/json",
                 },
                 json={
-                    "from": settings.email_from,
+                    "from": f"Partida <{settings.email_from}>",
                     "to": [settings.feedback_email],
                     "reply_to": from_user_email,
                     "subject": f"{type_emoji} [{type_label}] from {from_user_email}",
@@ -87,7 +87,7 @@ async def send_invite_email(to_email: str, token: str, invited_by_name: str) -> 
                     "Content-Type": "application/json",
                 },
                 json={
-                    "from": settings.email_from,
+                    "from": f"Partida <{settings.email_from}>",
                     "to": [to_email],
                     "subject": f"{invited_by_name} invited you to Partida",
                     "html": html,
