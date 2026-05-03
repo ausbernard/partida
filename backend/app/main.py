@@ -20,6 +20,7 @@ from app.routers import (
 )
 from app.routers.settings import router as settings_router
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,6 +50,19 @@ app = FastAPI(title="Partida", lifespan=lifespan, redirect_slashes=False)
 
 def _500_ctx() -> dict:
     return {"feedback_email": settings.feedback_email}
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    body = None
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    logger.warning(
+        "422 Validation error | %s %s | errors=%s | body=%s",
+        request.method, request.url.path, exc.errors(), body
+    )
+    return JSONResponse({"detail": exc.errors()}, status_code=422)
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):

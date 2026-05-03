@@ -38,6 +38,7 @@ async def send_feedback_email(from_user_email: str, feedback_type: str, message:
                 json={
                     "from": settings.email_from,
                     "to": [settings.feedback_email],
+                    "reply_to": from_user_email,
                     "subject": f"{type_emoji} [{type_label}] from {from_user_email}",
                     "html": html,
                 },
