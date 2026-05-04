@@ -114,8 +114,7 @@ async def summary(
         doc_num += 1
 
     for doc in ctx["family_docs"]:
-        fam_member_id = doc["member_ids"][0] if doc.get("member_ids") else None
-        fam_statuses = {fam_member_id: StatusObj(doc["status"])} if fam_member_id else {}
+        fam_statuses = {current_user.member_id: StatusObj(doc["status"])}
         documents.append({
             "id":         doc["id"],
             "num":        doc_num,

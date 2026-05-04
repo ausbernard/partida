@@ -321,7 +321,8 @@ async def update_document_status(
     document_id: int,
     member_id: int,
     household_id: int,
-    new_status: str
+    new_status: str,
+    prefer_family: bool = False,
 ) -> dict:
     """Update a document's status.
     Guards:
@@ -329,10 +330,12 @@ async def update_document_status(
         - Member must have access to the document
         - Dependencies must be finished before marking finished
     """
-    
+
     await verify_member_in_household(db, member_id, household_id)
-    
-    # Fetch from both tables — IDs can collide across personal/family tables
+
+    # Fetch from both tables — IDs can collide across personal/family tables.
+    # prefer_family=True is set when the caller knows it's a shared/family doc,
+    # bypassing the personal-first priority that would update the wrong row.
     personal_result = await db.execute(
         select(PersonalDocument).where(PersonalDocument.id == document_id)
     )
@@ -343,9 +346,10 @@ async def update_document_status(
     )
     family_doc = family_result.scalar_one_or_none()
 
-    # Prefer personal doc when it belongs to this member (unambiguous).
-    # Fall back to family doc only when no matching personal doc exists.
-    if personal_doc and personal_doc.member_id == member_id:
+    if prefer_family and family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
+        is_family = True
+    elif personal_doc and personal_doc.member_id == member_id:
         doc = personal_doc
         is_family = False
     elif family_doc and member_id in (family_doc.member_ids or []):

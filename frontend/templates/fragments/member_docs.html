@@ -78,8 +78,9 @@
             {% for s_key, s_label, s_cls in ALL_STATUSES %}
             <div class="status-menu-item"
                  hx-patch="/documents/{{ doc.id }}/status"
-                 hx-vals='{"status":"{{ s_key }}", "family_member_id":"{{ family_member_id }}"}'
-                 hx-headers='{"Content-Type": "application/json"}'
+                 hx-vals='{"status":"{{ s_key }}", "family_member_id":"{{ family_member_id }}", "is_family":"{{ "1" if doc.get("member_ids") else "0" }}"}'
+                 data-status="{{ s_key }}"
+                 data-member-id="{{ family_member_id }}"
                  hx-swap="none"
                  onclick="closeAllPickers()">
               <span class="status-badge {{ s_cls }}" style="pointer-events:none;font-size:.62rem;padding:2px 7px">

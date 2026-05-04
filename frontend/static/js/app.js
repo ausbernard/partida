@@ -344,19 +344,21 @@ document.addEventListener('DOMContentLoaded', function () {
   document.body.addEventListener('htmx:afterRequest', function (evt) {
     const path = evt.detail.pathInfo?.requestPath || '';
     if (path.startsWith('/documents/') && path.endsWith('/status')) {
-      const params = evt.detail.requestConfig?.parameters || {};
-      const status = params.status || '';
-      const memberId = params.family_member_id;
-      const docId = path.split('/')[2];
+      const ok = evt.detail.xhr?.status >= 200 && evt.detail.xhr?.status < 300;
+      if (!ok) return;
+
+      const elt    = evt.detail.elt;
+      const status = elt?.dataset?.status || '';
+      const memberId = String(elt?.dataset?.memberId || '');
+      const docId  = path.split('/')[2];
 
       const picker = document.getElementById(`picker-${docId}-${memberId}`);
       if (picker) {
-        // Summary view — update dot colors in-place, no panel reload
+        // Summary view — update in-place, no panel reload
         const statusCss = status.replace('not_started', 'notstarted').replace('in_progress', 'started');
         const tag = picker.querySelector('.doc-member-tag');
         if (tag) {
           tag.className = tag.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
-          // For shared docs the tag text IS the status label — update it
           const card = picker.closest('.doc-section-card');
           if (card && card.dataset.shared === '1') {
             const label = status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -364,28 +366,24 @@ document.addEventListener('DOMContentLoaded', function () {
             if (textNode) textNode.textContent = label;
           }
         }
-
-        // Recalculate the row's left dot from all member tags in the row
         const row = picker.closest('.doc-row-v2');
         if (row) {
           const dot = row.querySelector('.doc-left-dot');
           const statuses = Array.from(row.querySelectorAll('.doc-member-tag'))
             .map(t => { const m = t.className.match(/\bs-(\w+)\b/); return m ? m[1] : 'notstarted'; });
           let dotCls = 's-notstarted';
-          if (statuses.every(c => c === 'finished'))      dotCls = 's-finished';
-          else if (statuses.includes('blocked'))           dotCls = 's-blocked';
-          else if (statuses.includes('started'))           dotCls = 's-started';
+          if (statuses.every(c => c === 'finished'))  dotCls = 's-finished';
+          else if (statuses.includes('blocked'))       dotCls = 's-blocked';
+          else if (statuses.includes('started'))       dotCls = 's-started';
           if (dot) dot.className = dot.className.replace(/\bs-\w+\b/, dotCls);
-          // Apply / remove strikethrough on the title
           const title = row.querySelector('.doc-title-v2');
           if (title) title.classList.toggle('finished-title', dotCls === 's-finished');
         }
-        // Reload stats section (member cards + overall progress)
         htmx.ajax('GET', '/summary/stats', {target: '#summary-stats-section', swap: 'innerHTML'});
         return;
       }
 
-      closePicker(true); // member docs view — reload to update stats/title strikethrough
+      closePicker(true); // member docs view — reload panel
     }
   });
 
@@ -407,7 +405,8 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     if (xhr.status >= 400) {
-      evt.detail.target.innerHTML = `<div class="error-banner">⚠ Something went wrong (${xhr.status}). Please try again.</div>`;
+      closeAllPickers();
+      showToast('Something went wrong. Please try again.');
     }
   });
 });

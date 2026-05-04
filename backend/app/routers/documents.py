@@ -116,6 +116,7 @@ async def update_status(
     document_id: int,
     status: str = Form(...),
     family_member_id: int = Form(...),
+    is_family: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -175,7 +176,8 @@ async def update_status(
         document_id=document_id,
         member_id=family_member_id,
         household_id=current_user.household_id,
-        new_status=status
+        new_status=status,
+        prefer_family=(is_family == "1"),
     )
     
     return templates.TemplateResponse(
