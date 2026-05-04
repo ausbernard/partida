@@ -383,7 +383,28 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
 
-      closePicker(true); // member docs view — reload panel
+      // Member docs view — update pill and dot in-place
+      const badge = document.getElementById(`badge-${docId}-${memberId}`);
+      if (badge) {
+        const statusCss = status.replace('not_started', 'notstarted').replace('in_progress', 'started');
+        const labels = {not_started: 'Not Started', in_progress: 'In Progress', finished: 'Finished', blocked: 'Blocked'};
+        const pill = badge.querySelector('.mdoc-pill');
+        if (pill) {
+          pill.className = pill.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
+          pill.textContent = labels[status] || status;
+        }
+        const row = badge.closest('.mdoc-row');
+        if (row) {
+          const dot = row.querySelector('.mdoc-dot');
+          if (dot) dot.className = dot.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
+          const title = row.querySelector('.mdoc-title');
+          if (title) title.classList.toggle('finished-title', status === 'finished');
+        }
+        closeAllPickers();
+        return;
+      }
+
+      closePicker(true);
     }
   });
 
