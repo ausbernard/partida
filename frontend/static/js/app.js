@@ -347,10 +347,14 @@ document.addEventListener('DOMContentLoaded', function () {
       const ok = evt.detail.xhr?.status >= 200 && evt.detail.xhr?.status < 300;
       if (!ok) return;
 
-      const elt    = evt.detail.elt;
+      const elt    = evt.detail.elt?.closest('[data-status]') || evt.detail.elt;
       const status = elt?.dataset?.status || '';
       const memberId = String(elt?.dataset?.memberId || '');
       const docId  = path.split('/')[2];
+
+      console.log('[partida] afterRequest', { path, elt, status, memberId, docId,
+        pickerId: `picker-${docId}-${memberId}`,
+        pickerFound: !!document.getElementById(`picker-${docId}-${memberId}`) });
 
       const picker = document.getElementById(`picker-${docId}-${memberId}`);
       if (picker) {
