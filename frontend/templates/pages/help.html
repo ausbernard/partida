@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partida — Help</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:       #EAE6DE;
+      --cream-card:  #F4F0E8;
+      --border:      #D4CFCA;
+      --border-mid:  #C8C4BB;
+      --ink:         #1C1B18;
+      --ink-mid:     #2E2D29;
+      --muted:       #7A7870;
+      --hint:        #A8A59C;
+      --faint:       #B0ADA6;
+      --green:       #5A7A5C;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--cream);
+      font-family: 'Instrument Sans', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 26px 24px;
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+      text-decoration: none;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .brand-sub { font-size: 11px; color: var(--hint); letter-spacing: 0.04em; font-weight: 300; }
+
+    main { flex: 1; display: flex; justify-content: center; padding: 12px 24px 64px; }
+
+    .container { width: 100%; max-width: 560px; }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 10px;
+      font-weight: 400;
+    }
+
+    .headline {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--ink);
+      letter-spacing: -0.4px;
+      margin-bottom: 28px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 300;
+      margin-bottom: 20px;
+      padding: 6px 0;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+      transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--ink); }
+
+    .card {
+      background: var(--cream-card);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hint);
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+
+    .body {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .body strong { color: var(--ink); font-weight: 500; }
+
+    .divider { height: 0.5px; background: var(--border); }
+
+    .contact-card {
+      background: var(--cream-card);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .contact-label {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hint);
+      font-weight: 400;
+    }
+
+    .contact-link {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.2px;
+    }
+
+    .contact-link:hover { color: var(--green); }
+
+    .contact-note {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 300;
+      line-height: 1.6;
+    }
+
+    footer { padding: 16px 24px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a, .footer-note { font-size: 11px; color: var(--hint); text-decoration: none; font-weight: 300; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 480px) {
+      .nav { padding: 20px; }
+      main { padding: 8px 16px 48px; }
+      .card, .contact-card { padding: 20px; }
+      footer { padding: 14px 20px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div>
+      <a href="/" class="brand-name">Partida</a>
+      <span class="brand-sub">Your Move to Portugal</span>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container">
+      <button class="back-btn" onclick="history.length > 1 ? history.back() : window.location.href='/'">
+        ← Back
+      </button>
+      <p class="eyebrow">Support</p>
+      <h1 class="headline">Help &amp; FAQ</h1>
+
+      <div class="card">
+
+        <div>
+          <p class="section-title">What is Partida?</p>
+          <p class="body">
+            Partida helps families and individuals track the documents they need for a Portugal visa application. You can create a household, invite family members, and mark each document's status as you gather them.
+          </p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <p class="section-title">How do I invite my partner or dependents?</p>
+          <p class="body">
+            From your dashboard, open <strong>Settings</strong> and use the invite link to add family members to your household. They'll receive an email with instructions to join.
+          </p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <p class="section-title">What do the document statuses mean?</p>
+          <p class="body">
+            Each document can be marked <strong>Not started</strong>, <strong>In progress</strong>, <strong>Uploaded</strong>, <strong>Submitted</strong>, or <strong>Complete</strong>. These are for your own tracking — they don't affect your actual application.
+          </p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <p class="section-title">Is my data secure?</p>
+          <p class="body">
+            Yes. All data is encrypted at rest and in transit. Authentication is handled by Google Firebase. See our <a href="/privacy" style="color:var(--ink);text-underline-offset:2px;">Privacy Policy</a> for full details.
+          </p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <p class="section-title">How do I delete my account?</p>
+          <p class="body">
+            Go to <strong>Settings → Account</strong> and choose <strong>Delete account</strong>. This permanently removes all your data within 30 days and cannot be undone.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="contact-card">
+        <p class="contact-label">Still need help?</p>
+        <a href="mailto:{{ feedback_email }}" class="contact-link">{{ feedback_email }}</a>
+        <p class="contact-note">We're a small team — we read every email and usually respond within 1–2 business days.</p>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="/privacy">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/help">Help</a>
+    </div>
+    <span class="footer-note">Encrypted · GDPR compliant</span>
+  </footer>
+
+</body>
+</html>

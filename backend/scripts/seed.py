@@ -17,6 +17,7 @@ from app.models.household import Household
 from app.models.member import Member, MemberRole, MemberPermission, MemberStatus
 from app.models.user import User
 from app.models.document import PersonalDocument, FamilyDocument
+from app.models.invite import HouseholdInvite
 from app.services.document_service import seed_household_documents
 from datetime import datetime, timezone
 
@@ -55,8 +56,9 @@ async def seed(reset: bool = False):
             await db.execute(delete(FamilyDocument).where(
                 FamilyDocument.household_id == household_id
             ))
+            await db.execute(delete(User).where(User.household_id == household_id))
+            await db.execute(delete(HouseholdInvite).where(HouseholdInvite.household_id == household_id))
             await db.execute(delete(Member).where(Member.household_id == household_id))
-            await db.execute(delete(User).where(User.email == TEST_EMAIL))
             await db.execute(delete(Household).where(Household.id == household_id))
             await db.commit()
             print("🗑️  Existing test data wiped")

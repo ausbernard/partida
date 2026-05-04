@@ -5,6 +5,7 @@ All operations scoped to household via member_id verification."""
 import logging
 from datetime import datetime, timezone
 
+from app.constants import DOC_REGISTRY
 from app.models.document import (
     DocumentStatus,
     DocumentType,
@@ -20,47 +21,33 @@ from app.schemas.document import (
     SharedMetadata,
 )
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# ── Title → doc_key mapping (must match LEAD_TIMES / VALIDITY_WINDOWS keys) ─
+# ── Title → doc_key mapping derived from DOC_REGISTRY ────────────────────────
+# Underscore-format entries are legacy seed_phase1.py artifacts kept as statics.
 _TITLE_TO_DOC_KEY: dict[str, str] = {
-    # ── Space format (onboarding / seed.py) ──────────────────────────────────
-    "Passport":                          "passport",
-    "Two Passport Photos":               "passport_photos",
-    "Official Forms":                    "official_forms",
-    "FBI Background Check":              "fbi_background_check",
-    "FBI Background Check Apostilled":   "fbi_apostilled",
-    "Portuguese Tax Number (NIF)":       "nif",
-    "Drivers License Color Copy":        "drivers_license",
-    "Flight Tickets":                    "flight_tickets",
-    "Proof of Accommodation":            "proof_of_accommodation",
-    "Proof of Means of Subsistence":     "proof_of_subsistence",
-    "Portuguese Bank Account Extract":   "bank_statement",
-    "Printed Official Checklist":        "printed_checklist",
-    "Tax Return":                        "tax_return",
-    "Personal Statement":                "personal_statement",
-    "Travel Insurance":                  "travel_insurance",
-    "Marriage Certificate":              "marriage_certificate",
-    "Marriage Certificate Apostilled":   "marriage_certificate_apostilled",
-    "Birth Certificate":                 "birth_certificate",
-    "Birth Certificate Apostilled":      "birth_certificate_apostilled",
-    # ── Underscore format (seed_phase1.py legacy) ────────────────────────────
-    "Two_Passport_Photos":                        "passport_photos",
-    "Official_Forms":                             "official_forms",
-    "FBI_Background_Check":                       "fbi_background_check",
-    "Copies_FBI_Background_Check_Apostilled":     "fbi_apostilled",
-    "Portuguese_Tax_Number_NIF":                  "nif",
-    "Drivers_License_Color_Copy":                 "drivers_license",
-    "Flight_Tickets":                             "flight_tickets",
-    "Proof_Accommodation":                        "proof_of_accommodation",
-    "Proof_Means_Subsistence":                    "proof_of_subsistence",
-    "Portuguese_Bank_Account_Extract":            "bank_statement",
-    "Printed_Official_Checklist":                 "printed_checklist",
-    "Tax_Return":                                 "tax_return",
-    "Personal_Statement":                         "personal_statement",
-    "Travel_Insurance":                           "travel_insurance",
+    v["title"]: k
+    for k, v in DOC_REGISTRY.items()
+    if v.get("title")
 }
+# Legacy underscore-format titles from old seed scripts
+_TITLE_TO_DOC_KEY.update({
+    "Two_Passport_Photos":                    "passport_photos",
+    "Official_Forms":                         "official_forms",
+    "FBI_Background_Check":                   "fbi_background_check",
+    "Copies_FBI_Background_Check_Apostilled": "fbi_apostilled",
+    "Portuguese_Tax_Number_NIF":              "nif",
+    "Drivers_License_Color_Copy":             "drivers_license",
+    "Flight_Tickets":                         "flight_tickets",
+    "Proof_Accommodation":                    "proof_of_accommodation",
+    "Proof_Means_Subsistence":                "proof_of_subsistence",
+    "Portuguese_Bank_Account_Extract":        "portuguese_bank_account",
+    "Printed_Official_Checklist":             "printed_checklist",
+    "Tax_Return":                             "tax_return",
+    "Personal_Statement":                     "personal_statement",
+    "Travel_Insurance":                       "travel_insurance",
+})
 
 # ── Document templates by role ──────────────────────────────────────────────
 _ADULT_PERSONAL_DOCS = [
@@ -582,7 +569,7 @@ async def update_document_metadata(
     await db.commit()
     await db.refresh(doc)
 
-    logger.info(f"Document metadata updated | document_id={document_id} metadata={metadata}")
+    logger.info(f"Document metadata updated | document_id={document_id} fields={list(metadata.keys())}")
     return doc.to_dict()
 
 # ============================================
@@ -646,3 +633,22 @@ async def get_document_by_id(
             )
 
     return doc.to_dict()
+
+
+async def reset_household_progress(db: AsyncSession, household_id: int) -> int:
+    member_ids = (
+        await db.execute(select(Member.id).where(Member.household_id == household_id))
+    ).scalars().all()
+
+    r1 = await db.execute(
+        update(PersonalDocument)
+        .where(PersonalDocument.member_id.in_(member_ids))
+        .values(status=DocumentStatus.NOT_STARTED)
+    )
+    r2 = await db.execute(
+        update(FamilyDocument)
+        .where(FamilyDocument.household_id == household_id)
+        .values(status=DocumentStatus.NOT_STARTED)
+    )
+    await db.commit()
+    return r1.rowcount + r2.rowcount

@@ -5,7 +5,9 @@ from app.core.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.invite import HouseholdInvite
+from app.models.member import Member, MemberPermission
 from app.models.user import User
+from app.services.household_service import anonymize_household
 from app.services.user_service import upsert_user_from_token
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -162,6 +164,41 @@ async def accept_terms(
 async def decline_terms(response: Response):
     logger.info("Terms declined — signing out")
     redirect = RedirectResponse(url="/?terms=declined", status_code=302)
+    redirect.delete_cookie(key="session", httponly=True, samesite="lax")
+    return redirect
+
+
+# ============================================
+# DELETE /auth/account
+# ============================================
+@router.delete("/account")
+async def delete_account(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """GDPR-compliant account deletion (admin only).
+
+    Anonymizes all PII for every user in the household, hard-deletes invites,
+    revokes Firebase auth for all members, then clears the session cookie.
+    Household and document records are retained as anonymized system data.
+    """
+    member_result = await db.execute(select(Member).where(Member.id == current_user.member_id))
+    member = member_result.scalar_one_or_none()
+    if not member or member.effective_permission != MemberPermission.ADMIN.value:
+        raise HTTPException(status_code=403, detail="Only admins can delete the household")
+
+    firebase_uids = await anonymize_household(db, current_user.household_id)
+
+    for uid in firebase_uids:
+        try:
+            firebase_auth.delete_user(uid)
+            logger.info(f"Firebase user revoked | uid={uid}")
+        except Exception as e:
+            logger.warning(f"Firebase revocation failed | uid={uid} error={e}")
+
+    logger.info(f"Account deletion complete | household_id={current_user.household_id}")
+
+    redirect = RedirectResponse(url="/?deleted=true", status_code=303)
     redirect.delete_cookie(key="session", httponly=True, samesite="lax")
     return redirect
 

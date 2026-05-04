@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partida — Something went wrong</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:      #EAE6DE;
+      --cream-card: #F4F0E8;
+      --border:     #D4CFCA;
+      --border-mid: #C8C4BB;
+      --ink:        #1C1B18;
+      --ink-mid:    #2E2D29;
+      --muted:      #7A7870;
+      --hint:       #A8A59C;
+      --faint:      #B0ADA6;
+      --green:      #5A7A5C;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--cream);
+      font-family: 'Instrument Sans', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 26px 24px;
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+      display: block;
+      margin-bottom: 3px;
+      text-decoration: none;
+    }
+
+    .brand-sub { font-size: 12px; color: var(--hint); letter-spacing: 0.04em; font-weight: 300; }
+
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 24px 64px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      background: var(--cream-card);
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      padding: 40px 36px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 12px;
+      font-weight: 400;
+    }
+
+    .headline {
+      font-family: 'Playfair Display', serif;
+      font-size: 72px;
+      font-weight: 400;
+      line-height: 1;
+      color: var(--ink);
+      letter-spacing: -2px;
+      margin-bottom: 16px;
+    }
+
+    .headline em { font-style: italic; color: var(--green); }
+
+    .subhead {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      font-weight: 400;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .tagline {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--muted);
+      font-weight: 300;
+      border-left: 1.5px solid var(--border-mid);
+      padding-left: 14px;
+      margin-bottom: 40px;
+    }
+
+    .btn-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 32px;
+      background: var(--ink);
+      color: var(--cream);
+      border: none;
+      border-radius: 12px;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+      text-decoration: none;
+      letter-spacing: 0.01em;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-home:hover { background: var(--ink-mid); }
+
+    .btn-report {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 12px 24px;
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid var(--border-mid);
+      border-radius: 12px;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      text-decoration: none;
+      letter-spacing: 0.01em;
+      transition: border-color 0.15s, color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-report:hover { border-color: var(--ink); color: var(--ink); }
+
+    .btn-group { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+
+    footer { padding: 16px 24px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a, .footer-note { font-size: 13px; color: var(--faint); text-decoration: none; font-weight: 300; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 480px) {
+      .nav { padding: 20px; }
+      main { padding: 28px 16px 48px; align-items: flex-start; }
+      .headline { font-size: 56px; }
+      footer { padding: 14px 20px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div>
+      <a href="/" class="brand-name">Partida</a>
+      <span class="brand-sub">Your Move to Portugal</span>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container">
+      <p class="eyebrow">Error 500</p>
+      <h1 class="headline">5<em>0</em>0</h1>
+      <p class="subhead">Something went wrong</p>
+      <p class="tagline">
+        An unexpected error occurred on our end.<br>
+        Try again in a moment — your progress is safe.
+      </p>
+      <div class="btn-group">
+        <a href="/dashboard" class="btn-home">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 8H13M3 8L7 4M3 8L7 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Back to dashboard
+        </a>
+        {% if feedback_email %}
+        <a href="mailto:{{ feedback_email }}?subject=Bug report — Partida&body=What I was doing when this happened:%0A%0A"
+           class="btn-report">
+          Report this issue
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </div>
+    <span class="footer-note">Encrypted · GDPR compliant</span>
+  </footer>
+
+</body>
+</html>

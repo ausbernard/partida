@@ -1,7 +1,7 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
-from app.constants import LEAD_TIMES
+from app.constants import CATEGORY_ORDER, DOC_REGISTRY, LEAD_TIMES
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
 from app.models.household import Household
@@ -16,52 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["pages"], redirect_slashes=False)
 
-_DOC_KEY_TO_CATEGORY: dict[str, str] = {
-    "passport":                         "Identity",
-    "passport_photos":                  "Identity",
-    "drivers_license":                  "Identity",
-    "fbi_background_check":             "Legal",
-    "fbi_background_check_apostilled":  "Legal",
-    "official_forms":                   "Legal",
-    "nif":                              "Tax & Registration",
-    "bank_statement":                   "Financial",
-    "proof_of_subsistence":             "Financial",
-    "tax_return":                       "Financial",
-    "proof_of_accommodation":           "Supporting",
-    "flight_tickets":                   "Supporting",
-    "printed_checklist":                "Supporting",
-    "personal_statement":               "Supporting",
-    "travel_insurance":                 "Supporting",
-}
-
-_DOC_KEY_TO_HINT: dict[str, str] = {
-    "fbi_background_check":             "Fingerprints taken from a FBI partnered facility",
-    "fbi_background_check_apostilled":  "Must be notirized and apostilled after obtaining",
-    "official_forms":                   "SEF application forms",
-    "nif":                              "Portuguese tax identification number",
-    "bank_statement":                   " Roughly with an amount of 12,000€, plus 50% for accompanying family members and 30% for each child.",
-    "proof_of_subsistence":             "Must include recent bank statements, income sources, and any properties owned",
-    "proof_of_accommodation":           "Deed or Lease Agreement signed and notarized, for a minimum of 12 months",
-    "drivers_license":                  "Color photocopy required",
-    "personal_statement":               "A statement outlining the reason for settling in Portugal, intended residence, means of support, and accommodation type",
-    "travel_insurance":                 "Medical insurance covering emergencies and repatriation, with at least 30,000€ coverage, valid for 12 months",
-    "passport":                         "A valid passport with a minimum of six months' validity remaining",
-    "passport_photos":                  "Recent color photographs (35mm x 45mm)",
-}
-
-_CATEGORY_ORDER = [
-    "Identity", "Legal", "Financial", "Tax & Registration",
-    "Supporting", "Shared", "Personal",
-]
-
 
 def _build_subtitle(doc: dict) -> str:
-    meta = doc.get("metadata_json") or {}
-    notes = meta.get("notes")
-    if notes:
-        return notes
     doc_key = doc.get("doc_key") or ""
-    return _DOC_KEY_TO_HINT.get(doc_key, "")
+    return DOC_REGISTRY.get(doc_key, {}).get("hint", "")
 
 @router.get("/pages/tracker")
 async def tracker_page(
@@ -321,12 +279,12 @@ async def member_documents(
     grouped: dict[str, list] = defaultdict(list)
     for doc in docs:
         doc_key = doc.get("doc_key") or ""
-        cat = "Shared" if "member_ids" in doc else _DOC_KEY_TO_CATEGORY.get(doc_key, "Personal")
+        cat = "Shared" if "member_ids" in doc else DOC_REGISTRY.get(doc_key, {}).get("category", "Personal")
         grouped[cat].append(doc)
 
     groups = [
         {"category": cat, "docs": grouped[cat]}
-        for cat in _CATEGORY_ORDER
+        for cat in CATEGORY_ORDER
         if cat in grouped
     ]
 

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partida — Privacy Policy</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:       #EAE6DE;
+      --cream-card:  #F4F0E8;
+      --border:      #D4CFCA;
+      --border-mid:  #C8C4BB;
+      --ink:         #1C1B18;
+      --ink-mid:     #2E2D29;
+      --muted:       #7A7870;
+      --hint:        #A8A59C;
+      --faint:       #B0ADA6;
+      --green:       #5A7A5C;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--cream);
+      font-family: 'Instrument Sans', sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 26px 24px;
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+      text-decoration: none;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .brand-sub { font-size: 11px; color: var(--hint); letter-spacing: 0.04em; font-weight: 300; }
+
+    main { flex: 1; display: flex; justify-content: center; padding: 12px 24px 64px; }
+
+    .container { width: 100%; max-width: 560px; }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hint);
+      margin-bottom: 10px;
+      font-weight: 400;
+    }
+
+    .headline {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--ink);
+      letter-spacing: -0.4px;
+      margin-bottom: 6px;
+    }
+
+    .updated {
+      font-size: 11px;
+      color: var(--hint);
+      font-weight: 300;
+      margin-bottom: 28px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 300;
+      margin-bottom: 20px;
+      padding: 6px 0;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+      transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--ink); }
+
+    .card {
+      background: var(--cream-card);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hint);
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+
+    .body {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .body strong { color: var(--ink); font-weight: 500; }
+
+    .body a { color: var(--ink); text-underline-offset: 2px; }
+
+    .highlight {
+      background: #F0EDE6;
+      border-left: 2px solid var(--border-mid);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .highlight strong { color: var(--ink); font-weight: 500; }
+
+    .divider { height: 0.5px; background: var(--border); }
+
+    footer { padding: 16px 24px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a, .footer-note { font-size: 11px; color: var(--hint); text-decoration: none; font-weight: 300; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 480px) {
+      .nav { padding: 20px; }
+      main { padding: 8px 16px 48px; }
+      .card { padding: 20px; }
+      footer { padding: 14px 20px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div>
+      <a href="/" class="brand-name">Partida</a>
+      <span class="brand-sub">Your Move to Portugal</span>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container">
+      <button class="back-btn" onclick="history.length > 1 ? history.back() : window.location.href='/'">
+        ← Back
+      </button>
+      <p class="eyebrow">Legal</p>
+      <h1 class="headline">Privacy Policy</h1>
+      <p class="updated">Effective May 1, 2025 — Beta</p>
+
+      <div class="card">
+
+        <div class="highlight">
+          <strong>Beta notice.</strong> Partida is currently in private beta. This policy reflects our current practices and may be updated as the product evolves. We will notify active users of material changes.
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <p class="section-title">What we collect</p>
+          <p class="body">
+            When you sign in with Google or email, we receive your <strong>email address</strong> and <strong>display name</strong>. We store the household, family member, and document tracking data you enter into Partida. We do not collect payment information in the current beta.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">How we use it</p>
+          <p class="body">
+            Your data is used solely to provide the Partida service — displaying your household's document tracker, sending transactional emails (invites, password resets), and improving the product. We do <strong>not</strong> sell, rent, or share your personal data with third parties for marketing.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Storage &amp; security</p>
+          <p class="body">
+            Data is stored on servers within the EU and encrypted at rest and in transit. Authentication is handled by Firebase (Google). We retain your data for as long as your account is active. Deleting your account permanently removes your data within 30 days.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Your rights (GDPR)</p>
+          <p class="body">
+            If you are in the EU or EEA, you have the right to <strong>access</strong>, <strong>correct</strong>, or <strong>delete</strong> your personal data at any time. To exercise any of these rights, email us at <a href="mailto:{{ feedback_email }}">{{ feedback_email }}</a> and we will respond within 30 days.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Cookies</p>
+          <p class="body">
+            Partida uses a single session cookie to keep you signed in. We do not use advertising or tracking cookies.
+          </p>
+        </div>
+
+        <div>
+          <p class="section-title">Contact</p>
+          <p class="body">
+            Questions about this policy? Reach us at <a href="mailto:{{ feedback_email }}">{{ feedback_email }}</a>.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="/privacy">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/help">Help</a>
+    </div>
+    <span class="footer-note">Encrypted · GDPR compliant</span>
+  </footer>
+
+</body>
+</html>

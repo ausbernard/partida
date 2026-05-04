@@ -15,6 +15,59 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = logging.getLogger(__name__)
 
 # ============================================
+# ANONYMIZE HOUSEHOLD (GDPR-compliant deletion)
+# ============================================
+async def anonymize_household(db: AsyncSession, household_id: int) -> list[str]:
+    """GDPR-compliant account deletion: wipe PII, keep anonymized system records.
+
+    - Users: email/name/firebase_uid replaced with placeholders, is_active=False
+    - Members: name replaced with 'Deleted Member'
+    - Invites: hard-deleted (contain real emails, no systemic value)
+    - Households/documents: kept as anonymized behavioral data
+
+    Returns firebase_uids collected before wiping so the caller can revoke
+    Firebase auth after the DB transaction commits.
+    """
+    from sqlalchemy import text
+
+    uid_rows = (await db.execute(
+        text("SELECT firebase_uid FROM users WHERE household_id = :hid AND firebase_uid IS NOT NULL"),
+        {"hid": household_id},
+    )).fetchall()
+    firebase_uids = [row[0] for row in uid_rows]
+
+    # Wipe user PII — placeholders preserve unique constraints without migrations
+    await db.execute(
+        text("""
+            UPDATE users SET
+                email              = 'deleted_' || id::text || '@deleted.invalid',
+                full_name          = NULL,
+                firebase_uid       = 'deleted_' || id::text,
+                is_active          = FALSE,
+                onboarding_metadata = NULL
+            WHERE household_id = :hid
+        """),
+        {"hid": household_id},
+    )
+
+    # Anonymize member names
+    await db.execute(
+        text("UPDATE members SET name = 'Deleted Member' WHERE household_id = :hid"),
+        {"hid": household_id},
+    )
+
+    # Hard-delete invites — they contain real email addresses
+    await db.execute(
+        text("DELETE FROM household_invites WHERE household_id = :hid"),
+        {"hid": household_id},
+    )
+
+    await db.commit()
+    logger.info(f"Household anonymized | household_id={household_id} users_revoked={len(firebase_uids)}")
+    return firebase_uids
+
+
+# ============================================
 # CREATE HOUSEHOLD (atomic transaction)
 # ============================================
 async def create_household(

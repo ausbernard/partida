@@ -17,7 +17,8 @@
   {% set days_away = (appt - today).days %}
 
   {# ── Pace status logic ── #}
-  {# Thresholds: how much progress is expected based on days remaining #}
+  {# Use the lowest member pct — household is only as ready as its least-prepared member #}
+  {% set check_pct = (members | map(attribute='pct') | list | min) if members else overall.pct %}
   {% if days_away <= 0 %}
     {% set pace = "at_risk" %}
     {% set pace_label = "Past due" %}
@@ -25,20 +26,20 @@
     {% set pace = "on_track" %}
     {% set pace_label = "No docs yet" %}
   {% elif days_away < 14 %}
-    {% if overall.pct < 60 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
-    {% elif overall.pct < 85 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% if check_pct < 60 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif check_pct < 85 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
     {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
   {% elif days_away < 30 %}
-    {% if overall.pct < 30 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
-    {% elif overall.pct < 65 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% if check_pct < 30 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif check_pct < 65 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
     {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
   {% elif days_away < 60 %}
-    {% if overall.pct < 10 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
-    {% elif overall.pct < 40 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% if check_pct < 10 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif check_pct < 40 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
     {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
   {% else %}
-    {% if overall.pct < 5 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
-    {% elif overall.pct < 15 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
+    {% if check_pct < 5 %}{% set pace = "at_risk" %}{% set pace_label = "At risk" %}
+    {% elif check_pct < 15 %}{% set pace = "behind" %}{% set pace_label = "Behind pace" %}
     {% else %}{% set pace = "on_track" %}{% set pace_label = "On track" %}{% endif %}
   {% endif %}
 

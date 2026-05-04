@@ -1,10 +1,14 @@
 # app/routers/members.py
 import logging
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Member, User
+from app.models.invite import HouseholdInvite
 from app.schemas.member import UpdateMemberPermission
+from app.services.email_service import send_invite_email
 from app.services.member_service import (
     get_all_household_members,
     get_member_by_id,
@@ -13,7 +17,8 @@ from app.services.member_service import (
 from app.services.member_service import (
     update_member_permission as svc_update_member_permission,
 )
-from fastapi import APIRouter, Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/members", tags=["members"], redirect_slashes=False)
@@ -134,5 +139,63 @@ async def delete_member(
     requesting_member = await get_member_by_id(db, current_user.member_id, current_user.household_id)
     
     removed_member = await remove_member(db, member_id=member_id, household_id=current_user.household_id, requesting_member=requesting_member)
-    
+
     return removed_member.to_dict()
+
+
+# ============================================
+# POST /members/{member_id}/resend-invite
+# ============================================
+@router.post("/{member_id}/resend-invite")
+async def resend_member_invite(
+    member_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Admin resends (or creates) an invite for a pending member."""
+    requesting_member = await get_member_by_id(db, current_user.member_id, current_user.household_id)
+    if requesting_member.effective_permission != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    target = await get_member_by_id(db, member_id, current_user.household_id)
+    if target.household_id != current_user.household_id:
+        raise HTTPException(status_code=403, detail="Member not in your household")
+
+    # Find existing non-accepted invite, or create one
+    result = await db.execute(
+        select(HouseholdInvite).where(
+            HouseholdInvite.household_id == current_user.household_id,
+            HouseholdInvite.member_id == member_id,
+            HouseholdInvite.accepted == False,
+        )
+    )
+    invite = result.scalar_one_or_none()
+
+    now = datetime.now(timezone.utc)
+    if invite:
+        invite.token = secrets.token_urlsafe(32)
+        invite.expires_at = now + timedelta(days=3)
+    else:
+        invite = HouseholdInvite(
+            household_id=current_user.household_id,
+            member_id=member_id,
+            email=None,
+            token=secrets.token_urlsafe(32),
+            expires_at=now + timedelta(days=3),
+        )
+        db.add(invite)
+
+    await db.commit()
+    await db.refresh(invite)
+
+    if invite.email:
+        await send_invite_email(
+            to_email=invite.email,
+            token=invite.token,
+            invited_by_name=current_user.full_name or current_user.email,
+        )
+
+    logger.info(f"Member invite resent | member_id={member_id} invite_id={invite.id} by=user_id={current_user.id}")
+    invite_link = str(request.base_url) + f"invites/{invite.token}"
+    return {"status": "ok", "token": invite.token, "link": invite_link}

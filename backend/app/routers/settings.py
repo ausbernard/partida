@@ -8,7 +8,7 @@ from app.models.household import Household
 from app.models.invite import HouseholdInvite
 from app.models.member import Member
 from app.models.user import User
-from app.services.document_service import get_summary_stats
+from app.services.document_service import get_summary_stats, reset_household_progress
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -103,16 +103,25 @@ async def _settings_context(db: AsyncSession, current_user: User) -> dict:
             "is_self":    m.id == current_user.member_id,
         })
 
-    # Pending invites (not yet accepted, not expired)
+    # All non-accepted invites — used for member row resend buttons (includes expired)
     now = datetime.now(timezone.utc)
-    invites_result = await db.execute(
+    all_invites_result = await db.execute(
         select(HouseholdInvite).where(
             HouseholdInvite.household_id == current_user.household_id,
             HouseholdInvite.accepted == False,
-            HouseholdInvite.expires_at > now,
         )
     )
-    pending_invites = invites_result.scalars().all()
+    all_pending = all_invites_result.scalars().all()
+
+    # Separate section only shows non-expired
+    pending_invites = [inv for inv in all_pending if inv.expires_at > now]
+
+    # Map member_id → invite (includes expired so the resend button always appears)
+    invite_by_member = {inv.member_id: inv for inv in all_pending}
+    for m in members:
+        inv = invite_by_member.get(m["id"])
+        m["invite_id"]    = inv.id    if inv else None
+        m["invite_token"] = inv.token if inv else None
 
     return {
         "household":          household,
@@ -178,6 +187,28 @@ async def update_household_settings(
 
     await db.commit()
     logger.info(f"Household settings updated | household_id={current_user.household_id}")
+
+    ctx = await _settings_context(db, current_user)
+    return templates.TemplateResponse(
+        request,
+        "fragments/settings.html",
+        {**base_context(request), **ctx},
+    )
+
+
+@router.post("/household/reset-progress")
+async def reset_progress(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    member_result = await db.execute(select(Member).where(Member.id == current_user.member_id))
+    member = member_result.scalar_one_or_none()
+    if not member or member.effective_permission != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    count = await reset_household_progress(db, current_user.household_id)
+    logger.info(f"Progress reset | household_id={current_user.household_id} docs_reset={count}")
 
     ctx = await _settings_context(db, current_user)
     return templates.TemplateResponse(

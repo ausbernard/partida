@@ -1,6 +1,9 @@
+import os
 from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 class Settings(BaseSettings):
@@ -34,9 +37,13 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     app_base_url: str = "http://localhost:8000"
     email_from: str = "onboarding@resend.dev"
+    feedback_email: str = ""
 
     model_config = SettingsConfigDict(
-        env_file=(".env.dev", ".env.prod"),
+        env_file=(
+            os.path.join(_BACKEND_DIR, ".env.dev"),
+            os.path.join(_BACKEND_DIR, ".env.prod"),
+        ),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore"
