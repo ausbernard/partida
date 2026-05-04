@@ -64,6 +64,7 @@ _CHILD_PERSONAL_DOCS = [
     "Passport",
     "Two Passport Photos",
     "Official Forms",
+    "Portuguese Tax Number (NIF)",
     "Flight Tickets",
     "Birth Certificate",
 ]
