@@ -143,6 +143,18 @@ async def register(
         "firebase_app_id":              settings.firebase_app_id,
     })
 
+# ── Firebase auth action handler (password reset link) ───────────────────────
+@app.get("/__/auth/action")
+async def auth_action(request: Request):
+    return templates.TemplateResponse(request, "pages/auth_action.html", {
+        "firebase_api_key":             settings.firebase_api_key,
+        "firebase_auth_domain":         settings.firebase_auth_domain,
+        "firebase_project_id":          settings.firebase_project_id,
+        "firebase_storage_bucket":      settings.firebase_storage_bucket,
+        "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+        "firebase_app_id":              settings.firebase_app_id,
+    })
+
 # ── Forgot password ───────────────────────────────────────────────────────────
 @app.get("/auth/forgot-password")
 async def forgot_password(
