@@ -157,7 +157,14 @@ function togglePicker(badgeEl) {
     } else {
       menu.style.top  = (rect.bottom + 4) + 'px';
     }
-    menu.style.right = (window.innerWidth - rect.right) + 'px';
+    const rightVal = window.innerWidth - rect.right;
+    menu.style.left = '';
+    menu.style.right = '';
+    if (window.innerWidth - rightVal - 148 < 8) {
+      menu.style.left = Math.max(8, rect.left) + 'px';
+    } else {
+      menu.style.right = rightVal + 'px';
+    }
     menu.classList.add('open');
     _openPicker = menu;
     document.getElementById('overlay').classList.remove('hidden');
