@@ -67,6 +67,8 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     wants_html = "text/html" in request.headers.get("accept", "")
+    if exc.status_code in (401, 403) and wants_html:
+        return RedirectResponse(url="/", status_code=302)
     if exc.status_code == 404 and wants_html:
         return templates.TemplateResponse(request, "pages/404.html", {}, status_code=404)
     if exc.status_code >= 500 and wants_html:
