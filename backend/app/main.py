@@ -67,6 +67,8 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     wants_html = "text/html" in request.headers.get("accept", "")
+    if exc.status_code in (401, 403) and wants_html:
+        return RedirectResponse(url="/", status_code=302)
     if exc.status_code == 404 and wants_html:
         return templates.TemplateResponse(request, "pages/404.html", {}, status_code=404)
     if exc.status_code >= 500 and wants_html:
@@ -135,6 +137,18 @@ async def register(
 
     return templates.TemplateResponse(request, "pages/signup.html", {
         "request": request,
+        "firebase_api_key":             settings.firebase_api_key,
+        "firebase_auth_domain":         settings.firebase_auth_domain,
+        "firebase_project_id":          settings.firebase_project_id,
+        "firebase_storage_bucket":      settings.firebase_storage_bucket,
+        "firebase_messaging_sender_id": settings.firebase_messaging_sender_id,
+        "firebase_app_id":              settings.firebase_app_id,
+    })
+
+# ── Firebase auth action handler (password reset link) ───────────────────────
+@app.get("/__/auth/action")
+async def auth_action(request: Request):
+    return templates.TemplateResponse(request, "pages/auth_action.html", {
         "firebase_api_key":             settings.firebase_api_key,
         "firebase_auth_domain":         settings.firebase_auth_domain,
         "firebase_project_id":          settings.firebase_project_id,

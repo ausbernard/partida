@@ -585,10 +585,11 @@ async def get_document_by_id(
     document_id: int,
     household_id: int,
     member_id: int,
+    prefer_family: bool = False,
 ) -> dict:
     # verify household access
     await verify_member_in_household(db, member_id, household_id)
-    
+
     # fetch from both tables — IDs can collide across personal/family tables
     personal_result = await db.execute(
         select(PersonalDocument).where(PersonalDocument.id == document_id)
@@ -600,8 +601,12 @@ async def get_document_by_id(
     )
     family_doc = family_result.scalar_one_or_none()
 
-    # prefer personal doc when it belongs to this member; fall back to family
-    if personal_doc and personal_doc.member_id == member_id:
+    # prefer_family=True when the caller knows it's a shared doc,
+    # bypassing the personal-first priority that would return the wrong row.
+    if prefer_family and family_doc and member_id in (family_doc.member_ids or []):
+        doc = family_doc
+        is_family = True
+    elif personal_doc and personal_doc.member_id == member_id:
         doc = personal_doc
         is_family = False
     elif family_doc and member_id in (family_doc.member_ids or []):

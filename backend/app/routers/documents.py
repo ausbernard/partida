@@ -64,11 +64,12 @@ async def get_document_detail(
     request: Request,
     document_id: int,
     member_id: int,             # member_id as a query param — the frontend passes it to know whose perspective we're viewing the doc from.
+    is_family: str = "",
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """Get document detail for a specific document. Used for the document detail drawer on the frontend."""
-    doc = await get_document_by_id(db, document_id, current_user.household_id, member_id)
+    doc = await get_document_by_id(db, document_id, current_user.household_id, member_id, prefer_family=(is_family == "1"))
 
     anchor_date = None
 
