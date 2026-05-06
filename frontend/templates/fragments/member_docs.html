@@ -53,7 +53,7 @@
       {% endif %}
 
       <div class="mdoc-row"
-           hx-get="/documents/{{ doc.id }}/detail?member_id={{ family_member_id }}"
+           hx-get="/documents/{{ doc.id }}/detail?member_id={{ family_member_id }}{{ '&is_family=1' if doc.get('member_ids') else '' }}"
            hx-target="#doc-panel"
            hx-swap="innerHTML"
            style="cursor:pointer">
