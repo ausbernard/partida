@@ -352,19 +352,13 @@ document.addEventListener('DOMContentLoaded', function () {
       const memberId = String(elt?.dataset?.memberId || '');
       const docId  = path.split('/')[2];
 
-      console.log('[partida] afterRequest', { path, elt, status, memberId, docId,
-        pickerId: `picker-${docId}-${memberId}`,
-        pickerFound: !!document.getElementById(`picker-${docId}-${memberId}`) });
-
       const picker = document.getElementById(`picker-${docId}-${memberId}`);
       if (picker) {
         // Summary view — update in-place, no panel reload
         const statusCss = status.replace('not_started', 'notstarted').replace('in_progress', 'started');
         const tag = picker.querySelector('.doc-member-tag');
         if (tag) {
-          const before = tag.className;
           tag.className = tag.className.replace(/\bs-\w+\b/, `s-${statusCss}`);
-          console.log('[partida] tag class: ' + before + ' -> ' + tag.className);
           const card = picker.closest('.doc-section-card');
           if (card && card.dataset.shared === '1') {
             const label = status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -385,9 +379,7 @@ document.addEventListener('DOMContentLoaded', function () {
           const title = row.querySelector('.doc-title-v2');
           if (title) title.classList.toggle('finished-title', dotCls === 's-finished');
         }
-        console.log('[partida] before stats refresh, tag class now: ' + (picker.querySelector('.doc-member-tag')?.className));
         htmx.ajax('GET', '/summary/stats', {target: '#summary-stats-section', swap: 'innerHTML'});
-        setTimeout(() => console.log('[partida] after stats refresh (100ms), tag class: ' + (picker.querySelector('.doc-member-tag')?.className || 'PICKER GONE')), 100);
         return;
       }
 
