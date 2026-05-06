@@ -17,15 +17,8 @@ from app.core.firebase import init_firebase
 from firebase_admin import auth as fb_auth
 
 
-# Deletion order matters — respect FK constraints:
-#   personal_documents → members
-#   family_documents   → households
-#   household_invites  → households
-#   invites            → members
-#   users              → households
-#   members            → households
-#   households
-
+# Core deletion order — tables this branch knows about.
+# FK references TO users from other tables are resolved dynamically below.
 STEPS = [
     ("personal_documents", "member_id IN (SELECT id FROM members WHERE household_id = :hid)"),
     ("family_documents",   "household_id = :hid"),
@@ -79,6 +72,38 @@ async def delete_household(email: str | None, household_id: int | None, dry_run:
                 {"hid": hid},
             )).fetchall()
         ]
+
+        # Discover all FK constraints that reference the users table and clear them
+        # before deleting users, so we don't need to hardcode tables from other branches.
+        fk_rows = (await db.execute(text("""
+            SELECT kcu.table_name, kcu.column_name, c.is_nullable
+            FROM information_schema.table_constraints tc
+            JOIN information_schema.key_column_usage kcu
+                ON tc.constraint_name = kcu.constraint_name
+            JOIN information_schema.constraint_column_usage ccu
+                ON ccu.constraint_name = tc.constraint_name
+            JOIN information_schema.columns c
+                ON c.table_name = kcu.table_name AND c.column_name = kcu.column_name
+            WHERE tc.constraint_type = 'FOREIGN KEY' AND ccu.table_name = 'users'
+        """))).fetchall()
+
+        for ref_table, ref_col, is_nullable in fk_rows:
+            subquery = f"SELECT id FROM users WHERE household_id = :hid"
+            if is_nullable == "YES":
+                stmt = f"UPDATE {ref_table} SET {ref_col} = NULL WHERE {ref_col} IN ({subquery})"
+                action = "nulled"
+            else:
+                stmt = f"DELETE FROM {ref_table} WHERE {ref_col} IN ({subquery})"
+                action = "deleted from"
+            if dry_run:
+                count = (await db.execute(
+                    text(f"SELECT COUNT(*) FROM {ref_table} WHERE {ref_col} IN ({subquery})"),
+                    {"hid": hid},
+                )).scalar()
+                print(f"  would {action} {count:>4} row(s) in {ref_table}.{ref_col}")
+            else:
+                result = await db.execute(text(stmt), {"hid": hid})
+                print(f"  {action} {result.rowcount:>4} row(s) in {ref_table}.{ref_col}")
 
         for table, where in STEPS:
             stmt = f"DELETE FROM {table} WHERE {where}"
