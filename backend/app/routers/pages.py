@@ -4,15 +4,14 @@ from datetime import date, timedelta
 from app.constants import CATEGORY_ORDER, DOC_REGISTRY, LEAD_TIMES
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
+from app.models.document import PersonalDocument
 from app.models.household import Household
 from app.models.member import Member
 from app.models.user import User
-from app.models.document import PersonalDocument
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members
 from app.services.queue import Priority, QueueItem, build_member_queue
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

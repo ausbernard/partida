@@ -1,5 +1,6 @@
 
 import logging
+from typing import List
 
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
@@ -16,7 +17,6 @@ from app.services.document_service import (
 from app.services.member_service import get_all_household_members
 from app.services.timing import check_document_timing
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
-from typing import List
 from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy import select
