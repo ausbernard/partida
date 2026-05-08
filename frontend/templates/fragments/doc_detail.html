@@ -66,10 +66,11 @@
     {# Serif title #}
     <h2 class="detail-heading serif">{{ doc.title }}</h2>
 
-    {# Hint card #}
+    {# Hint card — registry hint for standard docs #}
     {% if hint %}
     <div class="detail-hint">{{ hint }}</div>
     {% endif %}
+
 
     {# ── Member switcher (family docs only) ── #}
     {% if is_family and doc.member_ids | length > 1 %}
@@ -100,10 +101,9 @@
     </div>
 
     {# ── Metadata fields ── #}
-    {% if document_type %}
     <div class="detail-fields"
          id="detail-fields-{{ doc.id }}"
-         data-doc-type="{{ document_type }}"
+         data-doc-type="{{ document_type or '' }}"
          data-doc-id="{{ doc.id }}">
 
       {% if document_type == 'FIXED_VALIDITY' %}
@@ -164,25 +164,44 @@
         </div>
       {% endif %}
 
-      {# Notes — always shown #}
+      {# Notes ── always shown #}
       <div class="detail-field" style="margin-top:20px">
         <label class="detail-section-label">NOTES</label>
         <textarea class="detail-textarea" data-meta="notes"
-                  placeholder="Add a note…" rows="4">{{ metadata.get('notes') or '' }}</textarea>
+                  placeholder="{% if doc.get('is_custom') %}Why this document is needed, where to get it, etc.{% else %}Add a note…{% endif %}"
+                  rows="{% if doc.get('is_custom') %}3{% else %}4{% endif %}">{{ metadata.get('notes') or '' }}</textarea>
+      </div>
+
+      {# Document link ── always shown #}
+      <div class="detail-field" style="margin-top:14px">
+        <label class="detail-section-label">DOCUMENT LINK</label>
+        <input class="detail-input" type="url" data-meta="link_url"
+               placeholder="https://drive.google.com/…"
+               value="{{ metadata.get('link_url') or '' }}">
+        {% if metadata.get('link_url') %}
+        <a href="{{ metadata.get('link_url') }}" target="_blank" rel="noopener"
+           style="display:inline-block; margin-top:6px; font-size:.8rem; color:var(--green); text-decoration:none">
+          ↗ Open link
+        </a>
+        {% endif %}
       </div>
 
     </div>{# /detail-fields #}
-    {% endif %}
 
 
   </div>{# /detail-main #}
 
   {# ── Save bar ── #}
   <div class="detail-save-bar">
-    <button class="detail-save-btn"
-            onclick="saveDocDetail('{{ doc.id }}', {{ active_member_id }}, '{{ ns.active_name }}')">
-      Save {{ ns.active_name }}'s entry
-    </button>
+    <div>
+      <button class="detail-save-btn"
+              onclick="saveDocDetail('{{ doc.id }}', {{ active_member_id }}, '{{ ns.active_name }}')">
+        Save {{ ns.active_name }}'s entry
+      </button>
+      <div style="font-size:.7rem;color:var(--ink-faint);margin-top:5px;letter-spacing:.02em">
+        Saves status, notes &amp; link
+      </div>
+    </div>
     {% if is_family %}
     <button class="detail-apply-btn"
             onclick="applyDocToAllMembers('{{ doc.id }}', {{ doc.member_ids | tojson }})">

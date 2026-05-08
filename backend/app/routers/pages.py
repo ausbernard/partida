@@ -7,10 +7,12 @@ from app.dependencies import base_context, get_current_user, templates
 from app.models.household import Household
 from app.models.member import Member
 from app.models.user import User
+from app.models.document import PersonalDocument
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members
 from app.services.queue import Priority, QueueItem, build_member_queue
 from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -277,8 +279,13 @@ async def member_documents(
     # Group by category
     grouped: dict[str, list] = defaultdict(list)
     for doc in docs:
-        doc_key = doc.get("doc_key") or ""
-        cat = "Shared" if "member_ids" in doc else DOC_REGISTRY.get(doc_key, {}).get("category", "Personal")
+        if doc.get("is_custom"):
+            cat = "Special Circumstances"
+        elif "member_ids" in doc:
+            cat = "Shared"
+        else:
+            doc_key = doc.get("doc_key") or ""
+            cat = DOC_REGISTRY.get(doc_key, {}).get("category", "Personal")
         grouped[cat].append(doc)
 
     groups = [
@@ -286,6 +293,10 @@ async def member_documents(
         for cat in CATEGORY_ORDER
         if cat in grouped
     ]
+
+    is_admin = current_user.member_id == member_id or (
+        await db.execute(select(Member).where(Member.id == current_user.member_id))
+    ).scalar_one().effective_permission == "admin"
 
     return templates.TemplateResponse(
         request,
@@ -303,6 +314,7 @@ async def member_documents(
             "pace_label":         pace_label,
             "groups":             groups,
             "family_member_id":   member_id,
+            "is_admin":           is_admin,
         },
     )
 
@@ -424,6 +436,46 @@ async def queue_all(
             "groups":          _group(display),
             "has_appointment": hh.consulate_appointment_date is not None,
             "today":           today,
+        },
+    )
+
+
+@router.get("/pages/special")
+async def special_page(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    members = await get_all_household_members(db, current_user.household_id)
+    member_ids = [m.id for m in members]
+
+    result = await db.execute(
+        select(PersonalDocument).where(
+            PersonalDocument.member_id.in_(member_ids),
+            PersonalDocument.is_custom == True,
+        ).order_by(PersonalDocument.created_at.desc())
+    )
+    custom_docs = [d.to_dict() for d in result.scalars().all()]
+
+    member_map = {m.id: m.name for m in members}
+    docs_by_member: dict[int, list] = defaultdict(list)
+    for doc in custom_docs:
+        docs_by_member[doc["family_member_id"]].append(doc)
+
+    current_member = (await db.execute(
+        select(Member).where(Member.id == current_user.member_id)
+    )).scalar_one()
+    is_admin = current_member.effective_permission == "admin"
+
+    return templates.TemplateResponse(
+        request,
+        "fragments/special.html",
+        {
+            **base_context(request),
+            "members":        members,
+            "member_map":     member_map,
+            "docs_by_member": dict(docs_by_member),
+            "is_admin":       is_admin,
         },
     )
 

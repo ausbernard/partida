@@ -1,0 +1,171 @@
+{#
+  fragments/special.html
+  ──────────────────────
+  Loaded into #main-content via hx-get="/pages/special"
+
+  Context expected:
+    members        — list of Member models
+    member_map     — dict: member_id → name
+    docs_by_member — dict: member_id → list of custom doc dicts
+    is_admin       — bool
+#}
+
+<div class="max-w-4xl mx-auto px-4 py-6">
+
+  <div class="header" style="margin-bottom:24px">
+    <p style="font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:8px">Household</p>
+    <h2 class="serif" style="font-size:1.6rem; font-weight:400; margin-bottom:6px">Special <em style="color:var(--green)">Circumstances</em></h2>
+    <p style="font-size:14px; color:var(--muted); font-weight:300; line-height:1.6">
+      Documents unique to your household's situation — things your case needs that aren't in the standard checklist.
+    </p>
+  </div>
+
+  {% if is_admin %}
+  {# ── Add document form ── #}
+  <div class="card" style="padding:20px 24px; margin-bottom:24px">
+    <div style="font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:16px">Add a document</div>
+    <form id="custom-doc-form"
+          hx-post="/documents/custom"
+          hx-target="#custom-doc-list"
+          hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful){ resetCustomDocForm(); }"
+          style="display:flex; flex-direction:column; gap:14px">
+
+      <div style="display:flex; flex-direction:column; gap:8px">
+        <label style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--hint)">For member</label>
+        <div style="display:flex; flex-wrap:wrap; gap:8px" id="member-chip-group">
+          {% for member in members %}
+          <label style="cursor:pointer">
+            <input type="checkbox" name="member_ids" value="{{ member.id }}"
+                   style="display:none"
+                   {% if members | length == 1 %}checked{% endif %}
+                   onchange="syncMemberChip(this)">
+            <span class="member-select-chip{% if members | length == 1 %} active{% endif %}"
+                  data-member-id="{{ member.id }}">
+              {{ member.name }}
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if members | length > 1 %}
+        <button type="button" style="
+          align-self:flex-start; font-size:11px; letter-spacing:0.08em;
+          text-transform:uppercase; color:var(--ink-faint); background:none;
+          border:none; padding:0; cursor:pointer; font-family:'Instrument Sans',sans-serif;
+        " onclick="toggleAllMembers()">Select all</button>
+        {% endif %}
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px">
+        <label style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--hint)">Document title</label>
+        <input type="text" name="title" required placeholder="e.g. Regional Centre Letter of Support"
+               autocomplete="off"
+               style="
+          padding:11px 14px; font-family:'Instrument Sans',sans-serif;
+          font-size:15px; font-weight:300; color:var(--ink);
+          background:var(--cream-input); border:0.5px solid var(--border-mid);
+          border-radius:10px; outline:none;
+        "/>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px">
+        <label style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--hint)">Notes <span style="text-transform:none; letter-spacing:0">(optional)</span></label>
+        <textarea name="notes" rows="2" placeholder="Why this document is needed, where to get it, etc."
+                  style="
+          padding:11px 14px; font-family:'Instrument Sans',sans-serif;
+          font-size:14px; font-weight:300; color:var(--ink); line-height:1.6;
+          background:var(--cream-input); border:0.5px solid var(--border-mid);
+          border-radius:10px; outline:none; resize:vertical;
+        "></textarea>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px">
+        <label style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--hint)">Document link <span style="text-transform:none; letter-spacing:0">(optional)</span></label>
+        <input type="url" name="link_url" placeholder="https://drive.google.com/…"
+               style="
+          padding:11px 14px; font-family:'Instrument Sans',sans-serif;
+          font-size:15px; font-weight:300; color:var(--ink);
+          background:var(--cream-input); border:0.5px solid var(--border-mid);
+          border-radius:10px; outline:none;
+        "/>
+      </div>
+
+      <button type="submit" onclick="return validateCustomDocForm()"
+              style="
+        align-self:flex-start; padding:11px 28px;
+        background:var(--ink); color:var(--cream);
+        border:none; border-radius:10px;
+        font-family:'Instrument Sans',sans-serif; font-size:14px; font-weight:400;
+        cursor:pointer; letter-spacing:0.01em; transition:opacity 0.15s;
+      " onmouseenter="this.style.opacity='0.85'" onmouseleave="this.style.opacity='1'">
+        Add document
+      </button>
+    </form>
+  </div>
+  {% endif %}
+
+  {# ── Document list ── #}
+  <div id="custom-doc-list">
+    {% include "fragments/custom_doc_list.html" %}
+  </div>
+
+</div>
+
+<style>
+.member-select-chip {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 400;
+  font-family: 'Instrument Sans', sans-serif;
+  color: var(--ink-faint);
+  background: var(--cream-input);
+  border: 0.5px solid var(--border-mid);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  user-select: none;
+}
+.member-select-chip.active {
+  background: var(--ink);
+  color: var(--cream);
+  border-color: var(--ink);
+}
+</style>
+
+<script>
+function syncMemberChip(checkbox) {
+  const chip = checkbox.nextElementSibling;
+  chip.classList.toggle('active', checkbox.checked);
+}
+
+function toggleAllMembers() {
+  const group = document.getElementById('member-chip-group');
+  const checkboxes = group.querySelectorAll('input[type="checkbox"]');
+  const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+  checkboxes.forEach(cb => {
+    cb.checked = !allChecked;
+    syncMemberChip(cb);
+  });
+  const btn = group.nextElementSibling;
+  if (btn) btn.textContent = allChecked ? 'Select all' : 'Deselect all';
+}
+
+function validateCustomDocForm() {
+  const group = document.getElementById('member-chip-group');
+  const anyChecked = group && group.querySelector('input[type="checkbox"]:checked');
+  if (!anyChecked) {
+    showToast('Please select at least one member');
+    return false;
+  }
+  return true;
+}
+
+function resetCustomDocForm() {
+  const form = document.getElementById('custom-doc-form');
+  if (!form) return;
+  form.reset();
+  document.querySelectorAll('.member-select-chip').forEach(c => c.classList.remove('active'));
+  const btn = document.querySelector('#member-chip-group + button');
+  if (btn) btn.textContent = 'Select all';
+}
+</script>

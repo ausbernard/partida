@@ -148,11 +148,3 @@ FEEDBACK_EMAIL=hello@partida.me
 
 **Pace** — based on days until the consulate appointment, the app calculates whether each member (and the household as a whole) is on track, behind, or at risk.
 
----
-
-## Blog
-
-Technical writeups from building Partida live in `/blog`:
-
-- [One Dict to Rule Them All](blog/doc-registry-single-source-of-truth.md) — refactoring to a single document registry
-- [The Firebase Auth Race Condition That Bites Every SPA](blog/firebase-auth-race-condition.md) — the redirect/onAuthStateChanged timing problem and how we fixed it

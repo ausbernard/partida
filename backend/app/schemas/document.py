@@ -29,29 +29,38 @@ class DocumentModel(BaseModel):
 # ============================================
 # PYDANTIC MODELS (Timing.py)
 # ============================================
+class CustomMetadata(BaseModel):
+    notes: str | None = None
+    link_url: str | None = None
+
 class BinaryMetadata(BaseModel):
     completed_date: date | None = None
     notes: str | None = None
+    link_url: str | None = None
 
 class SharedMetadata(BaseModel):
     completed_date: date | None = None
     notes: str | None = None
+    link_url: str | None = None
 
 class DateSensitiveMetadata(BaseModel):
     obtained_date: date | None = None
     institution: str | None = None
     notes: str | None = None
+    link_url: str | None = None
 
 class FixedValidityMetadata(BaseModel):
     expiry_date: date | None = None
     doc_number: str | None = None
     notes: str | None = None
+    link_url: str | None = None
 
 class ProcessStep(BaseModel):
     """nested Pydantic model for ProcessMetadata"""
-    label: str 
+    label: str
     completed_date: date | None = None
 
 class ProcessMetadata(BaseModel):
     steps: list[ProcessStep] | None = None
     notes: str | None = None
+    link_url: str | None = None

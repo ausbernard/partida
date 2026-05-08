@@ -27,7 +27,7 @@ CONSULATE_LOCATIONS = {
 # ── Category display order ────────────────────────────────────────────────────
 CATEGORY_ORDER = [
     "Identity", "Legal", "Financial", "Tax & Registration",
-    "Supporting", "Shared", "Personal",
+    "Supporting", "Shared", "Personal", "Special Circumstances",
 ]
 
 # ── Document registry — single source of truth for all doc metadata ───────────

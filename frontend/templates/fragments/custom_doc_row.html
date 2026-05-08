@@ -1,0 +1,79 @@
+{#
+  fragments/custom_doc_row.html
+  ─────────────────────────────
+  Used in two contexts:
+    1. Included from special.html for the initial list render
+    2. Returned by POST /documents/custom (hx-swap="afterbegin" into #custom-doc-list)
+
+  Context expected:
+    doc       — custom document dict (from PersonalDocument.to_dict())
+    is_admin  — bool (optional — defaults to False if not provided)
+#}
+{% set s = doc.status %}
+{% if s == "finished" %}{% set scls = "s-finished" %}{% set slabel = "Finished" %}
+{% elif s == "in_progress" %}{% set scls = "s-started" %}{% set slabel = "In Progress" %}
+{% elif s == "blocked" %}{% set scls = "s-blocked" %}{% set slabel = "Blocked" %}
+{% else %}{% set scls = "s-notstarted" %}{% set slabel = "Not Started" %}
+{% endif %}
+
+<div class="mdoc-row" id="custom-row-{{ doc.id }}"
+     hx-get="/documents/{{ doc.id }}/detail?member_id={{ doc.family_member_id }}"
+     hx-target="#doc-panel"
+     hx-swap="innerHTML"
+     style="cursor:pointer">
+
+  <div class="mdoc-dot {{ scls }}"></div>
+
+  <div class="mdoc-content">
+    <div class="mdoc-title {% if s == 'finished' %}finished-title{% endif %}">{{ doc.title }}</div>
+    {% if doc.notes %}
+      <div class="mdoc-sub">{{ doc.notes }}</div>
+    {% endif %}
+    {% if doc.link_url %}
+      <div class="mdoc-sub" style="margin-top:2px">
+        <a href="{{ doc.link_url }}" target="_blank" rel="noopener"
+           onclick="event.stopPropagation()"
+           style="color:var(--green); text-decoration:none; font-size:.75rem">
+          ↗ View document
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="status-picker" id="badge-{{ doc.id }}-{{ doc.family_member_id }}"
+       onclick="event.stopPropagation()">
+    <span class="mdoc-pill {{ scls }}" onclick="togglePicker(this)">{{ slabel }}</span>
+    <div class="status-menu">
+      {% for s_key, s_label, s_cls in ALL_STATUSES %}
+      <div class="status-menu-item"
+           hx-patch="/documents/{{ doc.id }}/status"
+           hx-vals='{"status":"{{ s_key }}", "family_member_id":"{{ doc.family_member_id }}", "is_family":"0"}'
+           data-status="{{ s_key }}"
+           data-member-id="{{ doc.family_member_id }}"
+           hx-swap="none"
+           onclick="closeAllPickers()">
+        <span class="status-badge {{ s_cls }}" style="pointer-events:none;font-size:.62rem;padding:2px 7px">
+          <span class="status-dot"></span>{{ s_label }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if is_admin is defined and is_admin %}
+  <button hx-delete="/documents/{{ doc.id }}"
+          hx-target="#custom-row-{{ doc.id }}"
+          hx-swap="outerHTML"
+          hx-confirm="Remove '{{ doc.title }}'?"
+          onclick="event.stopPropagation()"
+          style="
+    background:none; border:none; cursor:pointer;
+    color:var(--hint); font-size:16px; padding:4px 8px;
+    line-height:1; border-radius:6px; transition:color 0.15s;
+    flex-shrink:0;
+  " onmouseenter="this.style.color='var(--error)'" onmouseleave="this.style.color='var(--hint)'">×</button>
+  {% else %}
+  <div class="mdoc-chevron">›</div>
+  {% endif %}
+
+</div>

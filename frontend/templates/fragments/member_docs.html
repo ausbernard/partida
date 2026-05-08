@@ -65,6 +65,8 @@
           </div>
           {% if doc.subtitle %}
             <div class="mdoc-sub">{{ doc.subtitle }}</div>
+          {% elif doc.get("notes") %}
+            <div class="mdoc-sub">{{ doc.notes }}</div>
           {% endif %}
           {% if doc.get("depends_on") %}
             <div class="doc-dep"><span>↳</span> Depends on {{ doc.depends_on[0] }}</div>
@@ -91,7 +93,21 @@
           </div>
         </div>
 
+        {% if doc.get("is_custom") and is_admin %}
+        <button hx-delete="/documents/{{ doc.id }}"
+                hx-target="closest .mdoc-row"
+                hx-swap="outerHTML"
+                hx-confirm="Remove '{{ doc.title }}'?"
+                onclick="event.stopPropagation()"
+                style="
+          background:none; border:none; cursor:pointer;
+          color:var(--hint); font-size:16px; padding:4px 8px;
+          line-height:1; border-radius:6px; transition:color 0.15s;
+          flex-shrink:0;
+        " onmouseenter="this.style.color='var(--error)'" onmouseleave="this.style.color='var(--hint)'">×</button>
+        {% else %}
         <div class="mdoc-chevron">›</div>
+        {% endif %}
       </div>
     {% endfor %}
   </div>

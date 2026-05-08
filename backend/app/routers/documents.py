@@ -4,7 +4,10 @@ import logging
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
 from app.models import Household, Member, MemberPermission, User
+from app.models.document import PersonalDocument
 from app.services.document_service import (
+    create_custom_document,
+    delete_custom_document,
     get_document_by_id,
     get_member_documents,
     update_document_metadata,
@@ -12,7 +15,8 @@ from app.services.document_service import (
 )
 from app.services.member_service import get_all_household_members
 from app.services.timing import check_document_timing
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
+from typing import List
 from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -93,18 +97,26 @@ async def get_document_detail(
     # Fetch household members
     household_members = await get_all_household_members(db, household.id)
 
+    metadata = doc.get("metadata_json") or {}
+    # For custom docs, merge dedicated columns into metadata on first load
+    if doc.get("is_custom"):
+        if doc.get("notes") and not metadata.get("notes"):
+            metadata = {**metadata, "notes": doc["notes"]}
+        if doc.get("link_url") and not metadata.get("link_url"):
+            metadata = {**metadata, "link_url": doc["link_url"]}
+
     return templates.TemplateResponse(
-    request,
-    "fragments/doc_detail.html",
-    {
-        **base_context(request),
-        "doc": doc,
-        "timing": timing,
-        "members": household_members,
-        "metadata": doc.get("metadata_json") or {},
-        "document_type": doc.get("document_type"),
-    }
-)
+        request,
+        "fragments/doc_detail.html",
+        {
+            **base_context(request),
+            "doc": doc,
+            "timing": timing,
+            "members": household_members,
+            "metadata": metadata,
+            "document_type": doc.get("document_type"),
+        }
+    )
 
     
 
@@ -263,5 +275,68 @@ async def update_metadata(
         household_id=current_user.household_id,
         metadata=body.metadata
     )
-    
+
     return result
+
+
+# ============================================
+# POST /documents/custom
+# ============================================
+@router.post("/custom")
+async def create_custom(
+    request: Request,
+    member_ids: List[int] = Form(...),
+    title: str = Form(...),
+    notes: str = Form(default=""),
+    link_url: str = Form(default=""),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    for mid in member_ids:
+        await create_custom_document(
+            db=db,
+            member_id=mid,
+            household_id=current_user.household_id,
+            title=title,
+            notes=notes.strip() or None,
+            link_url=link_url.strip() or None,
+            creator_member_id=current_user.member_id,
+        )
+
+    # Return a refreshed list so ordering and section headers are always correct
+    members = await get_all_household_members(db, current_user.household_id)
+    all_member_ids = [m.id for m in members]
+    result = await db.execute(
+        select(PersonalDocument).where(
+            PersonalDocument.member_id.in_(all_member_ids),
+            PersonalDocument.is_custom == True,
+        ).order_by(PersonalDocument.created_at.desc())
+    )
+    from collections import defaultdict
+    docs_by_member: dict = defaultdict(list)
+    for d in result.scalars().all():
+        docs_by_member[d.member_id].append(d.to_dict())
+
+    return templates.TemplateResponse(
+        request,
+        "fragments/custom_doc_list.html",
+        {**base_context(request), "members": members, "docs_by_member": dict(docs_by_member), "is_admin": True},
+    )
+
+
+# ============================================
+# DELETE /documents/{document_id}
+# ============================================
+@router.delete("/{document_id}")
+async def delete_custom(
+    document_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    await delete_custom_document(
+        db=db,
+        document_id=document_id,
+        household_id=current_user.household_id,
+        requestor_member_id=current_user.member_id,
+    )
+    return Response(status_code=200)

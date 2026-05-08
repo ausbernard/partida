@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from enum import Enum as PythonEnum
 
 from app.models.base import Base
-from sqlalchemy import JSON, Column, ForeignKey, Integer, String
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String
 from sqlalchemy import DateTime as SQLDateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -51,6 +51,9 @@ class PersonalDocument(Base):
     doc_key       = Column(String, nullable=True, index=True)
     document_type = Column(SQLEnum(DocumentType), nullable=True)
     required_for  = Column(SQLEnum(RequiredFor), nullable=True)
+    is_custom     = Column(Boolean, default=False, server_default="false", nullable=False)
+    notes         = Column(String, nullable=True)
+    link_url      = Column(String, nullable=True)
 
     def to_dict(self):
         """Convert SQLAlchemy model to dictionary for API responses"""
@@ -66,6 +69,9 @@ class PersonalDocument(Base):
             "doc_key": self.doc_key,
             "document_type": self.document_type.value if self.document_type else None,
             "required_for": self.required_for.value if self.required_for else None,
+            "is_custom": self.is_custom or False,
+            "notes": self.notes,
+            "link_url": self.link_url,
         }
 
 class FamilyDocument(Base):

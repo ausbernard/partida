@@ -1,6 +1,7 @@
 # app/schema/__init__.py
 
 from .document import BinaryMetadata as BinaryMetadata
+from .document import CustomMetadata as CustomMetadata
 from .document import DateSensitiveMetadata as DateSensitiveMetadata
 from .document import FixedValidityMetadata as FixedValidityMetadata
 from .document import ProcessMetadata as ProcessMetadata
