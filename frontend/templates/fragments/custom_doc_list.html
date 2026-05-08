@@ -1,0 +1,28 @@
+{#
+  fragments/custom_doc_list.html
+  ──────────────────────────────
+  Inner content of #custom-doc-list.
+  Included by special.html and returned by POST /documents/custom.
+
+  Context:
+    members        — list[Member]
+    docs_by_member — dict: member_id → list of custom doc dicts
+    is_admin       — bool
+#}
+{% if not docs_by_member %}
+  <div id="custom-doc-empty" style="text-align:center; padding:40px 0; color:var(--hint); font-size:14px; font-weight:300">
+    No special documents added yet.
+    {% if not is_admin %}A household admin can add documents here.{% endif %}
+  </div>
+{% endif %}
+
+{% for member in members %}
+  {% if member.id in docs_by_member %}
+    <div class="doc-section-label">{{ member.name }}</div>
+    <div class="card overflow-hidden" style="margin-bottom:4px">
+      {% for doc in docs_by_member[member.id] %}
+        {% include "fragments/custom_doc_row.html" %}
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endfor %}

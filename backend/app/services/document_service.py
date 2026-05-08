@@ -15,6 +15,7 @@ from app.models.document import (
 from app.models.member import Member
 from app.schemas.document import (
     BinaryMetadata,
+    CustomMetadata,
     DateSensitiveMetadata,
     FixedValidityMetadata,
     ProcessMetadata,
@@ -84,6 +85,7 @@ _FAMILY_DOCS = [
 ]
 
 _TYPE_TO_SCHEMA = {
+    None:                         CustomMetadata,
     DocumentType.BINARY:          BinaryMetadata,
     DocumentType.DATE_SENSITIVE:  DateSensitiveMetadata,
     DocumentType.FIXED_VALIDITY:  FixedValidityMetadata,
@@ -568,8 +570,13 @@ async def update_document_metadata(
         raise HTTPException(status_code=400, detail=f"Unknown document type: {doc.document_type}")
 
     validated = schema_class(**metadata)
-
     doc.metadata_json = validated.model_dump(mode="json")
+
+    # For custom docs, keep dedicated columns in sync so the list view stays accurate
+    if isinstance(doc, PersonalDocument) and doc.is_custom:
+        doc.notes = validated.notes
+        doc.link_url = validated.link_url
+
     doc.last_updated = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(doc)
@@ -643,6 +650,71 @@ async def get_document_by_id(
             )
 
     return doc.to_dict()
+
+
+async def create_custom_document(
+    db: AsyncSession,
+    member_id: int,
+    household_id: int,
+    title: str,
+    notes: str | None,
+    link_url: str | None,
+    creator_member_id: int,
+) -> dict:
+    """Create a custom document for a specific member. Creator must be an admin."""
+    from app.models.member import Member as MemberModel
+    creator = (await db.execute(
+        select(MemberModel).where(MemberModel.id == creator_member_id)
+    )).scalar_one_or_none()
+    if not creator or creator.effective_permission != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can add custom documents")
+
+    await verify_member_in_household(db, member_id, household_id)
+
+    doc = PersonalDocument(
+        title=title,
+        member_id=member_id,
+        status=DocumentStatus.NOT_STARTED,
+        is_custom=True,
+        notes=notes,
+        link_url=link_url,
+        doc_key=None,
+        depends_on_ids=[],
+    )
+    db.add(doc)
+    await db.commit()
+    await db.refresh(doc)
+    logger.info(f"Custom document created | doc_id={doc.id} member_id={member_id} title={title!r}")
+    return doc.to_dict()
+
+
+
+async def delete_custom_document(
+    db: AsyncSession,
+    document_id: int,
+    household_id: int,
+    requestor_member_id: int,
+) -> None:
+    """Delete a custom document. Requestor must be an admin."""
+    from app.models.member import Member as MemberModel
+    requestor = (await db.execute(
+        select(MemberModel).where(MemberModel.id == requestor_member_id)
+    )).scalar_one_or_none()
+    if not requestor or requestor.effective_permission != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can delete custom documents")
+
+    result = await db.execute(
+        select(PersonalDocument).where(PersonalDocument.id == document_id)
+    )
+    doc = result.scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+    if not doc.is_custom:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only custom documents can be deleted")
+
+    await db.delete(doc)
+    await db.commit()
+    logger.info(f"Custom document deleted | doc_id={document_id}")
 
 
 async def reset_household_progress(db: AsyncSession, household_id: int) -> int:

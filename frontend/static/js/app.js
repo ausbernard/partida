@@ -283,6 +283,30 @@ async function saveDocDetail(docId, memberId, memberName) {
       }
     }
 
+    // Update the "\u2197 Open link" anchor immediately without a reload
+    if (fieldsEl) {
+      const linkInput = fieldsEl.querySelector('[data-meta="link_url"]');
+      if (linkInput) {
+        const linkVal = linkInput.value.trim();
+        let anchor = linkInput.nextElementSibling;
+        if (linkVal) {
+          if (anchor && anchor.tagName === 'A') {
+            anchor.href = linkVal;
+          } else {
+            anchor = document.createElement('a');
+            anchor.href = linkVal;
+            anchor.target = '_blank';
+            anchor.rel = 'noopener';
+            anchor.style.cssText = 'display:inline-block;margin-top:6px;font-size:.8rem;color:var(--green);text-decoration:none';
+            anchor.textContent = '\u2197 Open link';
+            linkInput.insertAdjacentElement('afterend', anchor);
+          }
+        } else if (anchor && anchor.tagName === 'A') {
+          anchor.remove();
+        }
+      }
+    }
+
     showToast('Saved ' + (memberName ? memberName + '\u2019s entry' : 'entry'));
   } catch (e) {
     showToast('Save failed. Please try again.');
@@ -293,6 +317,7 @@ async function saveDocDetail(docId, memberId, memberName) {
     }
   }
 }
+
 
 async function applyDocToAllMembers(docId, memberIds) {
   const fieldsEl = document.getElementById('detail-fields-' + docId);

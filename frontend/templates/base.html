@@ -35,6 +35,13 @@
       📋 VFS
     </button>
 <button class="page-tab"
+            onclick="switchPageTab('special', this)"
+            hx-get="/pages/special"
+            hx-target="#main-content"
+            hx-swap="innerHTML">
+      Special
+    </button>
+    <button class="page-tab"
             onclick="switchPageTab('settings', this)"
             hx-get="/pages/settings"
             hx-target="#main-content"
@@ -56,6 +63,92 @@
 
 <!-- Toast notification -->
 <div id="toast"></div>
+
+<!-- ── Welcome modal ─────────────────────────────────────────────────────── -->
+<div id="welcome-backdrop" style="
+  display:none; position:fixed; inset:0; z-index:90;
+  background:rgba(28,27,24,0.5); backdrop-filter:blur(2px);
+  align-items:center; justify-content:center; padding:20px;
+">
+  <div style="
+    background:var(--cream); border-radius:18px;
+    max-width:420px; width:100%; padding:36px 32px 28px;
+    box-shadow:0 12px 48px rgba(28,27,24,0.18);
+    animation:welcome-in 0.3s cubic-bezier(.22,.68,0,1.2) both;
+  ">
+    <p style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:10px">Getting started</p>
+    <h2 class="serif" style="font-size:1.65rem;font-weight:400;line-height:1.25;margin-bottom:24px">
+      Your document tracker<br>is <em style="color:var(--green)">ready to go</em>
+    </h2>
+
+    <div style="display:flex;flex-direction:column;gap:18px;margin-bottom:28px">
+
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:34px;height:34px;border-radius:8px;background:var(--cream-input);border:0.5px solid var(--border-mid);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px">📋</div>
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--ink);margin-bottom:4px">Based on the VFS checklist</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.6;font-weight:300">Pulled from the official VFS checklist so you're ready from day one.</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:34px;height:34px;border-radius:8px;background:var(--cream-input);border:0.5px solid var(--border-mid);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px">✨</div>
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--ink);margin-bottom:4px">Every family is different</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.6;font-weight:300">Head to the <strong style="color:var(--ink);font-weight:500">Special</strong> tab for anything your family needs beyond the checklist.</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:34px;height:34px;border-radius:8px;background:var(--cream-input);border:0.5px solid var(--border-mid);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px">⚖️</div>
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--ink);margin-bottom:4px">Work with an immigration lawyer</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.6;font-weight:300">No checklist is perfect — that's what a good lawyer in your corner is for.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <button onclick="dismissWelcome()" style="
+      width:100%; padding:14px;
+      background:var(--ink); color:var(--cream);
+      border:none; border-radius:12px;
+      font-family:'Instrument Sans',sans-serif; font-size:15px; font-weight:400;
+      cursor:pointer; letter-spacing:0.01em; transition:opacity 0.15s;
+    " onmouseenter="this.style.opacity='.85'" onmouseleave="this.style.opacity='1'">
+      Got it, let's start →
+    </button>
+
+    <p style="margin-top:16px;font-size:12px;color:var(--ink);text-align:center;line-height:1.65;font-weight:300">
+      Partida partners with select immigration lawyers.
+      Looking for one? Reach out at
+      <a href="mailto:hello@partida.me" style="color:var(--ink);text-decoration:none;font-weight:500">hello@partida.me</a>
+    </p>
+  </div>
+</div>
+
+<style>
+@keyframes welcome-in {
+  from { opacity:0; transform:scale(.95) translateY(8px); }
+  to   { opacity:1; transform:scale(1) translateY(0); }
+}
+</style>
+
+<script>
+(function() {
+  if (!localStorage.getItem('partida_welcome_seen')) {
+    const bd = document.getElementById('welcome-backdrop');
+    bd.style.display = 'flex';
+  }
+})();
+function dismissWelcome() {
+  localStorage.setItem('partida_welcome_seen', '1');
+  const bd = document.getElementById('welcome-backdrop');
+  bd.style.opacity = '0';
+  bd.style.transition = 'opacity 0.2s';
+  setTimeout(() => { bd.style.display = 'none'; }, 200);
+}
+</script>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
