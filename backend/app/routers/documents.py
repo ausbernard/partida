@@ -289,6 +289,8 @@ async def create_custom(
     title: str = Form(...),
     notes: str = Form(default=""),
     link_url: str = Form(default=""),
+    needs_notarization: str = Form(default=""),
+    needs_apostille: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -301,6 +303,8 @@ async def create_custom(
             notes=notes.strip() or None,
             link_url=link_url.strip() or None,
             creator_member_id=current_user.member_id,
+            needs_notarization=bool(needs_notarization),
+            needs_apostille=bool(needs_apostille),
         )
 
     # Return a refreshed list so ordering and section headers are always correct

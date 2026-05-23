@@ -214,6 +214,80 @@ async def seed_household_documents(
 
 
 # ============================================
+# SEED DOCUMENTS FOR A SINGLE NEW MEMBER
+# ============================================
+async def seed_single_member_documents(
+    db: AsyncSession,
+    member_id: int,
+    role: str,
+    household_id: int,
+) -> None:
+    """Seed standard documents for a member added after initial household onboarding.
+    Adds the member to existing family docs and creates their personal docs.
+    Must be called within an open transaction — caller commits."""
+    from app.models.member import MemberRole
+
+    is_child = role == MemberRole.CHILD.value or role == "child"
+    doc_titles = _CHILD_PERSONAL_DOCS if is_child else _ADULT_PERSONAL_DOCS
+
+    # Personal docs
+    personal_docs = [
+        PersonalDocument(
+            title=title,
+            member_id=member_id,
+            doc_key=_TITLE_TO_DOC_KEY.get(title),
+            status=DocumentStatus.NOT_STARTED,
+            depends_on_ids=[],
+        )
+        for title in doc_titles
+    ]
+    db.add_all(personal_docs)
+    await db.flush()
+
+    # Apostille doc — FBI for adults, Birth Certificate for children
+    if is_child:
+        bc_result = await db.execute(
+            select(PersonalDocument).where(
+                PersonalDocument.member_id == member_id,
+                PersonalDocument.title == "Birth Certificate",
+            )
+        )
+        base_doc = bc_result.scalar_one()
+        db.add(PersonalDocument(
+            title="Birth Certificate Apostilled",
+            member_id=member_id,
+            doc_key=_TITLE_TO_DOC_KEY.get("Birth Certificate Apostilled"),
+            status=DocumentStatus.NOT_STARTED,
+            depends_on_ids=[base_doc.id],
+        ))
+    else:
+        fbi_result = await db.execute(
+            select(PersonalDocument).where(
+                PersonalDocument.member_id == member_id,
+                PersonalDocument.title == "FBI Background Check",
+            )
+        )
+        base_doc = fbi_result.scalar_one()
+        db.add(PersonalDocument(
+            title="FBI Background Check Apostilled",
+            member_id=member_id,
+            doc_key=_TITLE_TO_DOC_KEY.get("FBI Background Check Apostilled"),
+            status=DocumentStatus.NOT_STARTED,
+            depends_on_ids=[base_doc.id],
+        ))
+
+    # Add member to all existing family docs for this household
+    family_result = await db.execute(
+        select(FamilyDocument).where(FamilyDocument.household_id == household_id)
+    )
+    for fam_doc in family_result.scalars().all():
+        if member_id not in fam_doc.member_ids:
+            fam_doc.member_ids = fam_doc.member_ids + [member_id]
+
+    logger.info(f"Documents seeded for new member | member_id={member_id} role={role} household_id={household_id}")
+
+
+# ============================================
 # HELPER: VERIFY MEMBER BELONGS TO HOUSEHOLD
 # ============================================
 async def verify_member_in_household(
@@ -660,6 +734,8 @@ async def create_custom_document(
     notes: str | None,
     link_url: str | None,
     creator_member_id: int,
+    needs_notarization: bool = False,
+    needs_apostille: bool = False,
 ) -> dict:
     """Create a custom document for a specific member. Creator must be an admin."""
     from app.models.member import Member as MemberModel
@@ -680,6 +756,8 @@ async def create_custom_document(
         link_url=link_url,
         doc_key=None,
         depends_on_ids=[],
+        needs_notarization=needs_notarization,
+        needs_apostille=needs_apostille,
     )
     db.add(doc)
     await db.commit()

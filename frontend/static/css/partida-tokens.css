@@ -1,0 +1,87 @@
+/* ═══════════════════════════════════════════════════════
+   PARTIDA DESIGN TOKENS
+   Single source of truth for typography, color, spacing.
+   Import this before styles.css.
+═══════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Typography ── */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body:    'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  /* ── Base palette ── */
+  --bg:         #EDE8E0;
+  --surface:    #F8F5F2;
+  --card:       #FFFFFF;
+  --ink:        #2C2420;
+  --ink-mid:    #4A4540;
+  --ink-light:  #7A7068;
+  --ink-faint:  #B0A49C;
+  --border:     #D8D2CA;
+  --border-mid: #C8C2B8;
+  --hint:       #A8A09A;
+
+  /* ── Brand (terracotta) ── */
+  --brand:        #7B3A2A;
+  --brand-pale:   #F5EAE6;
+  --brand-border: #D4A090;
+
+  /* ── Status: done ── */
+  --status-finished-bg:     #EEF4F0;
+  --status-finished-border: #A8C8B0;
+  --status-finished-dot:    #4A7C5A;
+  --status-finished-text:   #2A5C3A;
+
+  /* ── Status: active / started ── */
+  --status-started-bg:     #FDF5E6;
+  --status-started-border: #E8C87A;
+  --status-started-dot:    #C8943A;
+  --status-started-text:   #8A6020;
+
+  /* ── Status: blocked ── */
+  --status-blocked-bg:     #FDF0EE;
+  --status-blocked-border: #E8B0A8;
+  --status-blocked-dot:    #C05040;
+  --status-blocked-text:   #8A3028;
+
+  /* ── Status: idle / not-started ── */
+  --status-not-started-bg:     #F4F0EC;
+  --status-not-started-border: #D0CAC4;
+  --status-not-started-dot:    #B0A49C;
+  --status-not-started-text:   #807870;
+
+  /* n/a aliases idle */
+  --status-na-bg:     #F4F0EC;
+  --status-na-border: #D0CAC4;
+  --status-na-dot:    #B0A49C;
+  --status-na-text:   #807870;
+
+  /* in_progress aliases started */
+  --status-in_progress-bg:     #FDF5E6;
+  --status-in_progress-border: #E8C87A;
+  --status-in_progress-dot:    #C8943A;
+  --status-in_progress-text:   #8A6020;
+
+  /* ── Amber (tip / warning cards) ── */
+  --amber:        #9A7820;
+  --amber-pale:   #FDF8ED;
+  --amber-border: #DDC898;
+
+  /* ── Green (legacy shorthand) ── */
+  --green:       #2A5C3A;
+  --green-light: #4A7C5A;
+  --green-pale:  #EEF4F0;
+
+  /* ── Legacy aliases (keep old names so inline template styles don't break) ── */
+  --cream:       #EDE8E0;
+  --paper:       #F8F5F2;
+  --cream-input: #E6E0D8;
+  --muted:       #7A7068;
+
+  /* ── Radius scale ── */
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   20px;
+  --radius-full: 9999px;
+}

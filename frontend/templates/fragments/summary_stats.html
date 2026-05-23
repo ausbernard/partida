@@ -6,8 +6,7 @@
   No doc list, no appointment banner.
 #}
 
-<div class="grid grid-cols-2 gap-3">
-  {% for member in members %}
+{% for member in members %}
 
   {% if household.consulate_appointment_date and member.total > 0 %}
     {% set days_away = (household.consulate_appointment_date - today).days %}
@@ -35,10 +34,12 @@
   {% endif %}
 
   <div class="mc"
+       id="mc-{{ member.id }}"
        hx-get="/members/{{ member.id }}/documents"
        hx-target="#doc-panel"
        hx-swap="innerHTML"
-       onclick="activateMemberTab({{ member.id }})">
+       hx-indicator="#doc-loader"
+       onclick="activateMemberCard({{ member.id }})">
 
     <div class="mc-top">
       <span class="mc-name">{{ member.name }}</span>
@@ -59,48 +60,5 @@
     </div>
 
   </div>
-  {% endfor %}
-</div>
+{% endfor %}
 
-{# ── OVERALL PROGRESS ── #}
-<div class="card" style="margin-top:12px">
-  <div class="overall-header">
-    <div>
-      <div class="serif" style="font-size:1rem; font-weight:500">Overall Progress</div>
-      <div class="overall-sub">
-        {{ overall.finished }} of {{ overall.total }} tasks complete across all members
-      </div>
-    </div>
-    <div>
-      <div class="overall-pct">
-        {{ overall.pct }}<span class="overall-pct-sub">%</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="px-5 py-4">
-    <div class="progress-track mb-3">
-      <div class="mc-bar-done"   style="width:{{ (overall.finished    / overall.total * 100) if overall.total else 0 }}%"></div>
-      <div class="mc-bar-active" style="width:{{ (overall.in_progress / overall.total * 100) if overall.total else 0 }}%"></div>
-    </div>
-
-    <div class="legend-row">
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#6B3A1A"></div>
-        {{ overall.finished }} Finished
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#c8922a"></div>
-        {{ overall.in_progress }} In Progress
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#e8a0ab"></div>
-        {{ overall.blocked }} Blocked
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot" style="background:#D4CFCA"></div>
-        {{ overall.not_started }} Not Started
-      </div>
-    </div>
-  </div>
-</div>

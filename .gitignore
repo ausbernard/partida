@@ -22,3 +22,5 @@ firebase-service-account.json
 .vscode/
 
 .claude
+
+memory/

@@ -49,11 +49,10 @@ async def save_appointment(
         f"date={household.consulate_appointment_date} location={household.consulate_location}"
     )
 
-    # Tell HTMX to reload /summary into #doc-panel
     response = Response(status_code=204)
     response.headers["HX-Location"] = json.dumps({
-        "path": "/summary",
-        "target": "#doc-panel",
+        "path": "/pages/tracker",
+        "target": "#main-content",
         "swap": "innerHTML",
     })
     return response

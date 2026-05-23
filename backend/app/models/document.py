@@ -51,9 +51,11 @@ class PersonalDocument(Base):
     doc_key       = Column(String, nullable=True, index=True)
     document_type = Column(SQLEnum(DocumentType), nullable=True)
     required_for  = Column(SQLEnum(RequiredFor), nullable=True)
-    is_custom     = Column(Boolean, default=False, server_default="false", nullable=False)
-    notes         = Column(String, nullable=True)
-    link_url      = Column(String, nullable=True)
+    is_custom           = Column(Boolean, default=False, server_default="false", nullable=False)
+    notes               = Column(String, nullable=True)
+    link_url            = Column(String, nullable=True)
+    needs_notarization  = Column(Boolean, default=False, server_default="false", nullable=False)
+    needs_apostille     = Column(Boolean, default=False, server_default="false", nullable=False)
 
     def to_dict(self):
         """Convert SQLAlchemy model to dictionary for API responses"""
@@ -72,6 +74,8 @@ class PersonalDocument(Base):
             "is_custom": self.is_custom or False,
             "notes": self.notes,
             "link_url": self.link_url,
+            "needs_notarization": self.needs_notarization or False,
+            "needs_apostille": self.needs_apostille or False,
         }
 
 class FamilyDocument(Base):

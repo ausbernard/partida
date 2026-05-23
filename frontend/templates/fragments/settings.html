@@ -156,12 +156,33 @@
           <input class="stg-input stg-name-input" type="text"
                  id="stg-nameinput-{{ m.id }}"
                  value="{{ m.name }}" maxlength="40">
-          <div class="stg-member-edit-actions">
+
+          {# Normal edit actions #}
+          <div id="stg-medit-actions-{{ m.id }}" class="stg-member-edit-actions">
             <button class="stg-save-btn stg-save-btn--sm"
                     onclick="saveMemberName({{ m.id }})">Save</button>
             <button class="stg-cancel-btn stg-cancel-btn--sm"
-                    onclick="stgToggle('stg-medit-{{ m.id }}', 'stg-mview-{{ m.id }}'); document.getElementById('stg-mbtn-{{ m.id }}').style.display=''">Cancel</button>
+                    onclick="stgCancelEdit({{ m.id }})">Cancel</button>
+            {% if not m.is_self %}
+            <button class="stg-danger-btn" style="margin-left:auto; font-size:.65rem; padding:4px 10px;"
+                    onclick="stgShowRemoveConfirm({{ m.id }})">Remove</button>
+            {% endif %}
           </div>
+
+          {# Remove confirmation — hidden by default #}
+          {% if not m.is_self %}
+          <div id="stg-remove-confirm-{{ m.id }}" style="display:none; margin-top:10px; padding:12px 14px; background:#FDF0EE; border:1px solid var(--status-blocked-border); border-radius:10px;">
+            <p style="font-size:.8rem; color:var(--ink); margin-bottom:8px; line-height:1.5;">
+              Remove <strong>{{ m.name }}</strong>? Their documents and all progress will be permanently deleted.
+            </p>
+            <div style="display:flex; gap:8px;">
+              <button class="stg-danger-btn" style="flex:1; text-align:center;"
+                      onclick="confirmRemoveMember({{ m.id }})">Yes, remove {{ m.name }}</button>
+              <button class="stg-cancel-btn stg-cancel-btn--sm"
+                      onclick="stgHideRemoveConfirm({{ m.id }})">Cancel</button>
+            </div>
+          </div>
+          {% endif %}
         </div>
         {% endif %}
 
@@ -171,9 +192,36 @@
 
       {# Add member row #}
       {% if is_admin %}
-      <div class="stg-add-row" onclick="alert('Add member coming soon')">
+      <div id="stg-add-member-trigger" class="stg-add-row" onclick="stgShowAddMember()">
         <div class="stg-add-icon">+</div>
         <span class="stg-add-label">Add a member</span>
+      </div>
+
+      <div id="stg-add-member-form" style="display:none; padding:14px 18px; border-top:0.5px solid #F0EDE8;">
+        <form hx-post="/members/"
+              hx-target="#main-content"
+              hx-swap="innerHTML"
+              style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; gap:8px;">
+            <input type="text" name="name" required placeholder="Name"
+                   autocomplete="off"
+                   style="flex:1; border:0.5px solid var(--border-mid); border-radius:8px;
+                          padding:8px 12px; font-size:.85rem; font-family:var(--font-body);
+                          background:#FAFAF8; color:var(--ink); outline:none;"
+                   onfocus="this.style.borderColor='var(--ink)'" onblur="this.style.borderColor='var(--border-mid)'"/>
+            <select name="role"
+                    style="border:0.5px solid var(--border-mid); border-radius:8px;
+                           padding:8px 10px; font-size:.85rem; font-family:var(--font-body);
+                           background:#FAFAF8; color:var(--ink); outline:none; cursor:pointer;">
+              <option value="adult">Adult</option>
+              <option value="child">Child</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="stg-save-btn" style="flex:1;">Add member</button>
+            <button type="button" class="stg-cancel-btn" onclick="stgHideAddMember()">Cancel</button>
+          </div>
+        </form>
       </div>
       {% endif %}
     </div>
@@ -373,6 +421,51 @@
 </div>
 
 <script>
+function stgCancelEdit(memberId) {
+  stgToggle('stg-medit-' + memberId, 'stg-mview-' + memberId);
+  stgHideRemoveConfirm(memberId);
+  document.getElementById('stg-mbtn-' + memberId).style.display = '';
+}
+function stgShowRemoveConfirm(memberId) {
+  document.getElementById('stg-medit-actions-' + memberId).style.display = 'none';
+  document.getElementById('stg-remove-confirm-' + memberId).style.display = 'block';
+}
+function stgHideRemoveConfirm(memberId) {
+  document.getElementById('stg-remove-confirm-' + memberId).style.display = 'none';
+  document.getElementById('stg-medit-actions-' + memberId).style.display = 'flex';
+}
+async function confirmRemoveMember(memberId) {
+  const btn = document.querySelector(`#stg-remove-confirm-${memberId} .stg-danger-btn`);
+  btn.disabled = true;
+  btn.textContent = 'Removing…';
+  try {
+    const res = await fetch(`/members/${memberId}`, { method: 'DELETE' });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const msg = data.detail || 'Something went wrong — please try again';
+      showToast(msg);
+      btn.disabled = false;
+      btn.textContent = 'Try again';
+      return;
+    }
+    htmx.ajax('GET', '/pages/settings', '#main-content');
+  } catch (_) {
+    btn.disabled = false;
+    btn.textContent = 'Try again';
+    showToast('Something went wrong — please try again');
+  }
+}
+
+function stgShowAddMember() {
+  document.getElementById('stg-add-member-trigger').style.display = 'none';
+  document.getElementById('stg-add-member-form').style.display = 'block';
+  document.querySelector('#stg-add-member-form input[name="name"]').focus();
+}
+function stgHideAddMember() {
+  document.getElementById('stg-add-member-form').style.display = 'none';
+  document.getElementById('stg-add-member-trigger').style.display = 'flex';
+}
+
 function stgToggle(hideId, showId) {
   const hide = document.getElementById(hideId);
   const show = document.getElementById(showId);

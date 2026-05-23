@@ -63,6 +63,15 @@ function activateMemberTab(memberId) {
   }
 }
 
+let _activeMemberId = null;
+
+function activateMemberCard(memberId) {
+  _activeMemberId = memberId;
+  document.querySelectorAll('#member-cards .mc').forEach(c => c.classList.remove('mc-active'));
+  const card = document.getElementById('mc-' + memberId);
+  if (card) card.classList.add('mc-active');
+}
+
 // Called from summary HTML member cards (rendered server-side)
 function switchMemberTab(memberKey) {
   const map = { primary: 1, spouse: 2, child_1: 3, child_2: 4 };
@@ -370,6 +379,9 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
             evt.detail.target.style.opacity = '1';
         });
     }
+    if (evt.detail.target.id === 'member-cards' && _activeMemberId) {
+        activateMemberCard(_activeMemberId);
+    }
 });
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -411,7 +423,7 @@ document.addEventListener('DOMContentLoaded', function () {
           const title = row.querySelector('.doc-title-v2');
           if (title) title.classList.toggle('finished-title', dotCls === 's-finished');
         }
-        htmx.ajax('GET', '/summary/stats', {target: '#summary-stats-section', swap: 'innerHTML'});
+        htmx.ajax('GET', '/summary/stats', {target: '#member-cards', swap: 'innerHTML'});
         return;
       }
 
@@ -433,6 +445,7 @@ document.addEventListener('DOMContentLoaded', function () {
           if (title) title.classList.toggle('finished-title', status === 'finished');
         }
         closeAllPickers();
+        htmx.ajax('GET', '/summary/stats', {target: '#member-cards', swap: 'innerHTML'});
         return;
       }
 
@@ -458,6 +471,14 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     if (xhr.status >= 400) {
+      const elt = evt.detail.elt;
+      const deleteUrl = elt && elt.getAttribute('hx-delete');
+      if (deleteUrl && xhr.status >= 500 && !elt.dataset.deleteRetried) {
+        elt.dataset.deleteRetried = '1';
+        const target = elt.getAttribute('hx-target');
+        setTimeout(() => htmx.ajax('DELETE', deleteUrl, { target, swap: 'outerHTML' }), 800);
+        return;
+      }
       closeAllPickers();
       showToast('Something went wrong. Please try again.');
     }

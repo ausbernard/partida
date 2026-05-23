@@ -62,6 +62,16 @@ async def verify_token_with_firebase(session_cookie: str) -> dict:
         )
     except firebase_admin_auth.InvalidSessionCookieError:
         raise HTTPException(
-            status_code = 401, 
+            status_code = 401,
             detail = "Invalid session"
         )
+    except Exception:
+        # Revocation network check failed — fall back to local JWT validation
+        try:
+            decoded_token = firebase_admin_auth.verify_session_cookie(
+                session_cookie,
+                check_revoked=False,
+            )
+            return decoded_token
+        except Exception:
+            raise HTTPException(status_code=503, detail="Authentication service unavailable")
