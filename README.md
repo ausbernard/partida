@@ -81,7 +81,7 @@ Create `backend/.env.dev` with the following:
 
 ```env
 # Database
-DATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/partida
+DATABASE_URL=postgresql+asyncpg://partida_user:password@localhost:5432/partida
 
 # Firebase (server-side service account — full JSON blob as a string)
 FIREBASE_CREDENTIALS_JSON='{...}'

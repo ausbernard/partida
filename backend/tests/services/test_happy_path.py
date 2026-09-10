@@ -29,7 +29,7 @@ from app.services.document_service import (
 )
 from app.services.queue import Priority, build_member_queue
 
-TEST_DATABASE_URL = "postgresql+asyncpg://kaus@localhost/visa_documents_test"
+TEST_DATABASE_URL = "postgresql+asyncpg://fagbenle@localhost/partida_test"
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
