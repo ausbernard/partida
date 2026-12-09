@@ -19,7 +19,7 @@ import os
 
 from sqlalchemy import create_engine, text
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://fagbenle@localhost/partida")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://localhost/partida")
 DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://")
 DATABASE_URL = DATABASE_URL.replace("+asyncpg", "")
 

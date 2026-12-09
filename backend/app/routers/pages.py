@@ -191,7 +191,7 @@ async def home_page(
     step_sentences = {
         1: f"Track down each required document and check it off as you go. Your checklist is pre-filled for the {_visa} visa.",
         2: "Submit your apostille docs — federal processing takes 4–6 weeks so don't wait.",
-        3: f"Bring originals and certified copies of everything. Allow extra time at the consulate.",
+        3: "Bring originals and certified copies of everything. Allow extra time at the consulate.",
         4: "Portugal typically takes 60–90 days. You'll receive a letter at your registered address.",
     }
 

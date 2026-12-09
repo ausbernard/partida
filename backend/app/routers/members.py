@@ -7,10 +7,10 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Member, User
 from app.models.invite import HouseholdInvite
-from app.models.member import MemberRole, MemberPermission, MemberStatus
+from app.models.member import MemberPermission, MemberRole, MemberStatus
 from app.schemas.member import UpdateMemberPermission
-from app.services.email_service import send_invite_email
 from app.services.document_service import seed_single_member_documents
+from app.services.email_service import send_invite_email
 from app.services.member_service import (
     get_all_household_members,
     get_member_by_id,
