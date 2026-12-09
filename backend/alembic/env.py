@@ -18,7 +18,7 @@ target_metadata = Base.metadata
 
 
 def get_url():
-    url = os.getenv("DATABASE_URL", "postgresql://kaus@localhost/visa_documents")
+    url = os.getenv("DATABASE_URL", "postgresql://partida_user@localhost/partida")
     # Railway injects postgres://, SQLAlchemy needs postgresql://
     url = url.replace("postgres://", "postgresql://")
     # Alembic needs sync driver — strip asyncpg if present

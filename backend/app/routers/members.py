@@ -7,7 +7,9 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Member, User
 from app.models.invite import HouseholdInvite
+from app.models.member import MemberPermission, MemberRole, MemberStatus
 from app.schemas.member import UpdateMemberPermission
+from app.services.document_service import seed_single_member_documents
 from app.services.email_service import send_invite_email
 from app.services.member_service import (
     get_all_household_members,
@@ -44,8 +46,55 @@ async def get_members(
     return [m.to_dict() for m in members]
         
 # ============================================
+# POST /members — add a new household member
+# ============================================
+@router.post("/", response_model=None)
+async def add_member(
+    request: Request,
+    name: str = Form(...),
+    role: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    requesting_member = await get_member_by_id(db, current_user.member_id, current_user.household_id)
+    if requesting_member.effective_permission != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    role_enum = MemberRole.CHILD if role == "child" else MemberRole.ADULT
+
+    member = Member(
+        household_id=current_user.household_id,
+        name=name.strip(),
+        role=role_enum,
+        permission=MemberPermission.VIEWER,
+        status=MemberStatus.ACTIVE,
+    )
+    db.add(member)
+    await db.flush()
+
+    await seed_single_member_documents(
+        db=db,
+        member_id=member.id,
+        role=role,
+        household_id=current_user.household_id,
+    )
+    await db.commit()
+
+    logger.info(f"Member added | member_id={member.id} name={member.name} role={role} household_id={current_user.household_id}")
+
+    from app.dependencies import base_context, templates
+    from app.routers.settings import _settings_context
+    ctx = await _settings_context(db, current_user)
+    return templates.TemplateResponse(
+        request,
+        "fragments/settings.html",
+        {**base_context(request), **ctx},
+    )
+
+
+# ============================================
 # GET /members/{member_id}
-# ============================================ 
+# ============================================
 @router.get("/{member_id}", response_model=None)
 async def get_member(
     member_id: int,

@@ -11,7 +11,7 @@ load_dotenv(override=False)
 
 
 # Replace with PostgreSQL connection string
-DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql+asyncpg://kaus@localhost/visa_documents')
+DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql+asyncpg://localhost/partida')
 DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://")
 DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://")
 

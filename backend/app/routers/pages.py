@@ -4,15 +4,15 @@ from datetime import date, timedelta
 from app.constants import CATEGORY_ORDER, DOC_REGISTRY, LEAD_TIMES
 from app.database import get_db
 from app.dependencies import base_context, get_current_user, templates
-from app.models.document import PersonalDocument
+from app.models.document import DocumentStatus, FamilyDocument, PersonalDocument
 from app.models.household import Household
-from app.models.member import Member
+from app.models.member import Member, MemberRole, MemberStatus
 from app.models.user import User
 from app.services.document_service import get_member_documents, get_summary_stats
 from app.services.member_service import get_all_household_members
 from app.services.queue import Priority, QueueItem, build_member_queue
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["pages"], redirect_slashes=False)
@@ -22,15 +22,322 @@ def _build_subtitle(doc: dict) -> str:
     doc_key = doc.get("doc_key") or ""
     return DOC_REGISTRY.get(doc_key, {}).get("hint", "")
 
+@router.get("/pages/home")
+async def home_page(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    hh_result = await db.execute(select(Household).where(Household.id == current_user.household_id))
+    household = hh_result.scalar_one()
+
+    full_name = current_user.full_name or ""
+    parts = full_name.split()
+    if household.moving_situation == "family":
+        greeting = f"{parts[-1]} Family" if parts else "Your Family"
+    else:
+        greeting = parts[0] if parts else "there"
+
+    today = date.today()
+    has_appointment = household.consulate_appointment_date is not None
+    appointment_past = has_appointment and household.consulate_appointment_date < today
+    days_away = (household.consulate_appointment_date - today).days if has_appointment else None
+
+    # Step 1→2 transition: all non-apostille docs finished
+    member_ids_result = await db.execute(
+        select(Member.id, Member.role).where(
+            Member.household_id == current_user.household_id,
+            Member.status != MemberStatus.REMOVED,
+        )
+    )
+    members_data = member_ids_result.all()
+    member_ids   = [row.id for row in members_data]
+
+    # Income calc uses only ACTIVE members (pending haven't confirmed they're traveling)
+    active_result = await db.execute(
+        select(Member.id, Member.role).where(
+            Member.household_id == current_user.household_id,
+            Member.status == MemberStatus.ACTIVE,
+        )
+    )
+    active_data  = active_result.all()
+    num_adults   = sum(1 for row in active_data if row.role == MemberRole.ADULT)
+    num_children = sum(1 for row in active_data if row.role == MemberRole.CHILD)
+
+    base_income     = 920
+    income_required = round(base_income + (base_income * 0.5 * max(0, num_adults - 1)) + (base_income * 0.3 * num_children))
+
+    non_apostille_result = await db.execute(
+        select(PersonalDocument.status).where(
+            PersonalDocument.member_id.in_(member_ids),
+            or_(
+                and_(
+                    PersonalDocument.is_custom == True,
+                    PersonalDocument.needs_apostille == False,
+                ),
+                and_(
+                    PersonalDocument.is_custom == False,
+                    or_(
+                        PersonalDocument.doc_key.is_(None),
+                        PersonalDocument.doc_key.notlike("%apostilled%"),
+                    ),
+                ),
+            ),
+        )
+    )
+    non_apostille_statuses = [r for r, in non_apostille_result.all()]
+
+    # Family/shared docs are all step-1 docs — include them in the step 1 completion check
+    family_result = await db.execute(
+        select(FamilyDocument.status).where(FamilyDocument.household_id == current_user.household_id)
+    )
+    family_statuses = [r for r, in family_result.all()]
+    non_apostille_statuses = non_apostille_statuses + family_statuses
+
+    non_apostille_total = len(non_apostille_statuses)
+    non_apostille_done  = sum(1 for s in non_apostille_statuses if s == DocumentStatus.FINISHED)
+    non_apostille_complete = non_apostille_total > 0 and non_apostille_done == non_apostille_total
+
+    apostille_result = await db.execute(
+        select(PersonalDocument.status).where(
+            PersonalDocument.member_id.in_(member_ids),
+            or_(
+                and_(
+                    PersonalDocument.is_custom == True,
+                    PersonalDocument.needs_apostille == True,
+                ),
+                and_(
+                    PersonalDocument.is_custom == False,
+                    PersonalDocument.doc_key.like("%apostilled%"),
+                ),
+            ),
+        )
+    )
+    apostille_statuses = [r for r, in apostille_result.all()]
+    apostille_total = len(apostille_statuses)
+    apostille_done  = sum(1 for s in apostille_statuses if s == DocumentStatus.FINISHED)
+    apostille_complete = apostille_total > 0 and apostille_done == apostille_total
+
+    if appointment_past:
+        current_step = 4
+    elif non_apostille_complete and apostille_complete:
+        current_step = 3
+    elif non_apostille_complete:
+        current_step = 2
+    else:
+        current_step = 1
+
+    fbi_warn = has_appointment and not appointment_past and days_away is not None and days_away <= 49
+
+    # Accommodation warning: D7 visa, proof_of_accommodation not finished
+    show_accommodation_warn = False
+    accom_show_children_tip = False
+    if (household.visa_type or "").lower() == "d7":
+        accom_result = await db.execute(
+            select(PersonalDocument.status).where(
+                PersonalDocument.member_id.in_(member_ids),
+                PersonalDocument.doc_key == "proof_of_accommodation",
+            )
+        )
+        accom_statuses = [r for r, in accom_result.all()]
+        show_accommodation_warn = (
+            not accom_statuses or
+            any(s != DocumentStatus.FINISHED for s in accom_statuses)
+        )
+        accom_show_children_tip = show_accommodation_warn and num_children > 0
+
+    # FBI nudge: check done but apostille not yet finished
+    fbi_check_result = await db.execute(
+        select(PersonalDocument.status).where(
+            PersonalDocument.member_id.in_(member_ids),
+            PersonalDocument.doc_key == "fbi_background_check",
+        )
+    )
+    fbi_apostille_result = await db.execute(
+        select(PersonalDocument.status).where(
+            PersonalDocument.member_id.in_(member_ids),
+            PersonalDocument.doc_key == "fbi_apostilled",
+        )
+    )
+    fbi_check_statuses     = [r for r, in fbi_check_result.all()]
+    fbi_apostille_statuses = [r for r, in fbi_apostille_result.all()]
+    fbi_check_any_done      = any(s == DocumentStatus.FINISHED for s in fbi_check_statuses)
+    fbi_apostille_all_done  = fbi_apostille_statuses and all(s == DocumentStatus.FINISHED for s in fbi_apostille_statuses)
+    show_fbi_nudge = fbi_check_any_done and not fbi_apostille_all_done
+
+    if show_fbi_nudge:
+        if days_away is None or appointment_past:
+            fbi_nudge_advice  = "Mail it to the U.S. Dept. of State, Office of Authentications (44132 Mercure Cir., PO Box 1206, Sterling, VA 20166-1206). Allow 5+ weeks for processing."
+            fbi_nudge_tone    = None
+            fbi_nudge_cta     = None
+        elif days_away >= 35:
+            fbi_nudge_advice  = "Mail it to the U.S. Dept. of State, Office of Authentications (44132 Mercure Cir., PO Box 1206, Sterling, VA 20166-1206). Allow 5+ weeks for processing."
+            fbi_nudge_tone    = None
+            fbi_nudge_cta     = None
+        elif days_away >= 14:
+            fbi_nudge_advice  = "You have a few options: hire a walk-in courier service (most expensive), go to Washington DC yourself, or have someone there drop it off for you. The Office of Authentications is at 600 19th St NW — walk-ins accepted Mon–Thu, 7:30–9:00 am. Bring the document and completed Form DS-4194."
+            fbi_nudge_tone    = "amber"
+            fbi_nudge_cta     = None
+        else:
+            fbi_nudge_advice  = "You're cutting it too close for comfort — you may not get it back in time. Your best shot: email to request a Friday courtesy slot (10 am–2:30 pm, FBI checks only) and attach your FBI docs, Form DS-4194, and proof of your visa appointment. If needed, fly to Washington DC to try for a same-day appointment. No promises, but it's worth trying."
+            fbi_nudge_tone    = "red"
+            fbi_nudge_cta     = {"label": "Email CA-PPT-TO-AUT@state.gov", "href": "mailto:CA-PPT-TO-AUT@state.gov"}
+    else:
+        fbi_nudge_advice  = None
+        fbi_nudge_tone    = None
+        fbi_nudge_cta     = None
+
+    _visa = (household.visa_type or "D7").upper()
+    step_sentences = {
+        1: f"Track down each required document and check it off as you go. Your checklist is pre-filled for the {_visa} visa.",
+        2: "Submit your apostille docs — federal processing takes 4–6 weeks so don't wait.",
+        3: "Bring originals and certified copies of everything. Allow extra time at the consulate.",
+        4: "Portugal typically takes 60–90 days. You'll receive a letter at your registered address.",
+    }
+
+    if current_step == 1:
+        docs_left = non_apostille_total - non_apostille_done
+    elif current_step == 2:
+        docs_left = apostille_total - apostille_done
+    else:
+        docs_left = 0
+
+    # Appointment pill — shared across steps 1 and 2
+    appt_pill = None
+    if has_appointment and not appointment_past and days_away is not None:
+        if days_away <= 49:
+            appt_tone = "red"
+        elif days_away <= 77:
+            appt_tone = "amber"
+        else:
+            appt_tone = None
+        appt_pill = {"text": f"{days_away} days to appointment", "tone": appt_tone}
+
+    pills = []
+    visa = (household.visa_type or "").lower()
+
+    if current_step == 1:
+        if appt_pill:
+            pills.append(appt_pill)
+        if household.moving_situation == "family":
+            pills.append({"text": "Each member needs their own docs", "tone": None})
+        if visa in ("d7", "d8"):
+            pills.append({
+                "text":        f"~€{income_required:,}/mo income required",
+                "tone":        None,
+                "expand":      True,
+                "expand_type": "income",
+                "income":      income_required,
+            })
+        if not has_appointment:
+            pills.append({"text": "Book via VFS Global, not the embassy", "tone": None})
+
+    elif current_step == 2:
+        if appt_pill:
+            pills.append(appt_pill)
+        pills.append({
+            "text":        "FBI apostille: 6-wk lead time" if fbi_warn else "FBI apostille — federal only",
+            "tone":        "red" if fbi_warn else None,
+            "expand":      True,
+            "expand_type": "fbi_apostille",
+            "days_away":   days_away,
+        })
+        if num_adults > 1:
+            pills.append({
+                "text":        "Marriage or partnership certificate",
+                "tone":        None,
+                "expand":      True,
+                "expand_type": "marriage",
+            })
+        if num_children > 0:
+            pills.append({
+                "text":        "Birth certificates",
+                "tone":        None,
+                "expand":      True,
+                "expand_type": "birth",
+            })
+
+    elif current_step == 3:
+        if appt_pill:
+            pills.append(appt_pill)
+        pills.append({"text": "Originals + 2 certified copies each", "tone": None})
+        pills.append({"text": "Portuguese translations where required", "tone": None})
+        if not has_appointment:
+            pills.append({"text": "Book via VFS Global, not the embassy", "tone": None})
+
+    return templates.TemplateResponse(
+        request,
+        "fragments/home.html",
+        {
+            **base_context(request),
+            "user":               current_user,
+            "greeting":           greeting,
+            "current_step":       current_step,
+            "step_sentence":      step_sentences[current_step],
+            "pills":              pills,
+            "days_away":          days_away,
+            "docs_left":          docs_left,
+            "consulate_location": household.consulate_location,
+            "show_accommodation_warn":  show_accommodation_warn,
+            "accom_show_children_tip": accom_show_children_tip,
+            "show_fbi_nudge":     show_fbi_nudge,
+            "fbi_nudge_advice":   fbi_nudge_advice,
+            "fbi_nudge_tone":     fbi_nudge_tone,
+            "fbi_nudge_cta":      fbi_nudge_cta,
+        },
+    )
+
+
 @router.get("/pages/tracker")
 async def tracker_page(
     request: Request,
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ctx = await get_summary_stats(db, current_user.household_id)
+    hh_result = await db.execute(select(Household).where(Household.id == current_user.household_id))
+    household = hh_result.scalar_one()
+    today = date.today()
+    days_away = (household.consulate_appointment_date - today).days if household.consulate_appointment_date else None
+
+    members = []
+    for mid in ctx["all_members"]:
+        stats = ctx["member_stats"][mid]
+        pct = round(stats["finished"] / stats["total"] * 100) if stats["total"] else 0
+        pace, pace_label = _member_pace(pct, days_away)
+        members.append({
+            "id":          mid,
+            "name":        ctx["member_labels"][mid],
+            "total":       stats["total"],
+            "done":        stats["finished"],
+            "in_progress": stats["inprog"],
+            "pct":         pct,
+            "pace":        pace,
+            "pace_label":  pace_label,
+        })
+
+    overall = {
+        "total":       ctx["ov_total"],
+        "finished":    ctx["ov_finished"],
+        "in_progress": ctx["ov_inprog"],
+        "blocked":     ctx["ov_blocked"],
+        "not_started": ctx["ov_notstart"],
+        "pct":         ctx["ov_pct"],
+    }
+
     return templates.TemplateResponse(
         request,
         "fragments/tracker.html",
-        {**base_context(request), "user": current_user},
+        {
+            **base_context(request),
+            "user":              current_user,
+            "members":           members,
+            "current_member_id": current_user.member_id,
+            "household":         household,
+            "today":             today,
+            "overall":           overall,
+            "validation_issues": [],
+        },
     )
 
 @router.get("/tabs")

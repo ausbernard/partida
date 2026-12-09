@@ -1,33 +1,57 @@
 {#
-  pages/tracker.html
-  ──────────────────
-  Fragment — no <html> wrapper.
+  fragments/tracker.html
+  ──────────────────────
   Loaded into #main-content via hx-get="/pages/tracker"
 
-  Context expected:
-    household                 — Household model
-    today                     — date (pass from route: date.today())
-    validation_issues         — list of {member, doc, reason} dicts
+  Context:
+    user              — User model
+    members           — list of {id, name, total, done, in_progress, pct, pace, pace_label}
+    current_member_id — int (defaults doc-panel to this member)
+    household         — Household model
+    today             — date
+    overall           — {total, finished, in_progress, blocked, not_started, pct}
+    validation_issues — list
 #}
 
-{# ── Member sub-nav ── #}
-<div style="background:var(--cream); border-bottom:1px solid var(--border);">
-  <div class="max-w-4xl mx-auto flex overflow-x-auto px-2"
-       style="scrollbar-width:none"
-       id="family-tabs"
-       hx-get="/tabs"
-       hx-trigger="load"
-       hx-swap="innerHTML">
+{# ── Appointment banner + modal ── #}
+<div class="max-w-4xl mx-auto px-4 pt-4">
+  {% include "components/appt_banner.html" %}
+</div>
+
+{# ── Member cards (permanent navigation) ── #}
+<div class="max-w-4xl mx-auto px-4 pt-3 pb-1">
+  <div class="grid grid-cols-2 gap-3" id="member-cards">
+    {% for member in members %}
+    <div class="mc {% if member.id == current_member_id %}mc-active{% endif %}"
+         id="mc-{{ member.id }}"
+         hx-get="/members/{{ member.id }}/documents"
+         hx-target="#doc-panel"
+         hx-swap="innerHTML"
+         hx-indicator="#doc-loader"
+         onclick="activateMemberCard({{ member.id }})">
+      <div class="mc-top">
+        <span class="mc-name">{{ member.name }}</span>
+        {% if member.pace %}<span class="mc-pace-pill mc-pace--{{ member.pace }}">{{ member.pace_label }}</span>{% endif %}
+      </div>
+      <div class="mc-pct">{{ member.pct }}<span class="mc-pct-sub">%</span></div>
+      <div class="mc-bar">
+        {% if member.total > 0 %}
+        <div class="mc-bar-done"   style="width:{{ (member.done / member.total * 100)|round }}%"></div>
+        <div class="mc-bar-active" style="width:{{ (member.in_progress / member.total * 100)|round }}%"></div>
+        {% endif %}
+      </div>
+      <div class="mc-stats">{{ member.done }} of {{ member.total }} done{% if member.in_progress > 0 %} · {{ member.in_progress }} active{% endif %}</div>
+    </div>
+    {% endfor %}
   </div>
 </div>
 
-{# ── Tab loading indicator ── #}
-<div id="tab-loader" class="htmx-indicator max-w-4xl mx-auto px-4 pt-4">
-</div>
+{# ── Loading indicator ── #}
+<div id="doc-loader" class="htmx-indicator max-w-4xl mx-auto px-4 pt-2"></div>
 
-{# ── Main doc panel ── #}
-<div class="max-w-4xl mx-auto px-4 py-6 space-y-4" id="doc-panel"
-     hx-get="/summary"
+{# ── Doc panel — defaults to current user's member docs ── #}
+<div class="max-w-4xl mx-auto px-4" style="padding-bottom:88px" id="doc-panel"
+     hx-get="/members/{{ current_member_id }}/documents"
      hx-trigger="load"
      hx-swap="innerHTML">
 </div>

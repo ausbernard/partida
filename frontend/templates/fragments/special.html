@@ -28,7 +28,7 @@
           hx-post="/documents/custom"
           hx-target="#custom-doc-list"
           hx-swap="innerHTML"
-          hx-on::after-request="if(event.detail.successful){ resetCustomDocForm(); }"
+          hx-on::after-request="onCustomDocAdded(event)"
           style="display:flex; flex-direction:column; gap:14px">
 
       <div style="display:flex; flex-direction:column; gap:8px">
@@ -88,6 +88,20 @@
           background:var(--cream-input); border:0.5px solid var(--border-mid);
           border-radius:10px; outline:none;
         "/>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px">
+        <label style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--hint)">Requirements <span style="text-transform:none; letter-spacing:0">(optional)</span></label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <label style="cursor:pointer">
+            <input type="checkbox" name="needs_notarization" value="1" style="display:none" onchange="syncMemberChip(this)">
+            <span class="member-select-chip" style="font-size:12px">Needs notarizing</span>
+          </label>
+          <label style="cursor:pointer">
+            <input type="checkbox" name="needs_apostille" value="1" style="display:none" onchange="syncMemberChip(this)">
+            <span class="member-select-chip" style="font-size:12px">Needs apostille</span>
+          </label>
+        </div>
       </div>
 
       <button type="submit" onclick="return validateCustomDocForm()"
@@ -167,5 +181,13 @@ function resetCustomDocForm() {
   document.querySelectorAll('.member-select-chip').forEach(c => c.classList.remove('active'));
   const btn = document.querySelector('#member-chip-group + button');
   if (btn) btn.textContent = 'Select all';
+}
+
+function onCustomDocAdded(evt) {
+  if (!evt.detail.successful) return;
+  resetCustomDocForm();
+  const homeTab = document.querySelectorAll('.page-tab')[0];
+  switchPageTab('home', homeTab);
+  htmx.ajax('GET', '/pages/home', '#main-content');
 }
 </script>
